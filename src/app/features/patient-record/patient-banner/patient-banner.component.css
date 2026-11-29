@@ -1,5 +1,5 @@
 
-:host { display: block; min-width: 0; }
+:host { display: block; min-width: 0; container-type: inline-size; }
 .patient-clinical-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 24px; border: 1px solid var(--dc-line); border-radius: var(--dc-radius-card); background: var(--dc-paper); }
 .banner-left-block { display: flex; flex: 1 1 360px; align-items: center; gap: 16px; min-width: 0; }
 .btn-nav-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px; border: 1px solid var(--dc-line); border-radius: var(--dc-radius-control); color: var(--dc-text-secondary); background: var(--dc-subtle); font: inherit; font-size: .75rem; font-weight: 500; cursor: pointer; }
@@ -34,3 +34,87 @@
 .btn-primary-soap:hover { background: var(--dc-brand-hover); }
 :where(button):focus-visible { outline: 2px solid var(--dc-focus); outline-offset: 3px; }
 @media (max-width: 768px) { .patient-clinical-banner { padding: 20px 16px; gap: 16px; } .banner-left-block { flex-basis: 100%; gap: 12px; flex-wrap: wrap; } .patient-core-info { flex: 1; min-width: min(180px, 100%); } .patient-fullname { font-size: 1.125rem; } .btn-nav-back { flex-basis: 100%; justify-content: flex-start; order: -1; } .banner-safety-block, .banner-actions-block { flex-basis: 100%; } .banner-actions-block button { flex: 1 1 130px; } }
+
+/* Keep identity, safety information and actions on distinct rows. */
+.patient-clinical-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.25rem;
+  row-gap: .875rem;
+  padding: var(--dc-page-inset);
+  border-color: var(--dc-page-edge);
+  border-radius: var(--dc-page-radius);
+  background:
+    radial-gradient(ellipse at 95% 115%, var(--dc-page-haze), transparent 65%),
+    linear-gradient(115deg, var(--dc-paper), var(--dc-page-field));
+  box-shadow: var(--dc-shadow-sm);
+}
+
+.banner-left-block {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .75rem 1rem;
+}
+
+.btn-nav-back {
+  grid-column: 1 / -1;
+  justify-self: start;
+  border-color: var(--dc-page-edge);
+  background: var(--dc-paper);
+}
+
+.patient-avatar-circle {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--dc-page-edge);
+  border-radius: 1rem;
+  font-size: 1.25rem;
+}
+
+.patient-fullname {
+  font-family: var(--dc-font-display);
+  font-size: clamp(1.875rem, 3.2vw, 2.875rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.patient-demographics-row { font-size: .8125rem; }
+
+.banner-safety-block {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.banner-safety-block:not(:empty) {
+  padding-top: .875rem;
+  border-top: 1px solid var(--dc-page-edge);
+}
+
+.banner-actions-block {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+  align-self: end;
+  max-width: 24rem;
+}
+
+@container (max-width: 760px) {
+  .patient-clinical-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .banner-actions-block {
+    grid-area: auto;
+    justify-content: start;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .patient-avatar-circle {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .patient-core-info { min-width: 0; }
+}

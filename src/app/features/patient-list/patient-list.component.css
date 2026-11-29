@@ -14,7 +14,7 @@
 
 .filter-count-note {
   font-style: italic;
-  color: var(--md-sys-color-outline);
+  color: var(--dc-text-muted);
 }
 
 .directory-actions-group {
@@ -349,7 +349,7 @@
 }
 
 .directory-search-input::placeholder {
-  color: var(--md-sys-color-outline);
+  color: var(--dc-text-muted);
 }
 
 .clear-search-btn {
@@ -710,7 +710,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--dc-brand-ink);
-  background-color: var(--dc-brand-surface, #f0fdfa);
+  background-color: var(--dc-brand-soft);
   border: 1px solid var(--dc-brand-soft, #99f6e4);
   border-radius: var(--md-shape-full);
   line-height: 1.25;
@@ -1002,4 +1002,56 @@
   .disease-filter-input-wrap:has(.clear-disease-btn) .disease-filter-input { padding-inline-end: 44px; }
   .directory-search-wrapper:has(.clear-search-btn) .directory-search-input { padding-inline-end: 44px; }
   .clear-disease-btn, .clear-search-btn { inset-inline-end: 0; min-inline-size: 44px; min-block-size: 44px; }
+}
+
+/* The title and work controls form separate bands above the directory. */
+.directory-heading .directory-subtitle {
+  margin-top: .55rem;
+  color: var(--dc-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.directory-actions-group {
+  padding-block: .25rem;
+  gap: .75rem;
+}
+
+.directory-actions-group .directory-search-wrapper {
+  max-width: 36rem;
+}
+
+.patient-table-card {
+  border-radius: var(--dc-page-radius);
+  box-shadow: var(--dc-shadow-sm);
+}
+
+.patient-table thead {
+  background: var(--dc-page-field);
+}
+
+.patient-table th {
+  color: var(--dc-text-secondary);
+  font-weight: 650;
+}
+
+.patient-row-clickable:hover,
+.patient-row-clickable:focus-visible {
+  background: var(--dc-page-field);
+}
+
+.directory-more > summary,
+.directory-filters-heading {
+  transition: background-color var(--dc-motion) var(--dc-ease);
+}
+
+.directory-more > summary:hover,
+.directory-filters-heading:hover {
+  background-color: var(--dc-page-field);
+}
+
+@container (max-width: 760px) {
+  .mobile-patient-row {
+    border-radius: .875rem;
+    box-shadow: var(--dc-shadow-sm);
+  }
 }

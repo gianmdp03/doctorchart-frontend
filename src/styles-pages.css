@@ -1,0 +1,164 @@
+/* Shared presentation for clinical, account and public routes. */
+:root {
+  --dc-page-field: #edf4f1;
+  --dc-page-haze: #dcece5;
+  --dc-page-edge: #cddfd8;
+  --dc-page-radius: 1.25rem;
+  --dc-page-inset: clamp(1rem, 2.8vw, 2rem);
+}
+:root.dark {
+  --dc-page-field: #172b2d;
+  --dc-page-haze: #254441;
+  --dc-page-edge: #36534f;
+}
+
+.app-layout-shell .app-main-viewport {
+  background: linear-gradient(165deg, var(--dc-page-field), var(--dc-canvas) 24rem);
+}
+
+:is(
+  .app-layout-shell .top-app-header,
+  .app-layout-shell .sidebar-container,
+  .public-header
+) {
+  background: color-mix(in srgb, var(--dc-paper) 93%, var(--dc-page-field));
+}
+
+.app-layout-shell .specialty-switch {
+  border-color: var(--dc-page-edge);
+  background: var(--dc-page-field);
+}
+
+.app-layout-shell .sidebar-nav .nav-item.active {
+  box-shadow: inset 3px 0 var(--dc-brand);
+}
+
+.app-layout-shell .workspace-label {
+  background: var(--dc-page-field);
+  border: 1px solid var(--dc-page-edge);
+  color: var(--dc-brand-ink);
+  border-radius: var(--dc-radius-pill);
+  padding: .3rem .65rem;
+  display: inline-block;
+}
+
+:is(
+  .directory-heading, .patient-form-header, .consultas-header,
+  app-encounter-detail-page .page-heading, app-my-specialties .page-heading,
+  app-clinics-page .page-header, app-clinic-form-page .page-header,
+  app-schedule-page .page-heading, app-calendar-page .agenda-heading,
+  app-publication-page .page-heading, app-secretaries .secretaries-heading,
+  app-user-profile-page .page-heading, app-signatures-page .page-heading,
+  app-admin-specialties .page-header, app-vaccination-calendar .header-card,
+  app-practice-export-page .page-top, app-help-page .help-hero,
+  app-help-page .guide-header, .account-page > .page-top,
+  .account-page > header, .dashboard-heading, .onboarding-header,
+  .pricing > header, .legal-header
+):has(h1) {
+  background:
+    radial-gradient(ellipse at 97% 110%, var(--dc-page-haze), transparent 70%),
+    linear-gradient(115deg, var(--dc-paper), var(--dc-page-field));
+  border: 1px solid var(--dc-page-edge);
+  border-radius: var(--dc-page-radius);
+  padding: var(--dc-page-inset);
+  box-shadow: var(--dc-shadow-sm);
+}
+
+:is(
+  .directory-heading, .patient-form-header, .consultas-header,
+  .app-main-content .page-heading, .app-main-content .page-header,
+  app-calendar-page .agenda-heading, app-vaccination-calendar .header-card,
+  .account-page, .page-top, .help-hero, .guide-header, .onboarding-header,
+  .dashboard-heading, .register-card, .plan-card, .confirmation, .not-found,
+  .staff-page, .legal-header, .pricing > header, .onboarding-card
+) h1 {
+  color: var(--dc-text);
+  font-family: var(--dc-font-display);
+  font-size: clamp(2rem, 3.5vw, 3.125rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+
+:is(
+  app-patient-administration-page, app-basic-booking-notice,
+  app-customer-legal-page, app-customer-account-recovery
+) h1 {
+  font-family: var(--dc-font-display);
+  font-weight: 400;
+  letter-spacing: -.015em;
+}
+
+:is(
+  .account-page .panel, .patient-form-page .form-card, .clinic-form-page .form-card,
+  .pricing .plan-card, .register-card, .specialty-card, .publication-page .panel,
+  .secretaries .team-list, .agenda-card, .appointment-card
+) {
+  border-radius: var(--dc-page-radius);
+  box-shadow: var(--dc-shadow-sm);
+}
+
+.app-main-content :is(.dc-button, .flat-tab-btn):focus-visible,
+.account-page :is(.button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--dc-focus);
+  outline-offset: 3px;
+}
+
+.patient-record-page :is(.timeline-heading, .overview-header) h2 {
+  font-family: var(--dc-font-display);
+  font-size: clamp(1.625rem, 2.7vw, 2.125rem);
+  font-weight: 400;
+  letter-spacing: -.01em;
+}
+
+.patient-record-page :is(.timeline-filters, .overview-header) {
+  padding-block: .5rem;
+}
+
+:is(
+  .register-card, .plan-card, .not-found,
+  app-customer-account-recovery .panel
+) {
+  border-color: var(--dc-page-edge);
+  box-shadow: var(--dc-shadow-panel);
+}
+
+/* A short entrance in supporting sections, without delaying visibility. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.patient-months-card, .notes-card, .help-hero + section) {
+      animation: dc-section-arrival linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes dc-section-arrival {
+  from { opacity: .86; translate: 0 .35rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 600px) {
+  :root { --dc-page-radius: 1rem; }
+}
+
+.patient-record-page .tab-panel-toolbar {
+  border-color: var(--dc-page-edge);
+  background: var(--dc-page-field);
+  box-shadow: var(--dc-shadow-sm);
+}
+
+:is(.patient-form-page, .patient-record-page, .encounter-page) .form-category > :is(h2, h3),
+:is(.patient-form-page, .patient-record-page, .encounter-page) .health-header {
+  border-radius: .625rem;
+  border: 1px solid var(--dc-page-edge);
+  background: var(--dc-page-field);
+  padding: .625rem .875rem;
+  color: var(--dc-text);
+}
+
+.patient-record-page .is-readonly .form-category {
+  border-radius: var(--dc-page-radius);
+}
