@@ -24,6 +24,11 @@
       (editPatient)="editPatient()"
       (viewCurves)="navigateToGrowthCurves()"
     >
+      @if (patient.formDefinitionSnapshot && workspace.hasRecordTab('SUMMARY')) {
+        <button patient-details-trigger type="button" class="record-details-link" (click)="openSummary('patient-details')">
+          Datos del paciente <ng-icon name="lucideChevronRight" aria-hidden="true" />
+        </button>
+      }
       <button patient-management-trigger type="button" class="dc-button dc-button--quiet management-trigger"
         aria-haspopup="dialog" aria-label="Más opciones de la ficha" (click)="managementDialog.showModal()">
         <ng-icon name="lucideEllipsis" aria-hidden="true" /> Más opciones
@@ -38,7 +43,7 @@
             class="flat-tab-btn"
             [class.active]="activeTab()?.id === tab.id"
             [attr.aria-pressed]="activeTab()?.id === tab.id"
-            (click)="setTab(tab.id)"
+            (click)="tab.id === 'resumen' ? openSummary() : setTab(tab.id)"
           >
             <span>{{ tab.label }}</span>
             @if (tab.badge != null && tab.badge !== '') {

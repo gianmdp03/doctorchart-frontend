@@ -2,6 +2,7 @@
   @for (category of enabledCategories(); track category.key) {
     @if (category.key === 'sys_clinical_history' && category.system) {
       <app-clinical-history-fields
+        [class.inactive-category]="readonly() && selectedReadOnlyCategory() && selectedReadOnlyCategory() !== category.key"
         id="clinical-history"
         tabindex="-1"
         [values]="currentValues()"
@@ -14,6 +15,7 @@
     } @else {
       <section
         class="form-category"
+        [class.inactive-category]="readonly() && selectedReadOnlyCategory() && selectedReadOnlyCategory() !== category.key"
         [attr.data-category-key]="category.key"
         [attr.id]="category.key === 'sys_clinical_history' ? 'clinical-history' : null"
         [attr.tabindex]="category.key === 'sys_clinical_history' ? -1 : null"
