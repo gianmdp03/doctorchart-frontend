@@ -2,11 +2,16 @@ import http from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { CSP_HEADER } from './content-security-policy.mjs';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' };
 
 export function createPreview({ directory, clientPatterns = [], privateClientPattern, redirects = {}, publicPaths = ['/'], shell = 'index.csr.html' }) {
   const root = realpathSync(directory);
+  const deployedHeaders = resolve(root, '_headers');
+  const policy = existsSync(deployedHeaders)
+    ? readFileSync(deployedHeaders, 'utf8').match(/^\s+Content-Security-Policy: ([^\r\n]+)/m)?.[1]
+    : undefined;
   const patterns = clientPatterns.map(pattern => new RegExp(pattern));
   const privatePattern = privateClientPattern ? new RegExp(privateClientPattern) : null;
   return http.createServer((req, res) => {
@@ -32,6 +37,7 @@ export function createPreview({ directory, clientPatterns = [], privateClientPat
     const mime = types[extname(file)] ?? 'application/octet-stream';
     res.setHeader('Content-Type', mime);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (policy && extname(file) === '.html') res.setHeader(CSP_HEADER, policy);
     res.setHeader('Referrer-Policy', privateRoute ? 'no-referrer' : 'strict-origin-when-cross-origin');
     const cacheControl = /[-.][A-Za-z0-9_-]{8,}\.(js|css)$/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache';
     res.setHeader('Cache-Control', privateRoute ? 'no-store' : cacheControl);
