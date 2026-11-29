@@ -5,23 +5,28 @@ import { DatePickerComponent } from '../../shared/date-picker/date-picker.compon
 import { WizardFormDefinition, WizardFormValues, WizardFormulaResult } from '../../core/models/wizard-definition.model';
 import { customSpecialtyFixture } from '../onboarding/testing/custom-specialty.fixture';
 import { DynamicFormRendererComponent } from './dynamic-form-renderer.component';
-import { createClinicalHistoryCategory } from '../../core/models/wizard-definition.model';
+import { CLINICAL_HISTORY_GROUPS, createClinicalHistoryCategory } from '../../core/models/wizard-definition.model';
 
 describe('DynamicFormRendererComponent canonical fields', () => {
-  it('shows and focuses the clinical detail that blocks saving, then accepts the corrected status', () => {
+  it('focuses the status when a stored detail has no review, then shows the detail on confirmation', async () => {
     fixture.componentRef.setInput('definition', { categories: [createClinicalHistoryCategory()] });
     fixture.componentRef.setInput('values', { sys_allergies: 'Penicilina' });
     fixture.componentRef.setInput('showErrors', true);
     fixture.detectChanges();
     expect(component.formValid()).toBe(false);
-    expect(fixture.nativeElement.querySelector('#error-sys_allergies').textContent).toContain('Indicá');
+    expect(fixture.nativeElement.querySelector('#field-sys_allergies')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#error-sys_allergyStatus').textContent).toContain('Indicá');
     document.body.appendChild(fixture.nativeElement);
     component.focusFirstInvalidField();
     fixture.detectChanges();
-    expect(document.activeElement?.id).toBe('field-sys_allergies');
-    component.setValue(component.fields().find(field => field.key === 'sys_allergyStatus')!, 'PRESENT');
+    expect(document.activeElement?.id).toBe('field-sys_allergyStatus');
+    const selector: HTMLSelectElement = fixture.nativeElement.querySelector('#field-sys_allergyStatus');
+    selector.value = 'PRESENT';
+    selector.dispatchEvent(new Event('change'));
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(component.formValid()).toBe(true);
+    expect(fixture.nativeElement.querySelector('#field-sys_allergies').value).toBe('Penicilina');
     expect(fixture.nativeElement.querySelector('#error-sys_allergies')).toBeNull();
     component.setValue(component.fields().find(field => field.key === 'sys_allergies')!, 'a'.repeat(4001));
     fixture.detectChanges();
@@ -36,6 +41,40 @@ describe('DynamicFormRendererComponent canonical fields', () => {
     fixture = TestBed.createComponent(DynamicFormRendererComponent); component = fixture.componentInstance;
     fixture.componentRef.setInput('definition', definition); fixture.componentRef.setInput('values', structuredClone(values)); fixture.detectChanges();
   });
+  it.each(CLINICAL_HISTORY_GROUPS)('only asks for details after a positive $kind answer', ({ status, details }) => {
+    const category = createClinicalHistoryCategory();
+    const detailField = category.fields.find(field => field.key === details)!;
+    detailField.required = true;
+    const statusField = category.fields.find(field => field.key === status)!;
+    fixture.componentRef.setInput('definition', { categories: [category] });
+    fixture.componentRef.setInput('values', {});
+    fixture.detectChanges();
+    const detail = () => fixture.nativeElement.querySelector('#field-' + details);
+    expect(detail()).toBeNull();
+    expect(component.formValid()).toBe(true);
+
+    component.setValue(statusField, 'PRESENT');
+    fixture.detectChanges();
+    expect(detail().getAttribute('aria-required')).toBe('true');
+    expect(component.formValid()).toBe(false);
+    component.setValue(detailField, 'Detalle de prueba');
+    expect(component.formValid()).toBe(true);
+
+    for (const answer of ['NONE', 'UNKNOWN', null]) {
+      component.setValue(statusField, answer);
+      fixture.detectChanges();
+      expect(detail()).toBeNull();
+      expect(component.currentValues()[details]).toBeNull();
+      expect(component.formValid()).toBe(true);
+    }
+
+    category.fields = [detailField];
+    fixture.componentRef.setInput('definition', { categories: [category] });
+    fixture.detectChanges();
+    expect(detail()).not.toBeNull();
+    expect(component.formValid()).toBe(false);
+  });
+
   it('hides legacy next appointment fields without clearing saved values', () => {
     definition.categories[0].fields.push({ key: 'followUpDate', label: 'Próximo control', type: 'DATE', required: false });
     fixture.componentRef.setInput('definition', structuredClone(definition));

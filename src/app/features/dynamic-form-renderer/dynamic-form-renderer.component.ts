@@ -64,7 +64,7 @@ export class DynamicFormRendererComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   focusFirstInvalidField(): void {
     const field = this.fields().find(
-      (field) => this.isFieldVisible(field.key) && !this.validField(field),
+      (field) => this.shouldRenderField(field.key) && !this.validField(field),
     );
     const row = Array.from(
       this.host.nativeElement.querySelectorAll<HTMLElement>('[data-field-key]'),
@@ -176,6 +176,20 @@ export class DynamicFormRendererComponent {
   isFieldVisible(key: string): boolean {
     return key !== 'followUpDate' && key !== 'encounter.followUpDate' && isWizardFieldVisible(this.definition(), this.currentValues(), key);
   }
+  shouldRenderField(key: string): boolean {
+    if (!this.isFieldVisible(key)) return false;
+    const group = CLINICAL_HISTORY_GROUPS.find(group => group.details === key);
+    return this.readonly() || !group || !this.isFieldVisible(group.status) ||
+      this.currentValues()[group.status] === 'PRESENT';
+  }
+
+  isFieldRequired(field: WizardFieldDefinition): boolean {
+    const group = CLINICAL_HISTORY_GROUPS.find(group => group.details === field.key);
+    return group && this.isFieldVisible(group.status)
+      ? this.currentValues()[group.status] === 'PRESENT'
+      : field.required;
+  }
+
   setNumberValue(field: WizardFieldDefinition, raw: string): void {
     if (this.readonly()) return;
     this.setValue(field, parseNumberInput(raw));
@@ -193,13 +207,18 @@ export class DynamicFormRendererComponent {
       const control = this.phones().find(phone => phone.inputId() === 'field-' + field.key);
       if (control) return control.validationMessage();
     }
-    const group = CLINICAL_HISTORY_GROUPS.find((g) => g.details === field.key);
-    if (group && this.fields().some(item => item.key === group.status && this.isFieldVisible(item.key))) {
-      const details = String(this.currentValues()[field.key] ?? '').trim();
-      const status = this.currentValues()[group.status];
+    const values = this.currentValues();
+    const controlledDetail = CLINICAL_HISTORY_GROUPS.find(group => group.details === field.key);
+    if (controlledDetail && this.isFieldVisible(controlledDetail.status)) {
+      if (values[controlledDetail.status] !== 'PRESENT') return null;
+      const details = String(values[field.key] ?? '').trim();
+      if (!details) return 'Detallá la información seleccionada.';
       if (details.length > 4000) return 'Ingresá hasta 4000 caracteres.';
-      if (status === 'PRESENT' && !details) return 'Detallá la información seleccionada.';
-      if (status !== 'PRESENT' && details) return `Indicá que hay información en «${group.title}» o quitá el detalle.`;
+    }
+    const status = CLINICAL_HISTORY_GROUPS.find(group => group.status === field.key);
+    if (status && this.isFieldVisible(status.details) && values[field.key] !== 'PRESENT' &&
+        String(values[status.details] ?? '').trim()) {
+      return 'Indicá si hay información para conservar el detalle registrado, o elegí una opción negativa para quitarlo.';
     }
     return wizardFieldError(field, this.currentValues()[field.key], this.todayIso);
   }
