@@ -30,40 +30,41 @@
       </button>
     </app-patient-banner>
 
-    <!-- 2. FLATTENED HORIZONTAL TABS -->
-    <nav class="flattened-tabs-nav" aria-label="Secciones de la ficha clínica">
-      @for (tab of tabs(); track tab.id) {
-        <button
-          type="button"
-          class="flat-tab-btn"
-          [class.active]="activeTab()?.id === tab.id"
-          [attr.aria-pressed]="activeTab()?.id === tab.id"
-          (click)="setTab(tab.id)"
-        >
-          <span>{{ tab.label }}</span>
-          @if (tab.badge != null && tab.badge !== '') {
-            <span class="tab-counter-badge">{{ tab.badge }}</span>
-          }
-        </button>
-      }
-    </nav>
+    <div class="record-workspace">
+      <nav class="flattened-tabs-nav" aria-label="Secciones de la ficha clínica">
+        @for (tab of tabs(); track tab.id) {
+          <button
+            type="button"
+            class="flat-tab-btn"
+            [class.active]="activeTab()?.id === tab.id"
+            [attr.aria-pressed]="activeTab()?.id === tab.id"
+            (click)="setTab(tab.id)"
+          >
+            <span>{{ tab.label }}</span>
+            @if (tab.badge != null && tab.badge !== '') {
+              <span class="tab-counter-badge">{{ tab.badge }}</span>
+            }
+          </button>
+        }
+      </nav>
 
-    <!-- Only configured modules can be mounted. Stores survive tab changes in the record scope. -->
-    <div class="tab-content-area">
-      @if (activeTab(); as tab) {
-        <section
-          [class]="tab.module.panel ? 'tab-panel animate-fade-in' : 'module-outlet'"
-          [attr.aria-label]="tab.module.panel ? tab.module.label : null"
-        >
-          <ng-container
-            [recordModule]="tab.module"
-            [patient]="patient"
-            [latestEncounter]="history.encounters()[0]"
-            (editPatient)="editPatient()"
-            (patientUpdated)="activePatientService.setActivePatient($event)"
-          />
-        </section>
-      }
+      <!-- Only configured modules can be mounted. Stores survive tab changes in the record scope. -->
+      <div class="tab-content-area">
+        @if (activeTab(); as tab) {
+          <section
+            [class]="tab.module.panel ? 'tab-panel animate-fade-in' : 'module-outlet'"
+            [attr.aria-label]="tab.module.panel ? tab.module.label : null"
+          >
+            <ng-container
+              [recordModule]="tab.module"
+              [patient]="patient"
+              [latestEncounter]="history.encounters()[0]"
+              (editPatient)="editPatient()"
+              (patientUpdated)="activePatientService.setActivePatient($event)"
+            />
+          </section>
+        }
+      </div>
     </div>
     <dialog #managementDialog class="management-dialog" aria-labelledby="management-title" (close)="resetManagement()" (cancel)="cancelManagement($event)">
       <div class="management-dialog-content" cdkTrapFocus>
