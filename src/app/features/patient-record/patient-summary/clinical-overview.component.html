@@ -46,88 +46,95 @@
         <article class="overview-card" [class.allergy-card]="category.kind === 'ALLERGY'">
           <header class="card-header">
             <div class="card-title">
-              <span class="card-icon"><ng-icon [name]="category.icon" /></span>
+              <span class="card-icon"><ng-icon aria-hidden="true" [name]="category.icon" /></span>
               <h3>{{ category.title }}</h3>
             </div>
             @if (category.items.length) {
               <span class="count">{{ category.items.length }}</span>
             }
           </header>
-          @for (item of category.items.slice(0, 3); track item.key) {
-            <div class="summary-item">
-              <strong>{{ item.text }}</strong>
-              @if (item.details) {
-                <span class="summary-details">{{ item.details }}</span>
+          <div class="observation-body">
+            @for (item of category.items.slice(0, 3); track item.key) {
+              <div class="summary-item">
+                <strong>{{ item.text }}</strong>
+                @if (item.details) {
+                  <span class="summary-details">{{ item.details }}</span>
+                }
+                <small>{{ provenance(item) }}</small
+                ><button class="source-link" type="button" (click)="openItem(item)">
+                  {{
+                    item.source === 'ENCOUNTER'
+                      ? 'Ver consulta original'
+                      : item.source === 'PATIENT'
+                        ? 'Ver datos del paciente'
+                        : 'Ver antecedente original'
+                  }}<ng-icon name="lucideArrowUpRight" />
+                </button>
+              </div>
+            } @empty {
+              @if (summary.history?.[category.kind]; as group) {
+                <div class="absence"><span class="status-dot"></span>{{ category.none }}</div>
+                <small
+                  >{{ group.certainty === 'CONFIRMED' ? 'Corroborado' : 'Informado' }} ·
+                  {{ date(group.date) }}</small
+                ><button
+                  type="button"
+                  class="source-link"
+                  (click)="
+                    openItem({
+                      key: category.kind,
+                      text: category.none,
+                      date: group.date,
+                      certainty: group.certainty,
+                      source: group.source,
+                      sourceId: group.sourceId,
+                    })
+                  "
+                >
+                  Ver registro original<ng-icon name="lucideArrowUpRight" />
+                </button>
+              } @else if (category.kind === 'ALLERGY' && summary.profile.noKnownAllergiesAt) {
+                <p>No se registraron alergias conocidas</p>
+                <small>{{ date(summary.profile.noKnownAllergiesAt) }}</small>
               }
-              <small>{{ provenance(item) }}</small
-              ><button class="source-link" type="button" (click)="openItem(item)">
-                {{
-                  item.source === 'ENCOUNTER'
-                    ? 'Ver consulta original'
-                    : item.source === 'PATIENT'
-                      ? 'Ver datos del paciente'
-                      : 'Ver antecedente original'
-                }}<ng-icon name="lucideArrowUpRight" />
-              </button>
-            </div>
-          } @empty {
-            @if (summary.history?.[category.kind]; as group) {
-              <div class="absence"><span class="status-dot"></span>{{ category.none }}</div>
-              <small
-                >{{ group.certainty === 'CONFIRMED' ? 'Corroborado' : 'Informado' }} ·
-                {{ date(group.date) }}</small
-              ><button
-                type="button"
-                class="source-link"
-                (click)="
-                  openItem({
-                    key: category.kind,
-                    text: category.none,
-                    date: group.date,
-                    certainty: group.certainty,
-                    source: group.source,
-                    sourceId: group.sourceId,
-                  })
-                "
-              >
-                Ver registro original<ng-icon name="lucideArrowUpRight" />
-              </button>
-            } @else if (category.kind === 'ALLERGY' && summary.profile.noKnownAllergiesAt) {
-              <p>No se registraron alergias conocidas</p>
-              <small>{{ date(summary.profile.noKnownAllergiesAt) }}</small>
             }
-          }
-          @if (category.items.length > 3) {
-            <button type="button" class="source-link" (click)="openItem(category.items[0])">
-              Ver todos los registros ({{ category.items.length }})<ng-icon
-                name="lucideArrowUpRight"
-              />
-            </button>
-          }
+            @if (category.items.length > 3) {
+              <button type="button" class="source-link" (click)="openItem(category.items[0])">
+                Ver todos los registros ({{ category.items.length }})<ng-icon
+                  name="lucideArrowUpRight"
+                />
+              </button>
+            }
+          </div>
         </article>
       }
       @for (section of specialtySections(); track section.key) {
-        <article class="overview-card">
+        <article class="overview-card specialty-observations">
           <header class="card-header">
             <div class="card-title">
+              <span class="card-icon"><ng-icon name="lucideClipboardList" aria-hidden="true" /></span>
               <h3>{{ section.title }}</h3>
             </div>
           </header>
-          @for (entry of section.entries.slice(0, 3); track $index) {
-            <div class="summary-item">
-              <strong>{{ entry.label }}</strong>
-              <span class="summary-details">{{ entry.value }}</span>
+          <div class="observation-body">
+            <div class="specialty-fields">
+              @for (entry of section.entries.slice(0, 3); track $index) {
+                <div class="summary-item">
+                  <strong>{{ entry.label }}</strong>
+                  <span class="summary-details">{{ entry.value }}</span>
+                </div>
+              }
             </div>
-          }
-          <footer class="card-footer">
-            <button
-              class="source-link"
-              type="button"
-              (click)="recordLink('summary', 'patient-details')"
-            >
-              Ver datos del paciente<ng-icon name="lucideArrowUpRight" />
-            </button>
-          </footer>
+            <footer class="card-footer">
+              <button
+                class="source-link"
+                type="button"
+                (click)="recordLink('summary', 'patient-details')"
+              >
+                Ver datos del paciente<ng-icon name="lucideArrowUpRight" />
+              </button>
+            </footer>
+          </div>
         </article>
       }
       @if (lastEncounter(); as last) {
@@ -138,22 +145,24 @@
               <h3>Última consulta</h3>
             </div>
           </header>
-          <div class="summary-item">
-            <span class="date-tag">{{ date(last.date) }}</span>
-            <strong>{{ last.complaint || 'Consulta registrada' }}</strong>
-            @if (last.diagnosis) {
-              <span class="summary-details">{{ last.diagnosis }}</span>
-            }
+          <div class="observation-body">
+            <div class="summary-item">
+              <span class="date-tag">{{ date(last.date) }}</span>
+              <strong>{{ last.complaint || 'Consulta registrada' }}</strong>
+              @if (last.diagnosis) {
+                <span class="summary-details">{{ last.diagnosis }}</span>
+              }
+            </div>
+            <footer class="card-footer">
+              <a
+                class="source-link"
+                [routerLink]="['/encounters', last.id]"
+                [queryParams]="contextParams()"
+              >
+                Ver consulta original<ng-icon name="lucideArrowUpRight" />
+              </a>
+            </footer>
           </div>
-          <footer class="card-footer">
-            <a
-              class="source-link"
-              [routerLink]="['/encounters', last.id]"
-              [queryParams]="contextParams()"
-            >
-              Ver consulta original<ng-icon name="lucideArrowUpRight" />
-            </a>
-          </footer>
         </article>
       }
       @if (lastEncounter()?.followUp || pendingItems().length) {
@@ -164,30 +173,32 @@
               <h3>Próximos pasos</h3>
             </div>
           </header>
-          @if (lastEncounter(); as last) {
-            @if (last.followUp) {
+          <div class="observation-body">
+            @if (lastEncounter(); as last) {
+              @if (last.followUp) {
+                <div class="summary-item">
+                  <strong>{{ last.followUp }}</strong>
+                  <small>Indicado el {{ date(last.date) }}</small>
+                  <a
+                    class="source-link"
+                    [routerLink]="['/encounters', last.id]"
+                    [queryParams]="contextParams()"
+                  >
+                    Ver indicación original<ng-icon name="lucideArrowUpRight" />
+                  </a>
+                </div>
+              }
+            }
+            @for (item of pendingItems(); track item.key) {
               <div class="summary-item">
-                <strong>{{ last.followUp }}</strong>
-                <small>Indicado el {{ date(last.date) }}</small>
-                <a
-                  class="source-link"
-                  [routerLink]="['/encounters', last.id]"
-                  [queryParams]="contextParams()"
-                >
-                  Ver indicación original<ng-icon name="lucideArrowUpRight" />
-                </a>
+                <strong>{{ item.text }}</strong>
+                <small>{{ provenance(item) }}</small>
+                <button type="button" class="source-link" (click)="openItem(item)">
+                  Ver antecedente original<ng-icon name="lucideArrowUpRight" />
+                </button>
               </div>
             }
-          }
-          @for (item of pendingItems(); track item.key) {
-            <div class="summary-item">
-              <strong>{{ item.text }}</strong>
-              <small>{{ provenance(item) }}</small>
-              <button type="button" class="source-link" (click)="openItem(item)">
-                Ver antecedente original<ng-icon name="lucideArrowUpRight" />
-              </button>
-            </div>
-          }
+          </div>
         </article>
       }
       @if (vaccinationSchedule(); as schedule) {
@@ -201,34 +212,36 @@
               <span class="count attention">{{ pendingVaccines().length }} a revisar</span>
             }
           </header>
-          @if (pendingVaccines().length) {
-            <small
-              >Dosis previstas sin aplicación registrada al {{ date(schedule.asOfDate) }}. Revisá el
-              carnet.</small
-            >
-          } @else {
-            <div class="absence">
-              <span class="status-dot"></span>Sin dosis pendientes para su edad
-            </div>
-          }
-          @if (latestVaccine(); as dose) {
-            <p class="latest-vaccine">
-              Última aplicación: <strong>{{ dose.vaccineName }}</strong> ·
-              {{ date(dose.appliedAt) }}
-              <button
-                class="source-link"
-                type="button"
-                (click)="recordLink('vaccinations', 'vaccine-' + dose.id)"
+          <div class="observation-body">
+            @if (pendingVaccines().length) {
+              <small
+                >Dosis previstas sin aplicación registrada al {{ date(schedule.asOfDate) }}. Revisá el
+                carnet.</small
               >
-                Ver aplicación
+            } @else {
+              <div class="absence">
+                <span class="status-dot"></span>Sin dosis pendientes para su edad
+              </div>
+            }
+            @if (latestVaccine(); as dose) {
+              <p class="latest-vaccine">
+                Última aplicación: <strong>{{ dose.vaccineName }}</strong> ·
+                {{ date(dose.appliedAt) }}
+                <button
+                  class="source-link"
+                  type="button"
+                  (click)="recordLink('vaccinations', 'vaccine-' + dose.id)"
+                >
+                  Ver aplicación
+                </button>
+              </p>
+            }
+            <footer class="card-footer">
+              <button type="button" class="source-link" (click)="recordLink('vaccinations')">
+                Ver calendario completo<ng-icon name="lucideArrowUpRight" />
               </button>
-            </p>
-          }
-          <footer class="card-footer">
-            <button type="button" class="source-link" (click)="recordLink('vaccinations')">
-              Ver calendario completo<ng-icon name="lucideArrowUpRight" />
-            </button>
-          </footer>
+            </footer>
+          </div>
         </article>
       }
     </div>

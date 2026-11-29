@@ -31,3 +31,46 @@
 .is-readonly .saved-value.is-empty { color: var(--dc-text-muted); font-size: .875rem; }
 .is-readonly .formula-result { min-height: 0; padding: 8px 12px; }
 @media (max-width: 600px) { .fields-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .is-readonly .form-category { padding: 20px 16px; } .is-readonly .fields-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+
+/* Read-only dossier within the patient summary. The editable form keeps its own layout. */
+:host(.record-facts) { container: record-facts / inline-size; }
+:host(.record-facts) .dynamic-form {
+  gap: 0;
+  border: 1px solid var(--dc-line);
+  border-radius: .875rem;
+  background: var(--dc-paper);
+}
+:host(.record-facts) .is-readonly .form-category {
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:host(.record-facts) .dynamic-form > * + * { border-top: 1px solid var(--dc-line); }
+:host(.record-facts) .form-category > :is(h2,h3) {
+  margin: 0 0 1rem;
+  padding: 0 0 0 .6rem;
+  border: none;
+  border-left: 3px solid var(--dc-brand);
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.25;
+}
+:host(.record-facts) .fields-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  gap: .875rem 1.5rem;
+}
+:host(.record-facts) .field { gap: .2rem; }
+:host(.record-facts) .saved-label { overflow-wrap: anywhere; }
+:host(.record-facts) .saved-value { font-weight: 550; }
+:host(.record-facts) .saved-value.is-empty { font-weight: 400; }
+:host(.record-facts) app-clinical-history-fields { min-width: 0; padding: 1.25rem; }
+@container record-facts (min-width: 40rem) {
+  :host(.record-facts) .is-readonly .form-category {
+    display: grid;
+    grid-template-columns: minmax(8rem, 23%) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+  :host(.record-facts) .form-category > :is(h2,h3) { margin: .2rem 0 0; overflow-wrap: anywhere; }
+}

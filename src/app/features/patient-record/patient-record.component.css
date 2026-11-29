@@ -40,57 +40,6 @@
   border-radius: var(--dc-radius-control);
   min-height: var(--dc-control-height);
 }
-.flattened-tabs-nav {
-  display: flex;
-  border-bottom: 2px solid var(--dc-outline, #e2e8f0);
-  overflow-x: auto;
-  padding: 6px;
-  border: 1px solid var(--dc-line);
-  border-radius: var(--dc-radius-card);
-  gap: 6px;
-  background: var(--dc-paper);
-}
-
-.flat-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--dc-ink-muted, #64748b);
-  cursor: pointer;
-  transition: background-color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease), color var(--dc-motion) var(--dc-ease);
-  white-space: nowrap;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid transparent;
-  border-radius: var(--dc-radius-control);
-  margin-bottom: 0;
-}
-
-.flat-tab-btn:hover {
-  color: var(--dc-ink, #0f172a);
-}
-
-.flat-tab-btn.active {
-  border-bottom-color: var(--dc-brand);
-  background: var(--dc-brand-soft);
-  border-color: var(--dc-brand);
-  color: var(--dc-brand-ink);
-}
-
-.tab-counter-badge {
-  font-size: 0.7rem;
-  background: var(--dc-teal-surface, #e6f6f8);
-  color: var(--dc-teal-ink, #006874);
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-.tab-content-area {
-  width: 100%;
-}
-
 .tab-panel {
   display: flex;
   flex-direction: column;
@@ -223,21 +172,9 @@
   display: contents;
 }
 
-@media (max-width: 1024px) {
-  .patient-record-page { gap: 16px; min-width: 0; }
-  .flattened-tabs-nav {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: 4px;
-    padding: 6px;
-    overflow: visible;
-  }
-  .flat-tab-btn { min-width: 0; min-height: 44px; padding: 8px; white-space: normal; text-align: start; }
-  .flat-tab-btn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-  .tab-counter-badge { flex-shrink: 0; }
-}
-
 .management-trigger { display: inline-flex; align-items: center; gap: .45rem; }
+.management-trigger.dc-button { color: var(--identity-muted); background: transparent; border-color: transparent; }
+.management-trigger.dc-button:hover { background: #234852; color: var(--identity-ink); }
 .management-dialog {
   inset: 0;
   margin: auto;
@@ -293,34 +230,73 @@
   .management-option { padding-inline: .4rem; gap: .55rem; }
 }
 
+.record-workspace {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
 .flattened-tabs-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: .25rem;
-  padding: 0 .25rem;
-  border: 0;
-  border-bottom: 1px solid var(--dc-page-edge);
-  border-radius: 0;
-  background: transparent;
-  scrollbar-width: thin;
+  align-content: start;
+  padding: .375rem;
+  border: 1px solid var(--dc-line);
+  border-radius: .875rem;
+  background: var(--dc-paper);
 }
-
 .flat-tab-btn {
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: .5rem .5rem 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  min-width: 0;
+  gap: .4rem;
+  padding: .55rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  background: transparent;
   color: var(--dc-text-secondary);
+  font-size: .8125rem;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
 }
-
-.flat-tab-btn:hover {
-  background: var(--dc-page-field);
-}
-
+.flat-tab-btn:hover { background: var(--dc-subtle); }
 .flat-tab-btn.active {
-  border-bottom-color: var(--dc-brand);
-  background: var(--dc-page-field);
   color: var(--dc-brand-ink);
+  background: var(--dc-brand-soft);
+  box-shadow: inset 3px 0 var(--dc-brand);
+  font-weight: 700;
 }
-
-.flat-tab-btn:focus-visible {
-  outline: 2px solid var(--dc-focus);
-  outline-offset: -4px;
+.tab-counter-badge {
+  padding: .1rem .4rem;
+  border-radius: .32rem;
+  background: var(--dc-subtle);
+  color: var(--dc-text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-size: .75rem;
+}
+.tab-content-area { min-width: 0; }
+:host { container: patient-record / inline-size; min-width: 0; }
+@container patient-record (min-width: 66rem) {
+  .record-workspace { grid-template-columns: 13rem minmax(0, 1fr); gap: 1.75rem; }
+  .flattened-tabs-nav {
+    grid-template-columns: minmax(0, 1fr);
+    align-self: start;
+    padding-block: .6rem;
+  }
+}
+@container patient-record (max-width: 26rem) {
+  .flattened-tabs-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .flat-tab-btn { padding-inline: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in { animation: none; }
+}
+@media print {
+  .record-workspace { display: block; }
 }
