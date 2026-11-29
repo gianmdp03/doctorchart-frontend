@@ -48,6 +48,9 @@
         } @empty {
           <p class="hint">Todavía no hay categorías.</p>
         }
+        @if (canAddClinicalHistory()) {
+          <button type="button" class="dc-button" (click)="addClinicalHistory()">Agregar antecedentes clínicos</button>
+        }
         <label class="control"
           >Nueva categoría
           <input

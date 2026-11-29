@@ -78,7 +78,7 @@
             </fieldset>
             @for (generation of [editorGeneration()]; track generation) {
               <h3>Ficha del paciente</h3>
-              <app-form-field-editor [class.inactive-field-editor]="fieldEditorOpen() && activeFieldSection() !== 'patientForm'" [definition]="current.patientForm" section="patientForm" [readonly]="readonly()"
+              <app-form-field-editor [class.inactive-field-editor]="fieldEditorOpen() && activeFieldSection() !== 'patientForm'" [definition]="current.patientForm" section="patientForm" [offerClinicalHistory]="selectedSpecialty()?.code?.toLowerCase() === 'pediatrics'" [readonly]="readonly()"
                 (definitionChange)="onDefinitionChange('patientForm', $event)" />
               <h3>Historia Clínica</h3>
               <p class="hint">Esta sección está presente en todas las especialidades. Organizá sus categorías y campos para cada consulta.</p>

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  createClinicalHistoryCategory,
   visibleEncounterForm,
   WizardFormDefinition,
   WizardFieldDefinition,
@@ -60,6 +61,7 @@ export class FormFieldEditorComponent {
   readonly section = input<'patientForm' | 'encounterForm'>('patientForm');
   readonly selectedCategoryKey = input<string | null>(null);
   readonly readonly = input(false);
+  readonly offerClinicalHistory = input(false);
   readonly definitionChange = output<WizardFormDefinition>();
   readonly categorySelected = output<string>();
   readonly working = signal<WizardFormDefinition>({ categories: [] });
@@ -84,6 +86,10 @@ export class FormFieldEditorComponent {
     () => this.categories().find((c) => c.key === this.selectedKey()) ?? null,
   );
   readonly allFields = computed(() => this.categories().flatMap((c) => c.fields));
+  readonly canAddClinicalHistory = computed(() =>
+    this.offerClinicalHistory() && this.section() === 'patientForm' && !this.readonly() &&
+    !this.categories().some(category => category.key === 'sys_clinical_history'),
+  );
   readonly formulaInputs = computed(
     () => FORMULA_INPUTS[this.fieldDraft()?.formula?.kind ?? 'CUSTOM'],
   );
@@ -198,6 +204,16 @@ export class FormFieldEditorComponent {
   inputLabel(name: string): string {
     return INPUT_LABELS[name] ?? name;
   }
+  addClinicalHistory(): void {
+    if (!this.canAddClinicalHistory()) return;
+    const category = createClinicalHistoryCategory();
+    const fields = new Set(this.allFields().map(field => field.key));
+    category.fields = category.fields.filter(field => !fields.has(field.key));
+    if (this.commit(form => form.categories.push(category))) {
+      this.selectedKey.set(category.key);
+    }
+  }
+
   addCategory(): void {
     if (this.readonly()) return;
     this.categoryAttempted.set(true);

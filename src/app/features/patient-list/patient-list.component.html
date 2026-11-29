@@ -10,7 +10,7 @@
             <span class="filter-count-note"> (búsqueda: "{{ searchQuery() }}")</span>
           }
           @if (diseaseQuery().trim()) {
-            <span class="filter-count-note"> (enfermedad última consulta: "{{ diseaseQuery().trim() }}")</span>
+            <span class="filter-count-note"> (enfermedad o alergia: "{{ diseaseQuery().trim() }}")</span>
           }
         </p>
       </div>
@@ -64,7 +64,7 @@
       </summary>
       <div class="directory-filters-topbar">
         <div class="directory-disease-filter" role="search">
-          <label for="patient-disease-filter" class="disease-filter-label">Por enfermedad</label>
+          <label for="patient-disease-filter" class="disease-filter-label">Por enfermedad o alergia</label>
           <div class="disease-filter-input-wrap">
             <svg class="disease-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
@@ -75,7 +75,7 @@
               type="search"
               class="disease-filter-input"
               placeholder="Ej.: bronquitis, asma..."
-              aria-label="Filtrar por enfermedad en la última historia clínica"
+              aria-label="Filtrar por enfermedad o alergia en los antecedentes del paciente o la última consulta"
               [value]="diseaseQuery()"
               (input)="onDiseaseInput($event)"
               (keydown.enter)="onDiseaseEnter()"
