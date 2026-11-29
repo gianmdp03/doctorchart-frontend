@@ -1,10 +1,18 @@
 <div class="dashboard-page">
-  <header class="day-header">
+  <section class="day-overview" aria-label="Resumen de la jornada">
+    <app-dashboard-atmosphere [paused]="atmospherePaused()" />
+    <header class="day-header">
     <h1>{{ greeting() }}</h1>
-    <p class="day-date">
+    <div class="day-tools"><p class="day-date">
       <ng-icon name="lucideCalendarDays" aria-hidden="true" />
       <span>{{ weekday() }}, {{ todayDate() }}</span>
     </p>
+    <button type="button" class="atmosphere-toggle" (click)="atmospherePaused.set(!atmospherePaused())"
+      [attr.aria-label]="atmospherePaused() ? 'Activar movimiento del fondo' : 'Pausar movimiento del fondo'"
+      [attr.title]="atmospherePaused() ? 'Activar movimiento del fondo' : 'Pausar movimiento del fondo'"
+      [attr.aria-pressed]="!atmospherePaused()">
+      <ng-icon [name]="atmospherePaused() ? 'lucidePlay' : 'lucidePause'" aria-hidden="true" />
+    </button></div>
   </header>
 
   <section class="metrics" aria-label="Métricas principales" [attr.aria-busy]="activityLoading()">
@@ -24,6 +32,7 @@
         </div>
       }
     </dl>
+  </section>
   </section>
 
   <div class="day-layout">
@@ -296,7 +305,7 @@
               </dt>
               <dd>
                 <span class="month-track" aria-hidden="true"
-                  ><span [style.height.%]="month.width"></span
+                  ><span [style.width.%]="month.width"></span
                 ></span>
                 <strong>{{ month.patients }}</strong>
               </dd>

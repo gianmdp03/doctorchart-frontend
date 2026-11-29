@@ -13,7 +13,10 @@ import {
   lucideRefreshCw,
   lucideStethoscope,
   lucideUsers,
+  lucidePause,
+  lucidePlay,
 } from '@ng-icons/lucide';
+import { DashboardAtmosphereComponent } from './dashboard-atmosphere.component';
 import { firstValueFrom, takeUntil } from 'rxjs';
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 import { displayLocalDate } from '../../core/date/display-date';
@@ -45,7 +48,7 @@ const monthLabel = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'nume
 
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, RouterLink, NgIcon],
+  imports: [FormsModule, RouterLink, NgIcon, DashboardAtmosphereComponent],
   providers: [
     provideIcons({
       lucideArrowRight,
@@ -58,12 +61,15 @@ const monthLabel = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'nume
       lucideRefreshCw,
       lucideStethoscope,
       lucideUsers,
+      lucidePause,
+      lucidePlay,
     }),
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
+  readonly atmospherePaused = signal(false);
   private readonly auth = inject(AuthService);
   private readonly clinicalContext = inject(ClinicalContextService);
   private readonly encounters = inject(ClinicalEncounterService);
