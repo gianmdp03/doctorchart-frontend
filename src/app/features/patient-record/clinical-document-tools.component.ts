@@ -61,6 +61,7 @@ interface IssuedDocument {
         }
         <h3 class="export-title">{{ embedded() ? 'Descargar una copia de la ficha' : 'Exportar ficha contextual' }}</h3>
         <p>El archivo ZIP incluye los datos clínicos de esta especialidad, sus revisiones, documentos emitidos y adjuntos conservados. Contiene información sensible del paciente y es una copia sin autenticación institucional.</p>
+        <p>Guardá la copia en un dispositivo autorizado con cifrado. Para entregarla, verificá quién la recibe y usá un canal seguro.</p>
         <button type="button" class="dc-button" [disabled]="busy()" (click)="downloadChart()">Descargar copia en ZIP</button>
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (busy()) { <p role="status">Procesando solicitud…</p> }
