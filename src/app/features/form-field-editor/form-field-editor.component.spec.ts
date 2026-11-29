@@ -51,6 +51,17 @@ describe('FormFieldEditorComponent canonical wizard', () => {
     expect(component.allFields().some(field => field.key === 'sys_allergies')).toBe(true);
   });
 
+  it('offers existing pediatric wizards the optional intake category without adding it automatically', () => {
+    fixture.componentRef.setInput('offerClinicalHistory', true);
+    load({ categories: [createSystemPatientProfileCategory()] }, 'patientForm');
+    expect(component.categories().map(category => category.key)).toEqual(['sys_patient_profile']);
+    component.addClinicalHistory();
+    expect(component.canAddClinicalHistory()).toBe(false);
+    expect(component.categories()[1]).toEqual(createClinicalHistoryCategory());
+    component.deleteCategory('sys_clinical_history');
+    expect(component.canAddClinicalHistory()).toBe(true);
+  });
+
   it('renders the backend contract fixture with arbitrary category keys and no injected defaults', () => {
     load(customSpecialtyFixture.definition.encounterForm);
     expect(component.categories().map((c) => c.key)).toEqual(['new_encounter_category']);

@@ -20,6 +20,8 @@ import {
   lucideUser,
   lucideCreditCard,
 } from '@ng-icons/lucide';
+import { CLINICAL_HISTORY_GROUPS } from '../../../core/models/wizard-definition.model';
+import { isWizardFieldVisible } from '../../../core/models/wizard-record-display';
 import { PatientDetailDTO } from '../../../core/models/patient.model';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
 import { PatientRecordActionsService } from '../../../core/experience/patient-record-actions.service';
@@ -148,9 +150,20 @@ export class PatientBannerComponent {
     };
   });
 
+  private reportedHistory(patient: PatientDetailDTO | null, kind: 'ALLERGY' | 'PROBLEM'): string[] {
+    const group = CLINICAL_HISTORY_GROUPS.find(entry => entry.kind === kind)!;
+    const form = patient?.formDefinitionSnapshot;
+    const values = patient?.formValues;
+    if (!form || !values || values[group.status] !== 'PRESENT' ||
+        !isWizardFieldVisible(form, values, group.status) ||
+        !isWizardFieldVisible(form, values, group.details)) return [];
+    const details = values[group.details];
+    return typeof details === 'string' ? details.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
+  }
+
   readonly allergyList = computed<string[]>(() => {
     const p = this.patient || this.activePatientService.activePatient();
-    const allergies: string[] = [];
+    const allergies = this.reportedHistory(p, 'ALLERGY');
     if (p?.allergies && p.allergies.length > 0) {
       allergies.push(...p.allergies);
     }
@@ -162,7 +175,7 @@ export class PatientBannerComponent {
 
   readonly chronicConditionList = computed<string[]>(() => {
     const p = this.patient || this.activePatientService.activePatient();
-    const list: string[] = [];
+    const list = this.reportedHistory(p, 'PROBLEM');
     if (p?.chronicConditions && p.chronicConditions.length > 0) {
       list.push(...p.chronicConditions);
     }

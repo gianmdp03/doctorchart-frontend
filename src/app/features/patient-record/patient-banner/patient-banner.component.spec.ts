@@ -1,3 +1,4 @@
+import { createClinicalHistoryCategory } from '../../../core/models/wizard-definition.model';
 import { clinicalFormFixture } from '../../../core/models/clinical-form.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PatientBannerComponent } from './patient-banner.component';
@@ -72,6 +73,23 @@ describe('PatientBannerComponent', () => {
     component = fixture.componentInstance;
     component.patient = mockPatient;
     fixture.detectChanges();
+  });
+
+  it('shows allergies and health problems entered in pediatric intake under the patient name', () => {
+    const category = createClinicalHistoryCategory();
+    component.patient = {
+      ...mockPatient,
+      formDefinitionSnapshot: { categories: [category] },
+      formValues: {
+        sys_allergyStatus: 'PRESENT', sys_allergies: 'Chocolate\nPicadura de abeja',
+        sys_conditionStatus: 'PRESENT', sys_conditions: 'Afección de ejemplo',
+      },
+    };
+    fixture.detectChanges();
+    const alerts = fixture.nativeElement.querySelector('.banner-safety-block').textContent;
+    expect(alerts).toContain('Chocolate');
+    expect(alerts).toContain('Picadura de abeja');
+    expect(alerts).toContain('Afección de ejemplo');
   });
 
   it('preserves pediatric action labels and order in primary button group and excludes redundant menu', () => {
