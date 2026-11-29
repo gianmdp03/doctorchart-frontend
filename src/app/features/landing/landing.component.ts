@@ -1,18 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ClinicalDemoComponent, ClinicalDemoState } from './clinical-demo.component';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { ConnectedPosition } from '@angular/cdk/overlay';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowRight,
-  lucideCheck,
   lucideUsers,
   lucideClipboardList,
   lucideSlidersHorizontal,
   lucideFileText,
   lucideFolderOpen,
   lucideActivity,
-  lucidePlus,
   lucideStethoscope,
   lucideChevronDown,
 } from '@ng-icons/lucide';
@@ -24,18 +32,17 @@ import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 
 @Component({
   selector: 'app-landing',
-  imports: [CdkMenuModule, RouterLink, NgIcon, ThemeToggleComponent],
+  imports: [CdkMenuModule, RouterLink, NgIcon, ThemeToggleComponent, ClinicalDemoComponent],
   providers: [
+    ClinicalDemoState,
     provideIcons({
       lucideArrowRight,
-      lucideCheck,
       lucideUsers,
       lucideClipboardList,
       lucideSlidersHorizontal,
       lucideFileText,
       lucideFolderOpen,
       lucideActivity,
-      lucidePlus,
       lucideStethoscope,
       lucideChevronDown,
     }),
@@ -45,10 +52,105 @@ import { FEATURE_FLAGS } from '../../core/config/feature-flags';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingComponent {
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly heroStep = signal(0);
+  readonly activeStep = signal(0);
+  readonly mobileMenuOpen = signal(false);
+  readonly tourSteps = [
+    {
+      id: 'before-visit',
+      label: 'Antes de atender',
+      title: 'Conocé la historia antes de empezar.',
+      description:
+        'Encontrá a Julia en tu directorio. Revisá sus antecedentes y la última consulta desde su ficha, con la información a mano.',
+    },
+    {
+      id: 'during-visit',
+      label: 'Durante la consulta',
+      title: 'Registrá la atención a tu manera.',
+      description:
+        'Documentá el motivo, la evolución, el diagnóstico y las indicaciones con los campos de tu especialidad. Probá editar y guardar una consulta en esta demo.',
+    },
+    {
+      id: 'follow-up',
+      label: 'En el seguimiento',
+      title: 'Retomá la historia donde la dejaste.',
+      description:
+        'Volvé a los estudios y a las consultas anteriores de Julia. Abrí el documento de ejemplo para explorar cómo se reúne la información en su ficha.',
+    },
+  ];
+
+  constructor() {
+    afterNextRender(() => {
+      const host = this.element.nativeElement;
+      const steps = Array.from(host.querySelectorAll<HTMLElement>('.tour-step'));
+      const desktop = window.matchMedia('(min-width: 1024px)');
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        if (!desktop.matches) return;
+        const midpoint = window.innerHeight * 0.48;
+        let active = 0;
+        steps.forEach((step, index) => {
+          if (step.getBoundingClientRect().top <= midpoint) active = index;
+        });
+        this.activeStep.set(active);
+      };
+      const schedule = () => {
+        if (!frame) frame = window.requestAnimationFrame(update);
+      };
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule, { passive: true });
+      update();
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('resize', schedule);
+        window.cancelAnimationFrame(frame);
+      });
+    });
+  }
+
+  selectStep(index: number): void {
+    this.activeStep.set(index);
+    this.element.nativeElement
+      .querySelector('#' + this.tourSteps[index].id)
+      ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+
+  stepKey(event: KeyboardEvent, index: number): void {
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        next = (index + 1) % 3;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        next = (index + 2) % 3;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = 2;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.selectStep(next);
+    this.element.nativeElement
+      .querySelectorAll<HTMLButtonElement>('.tour-nav button')
+      [next]?.focus({ preventScroll: true });
+  }
+
   protected readonly router = inject(Router);
   readonly themeService = inject(ThemeService);
   readonly authService = inject(AuthService);
-  readonly appEntryUrl = computed(() => this.authService.isSuperAdmin() ? '/admin/specialties' : '/dashboard');
+  readonly appEntryUrl = computed(() =>
+    this.authService.isSuperAdmin() ? '/admin/specialties' : '/dashboard',
+  );
   readonly loginMenuPositions: ConnectedPosition[] = [
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8 },
@@ -77,14 +179,16 @@ export class LandingComponent {
     {
       key: 'growth',
       title: 'La evolución, a la vista',
-      description: 'Consultá las mediciones y las curvas de crecimiento desde la ficha del paciente.',
+      description:
+        'Consultá las mediciones y las curvas de crecimiento desde la ficha del paciente.',
       alt: 'Captura de DoctorChart: curva de peso para la edad con mediciones ficticias de un paciente de demostración.',
       height: 532,
     },
     {
       key: 'vaccines',
       title: 'El calendario de vacunas',
-      description: 'Revisá el calendario y registrá las vacunas aplicadas en las especialidades que incluyen este módulo.',
+      description:
+        'Revisá el calendario y registrá las vacunas aplicadas en las especialidades que incluyen este módulo.',
       alt: 'Captura de DoctorChart: calendario de vacunación de Paciente Demo, con registros ficticios.',
       height: 447,
     },
@@ -125,29 +229,6 @@ export class LandingComponent {
       title: 'Seguimiento clínico',
       description:
         'Registrá vacunas y consultá la evolución y las curvas en las especialidades que tienen estos módulos disponibles.',
-    },
-  ];
-  readonly steps = [
-    {
-      number: '01',
-      title: 'Encontrá a tu paciente',
-      description: 'Buscá su ficha y consultá sus antecedentes antes de empezar la atención.',
-    },
-    {
-      number: '02',
-      title: 'Registrá la consulta',
-      description: 'Documentá el motivo, la evolución y las indicaciones con los campos de tu especialidad.',
-    },
-    {
-      number: '03',
-      title: 'Consultá sus estudios',
-      description:
-        'Reuní los PDFs e imágenes en su ficha y volvé a ellos cuando los necesites.',
-    },
-    {
-      number: '04',
-      title: 'Continuá el seguimiento',
-      description: 'Revisá las consultas anteriores y la evolución de cada paciente.',
     },
   ];
   readonly faqs = [

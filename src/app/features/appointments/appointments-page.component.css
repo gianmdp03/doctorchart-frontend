@@ -1,6 +1,6 @@
 
 :host { display: block; color: var(--dc-text); }
-.booking-content { width: 100%; max-width: 1240px; margin-inline: auto; padding: 40px 24px 72px; }
+.booking-content { width: 100%; max-width: 1328px; margin-inline: auto; padding: 32px 24px 72px; }
 .booking-content p > a { text-decoration: underline; }
 h1 { margin: 0 0 16px; font-size: 2.5rem; line-height: 1.16; letter-spacing: -.035em; font-weight: 700; }
 h1 span { color: var(--dc-brand-ink); }
@@ -11,7 +11,7 @@ a { color: var(--dc-brand-ink); text-underline-offset: 3px; }
 .muted, small { color: var(--dc-text-secondary); }
 label, .picker-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: .8125rem; font-weight: 600; }
 input, select, button { max-width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--dc-control-line); border-radius: var(--dc-radius-control); background: var(--dc-paper); color: var(--dc-text); font: inherit; box-sizing: border-box; }
-input, select { width: 100%; font-size: .9375rem; font-weight: 400; }
+input, select { width: 100%; font-size: 1rem; font-weight: 400; }
 button { cursor: pointer; font-size: .875rem; font-weight: 550; transition: background-color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease); }
 button:hover:not(:disabled) { border-color: var(--dc-brand); background: var(--dc-subtle); }
 button:disabled { opacity: .5; cursor: not-allowed; }
@@ -43,9 +43,11 @@ small { font-size: .75rem; font-weight: 400; line-height: 1.5; }
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
   align-items: center;
   gap: 20px 36px;
-  margin-top: 26px;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--dc-line);
+  margin-top: 28px;
+  padding: 28px 32px;
+  border: 1px solid var(--dc-line);
+  border-radius: 16px;
+  background: var(--dc-paper);
 }
 .lookup-copy { display: flex; align-items: center; gap: 14px; }
 .lookup-icon {
@@ -57,7 +59,7 @@ small { font-size: .75rem; font-weight: 400; line-height: 1.5; }
   color: var(--dc-brand-ink);
   background: var(--dc-brand-soft);
 }
-.existing-booking h2 { font-size: 1.05rem; }
+.existing-booking h2 { font-size: 1.25rem; }
 .existing-booking p { margin: 4px 0 0; color: var(--dc-text-secondary); font-size: .875rem; }
 .lookup-field { display: grid; gap: 6px; min-width: 0; }
 .lookup-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -77,7 +79,7 @@ small { font-size: .75rem; font-weight: 400; line-height: 1.5; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
 .section-heading > span { font-size: .8125rem; }
 .clinic-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.clinic-card { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--dc-line); border-radius: var(--dc-radius-card); background: var(--dc-paper); }
+.clinic-card { display: flex; flex-direction: column; min-width: 0; padding: 28px; border: 1px solid var(--dc-line); border-radius: 16px; background: var(--dc-paper); }
 .doctor-card-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .doctor-card-monogram { display: grid; place-items: center; width: 56px; height: 56px; flex-shrink: 0; border-radius: 14px; background: var(--dc-brand-soft); color: var(--dc-brand-ink); font-size: 1.5rem; font-weight: 650; }
 .doctor-card-monogram, .professional-monogram { position: relative; overflow: hidden; }
@@ -147,7 +149,7 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
 .confirmation { max-width: 680px; margin: 24px auto; text-align: center; }
 .confirmed-symbol { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 24px; border-radius: 50%; background: var(--dc-positive-soft); color: var(--dc-positive); }
 .confirmed-symbol svg { width: 28px; height: 28px; }
-.confirmation h1 { font-size: 2rem; }
+.confirmation h1 { font-family: var(--dc-font-display, Georgia, serif); font-size: clamp(2.4rem, 4vw, 3.5rem); font-weight: 400; }
 .confirmation-card { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 24px 0; padding: 28px; border-radius: var(--dc-radius-card); background: var(--dc-paper); box-shadow: var(--dc-shadow-panel); }
 .confirmation-card > strong { font-size: 1.25rem; letter-spacing: -.02em; }
 .confirmation-card p { margin: 0; }
@@ -189,24 +191,27 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
   margin-bottom: 24px;
   padding: clamp(20px, 3vw, 36px);
   border: 1px solid var(--dc-line);
-  border-radius: 24px;
-  background: var(--dc-brand-soft);
+  border-radius: 20px;
+  background: var(--dc-public-petrol, #103e42);
+  color: #f7faf7;
 }
 .professional-identity { display: flex; align-items: flex-start; gap: var(--dc-space-4); min-width: 0; }
 .professional-identity > div:last-child { min-width: 0; }
-.booking-hero h1 { margin-bottom: .25rem; font-size: clamp(1.8rem, 3.6vw, 3rem); overflow-wrap: anywhere; text-wrap: pretty; }
-.booking-hero .professional-specialty { color: var(--dc-text); font-size: 1rem; }
-.booking-hero .professional-description { grid-column: 1; margin: 0; color: var(--dc-text-secondary); overflow-wrap: anywhere; }
+.booking-hero h1 { color: inherit; font-family: var(--dc-font-display, Georgia, serif); font-weight: 400; margin-bottom: .25rem; font-size: clamp(1.8rem, 3.6vw, 3rem); overflow-wrap: anywhere; text-wrap: pretty; }
+.booking-hero .professional-specialty { color: var(--dc-public-mint, #c6efd7); font-size: 1rem; }
+.booking-hero .professional-description { grid-column: 1; margin: 0; color: #d9e9e5; overflow-wrap: anywhere; }
 .booking-hero > .booking-progress { grid-column: 2; grid-row: 1 / span 2; }
 .booking-hero .booking-progress { gap: 8px 16px; margin: 0; padding: 0; border: 0; }
-.booking-hero .booking-progress li::before { border-color: var(--dc-control-line); }
-.booking-hero .booking-progress li[aria-current='step']::before { border-color: transparent; }
+.booking-hero .booking-progress li { color: #d9e9e5; }
+.booking-hero .booking-progress li[aria-current="step"] { color: var(--dc-public-mint, #c6efd7); }
+.booking-hero .booking-progress li::before { border-color: #719b99; }
+.booking-hero .booking-progress li[aria-current='step']::before { border-color: transparent; background: var(--dc-public-mint, #c6efd7); color: var(--dc-public-petrol, #103e42); }
 .booking-layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .booking-layout > :is(.availability, .reservation-form, .steps) {
   padding: clamp(16px, 2.5vw, 28px);
   border: 1px solid var(--dc-line);
   border-radius: 20px;
-  box-shadow: 0 2px 3px -1px rgb(0 0 0 / .1), 0 1px 0 rgb(25 28 33 / .02);
+  box-shadow: none;
 }
 .availability .section-heading { display: grid; gap: 5px; }
 .availability .section-heading p { margin: 0; font-size: .875rem; }
@@ -260,7 +265,7 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
   .professional-identity { align-items: center; gap: 12px; }
   .professional-monogram { inline-size: 44px; block-size: 44px; font-size: 1.125rem; }
   .booking-hero .professional-description { font-size: .875rem; }
-  .booking-hero .booking-progress { gap: 8px 12px; border-top: 1px solid var(--dc-line); padding-top: 12px; }
+  .booking-hero .booking-progress { gap: 8px 12px; border-top: 1px solid #507775; padding-top: 12px; }
 }
 @media (max-width: 420px) {
   .booking-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -269,4 +274,13 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
   .booking-hero, .reservation-form { animation: booking-enter 240ms ease-out both; }
   @keyframes booking-enter { from { opacity: .75; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+}
+
+@media (max-width: 600px) {
+  .existing-booking { padding: 24px 20px; }
+  .lookup-controls { grid-template-columns: minmax(0, 1fr); }
+  .clinic-card { padding: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

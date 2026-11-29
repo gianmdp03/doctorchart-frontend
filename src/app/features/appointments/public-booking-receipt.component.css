@@ -1,7 +1,8 @@
 :host { display: block; min-width: 0; }
 .receipt {
   padding: clamp(18px, 4.5vw, 30px); background: var(--booking-surface);
-  border-radius: 16px; box-shadow: var(--booking-shadow);
+  border: 1px solid var(--booking-line); border-top: 4px solid var(--booking-accent);
+  border-radius: 12px; box-shadow: var(--booking-shadow);
   overflow-wrap: anywhere;
 }
 .receipt h2 { margin: 0; font-size: 1.43rem; line-height: 1.22; letter-spacing: -.025em; font-weight: 700; }

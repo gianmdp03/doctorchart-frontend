@@ -20,6 +20,11 @@
         </div>
       </aside>
       <div class="login-card-body">
+        <nav class="role-navigation" aria-label="Elegir tipo de acceso">
+          <a routerLink="/login" aria-current="page">Médico</a>
+          @if (staffEnabled) { <a routerLink="/staff/login">Secretaría</a> }
+          @if (publicAppointmentsEnabled) { <a routerLink="/appointments">Paciente</a> }
+        </nav>
         <div class="login-form-heading">
           <h1 id="login-title">Iniciar sesión</h1>
           <p>Accedé a DoctorChart con tu cuenta.</p>
@@ -63,6 +68,7 @@
           <p>¿No tenés cuenta? <a routerLink="/register">Crear cuenta</a></p>
           <a routerLink="/forgot-password">¿Olvidaste tu contraseña?</a>
         </div>
+        <a class="product-tour-link" routerLink="/professionals" fragment="product-tour">Conocé DoctorChart por dentro <span aria-hidden="true">↗</span></a>
       </div>
     </section>
   </main>
