@@ -1,3 +1,17 @@
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
 /* DoctorChart: one palette shared by Material, Spartan and clinical components. */
 :root {
   color-scheme: light;
@@ -30,6 +44,12 @@
   --dc-scrim: rgb(16 35 47 / 46%);
 
   --dc-font: 'Google Sans', sans-serif;
+  --dc-font-display: 'Instrument Serif', Georgia, serif;
+  --dc-public-petrol: #103e42;
+  --dc-public-petrol-light: #1c5957;
+  --dc-public-mint: #c8efd9;
+  --dc-public-on-petrol: #f6faf7;
+  --dc-public-muted-on-petrol: #d3e5e0;
   --dc-space-1: .25rem;
   --dc-space-2: .5rem;
   --dc-space-3: .75rem;

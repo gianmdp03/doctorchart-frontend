@@ -110,7 +110,13 @@
       </aside>
 
       <section class="access-body">
+        <nav class="role-navigation" aria-label="Elegir tipo de acceso">
+          <a routerLink="/login">Médico</a>
+          <a routerLink="/staff/login" [attr.aria-current]="mode === 'login' ? 'page' : null" class="selected-role">Secretaría</a>
+          @if (publicAppointmentsEnabled) { <a routerLink="/appointments">Paciente</a> }
+        </nav>
         <h1 id="access-title">{{ mode === 'activate' ? 'Aceptar invitación' : 'Ingresar a secretaría' }}</h1>
+        @if (mode === 'login') { <p class="intro">Accedé a las agendas de tus consultorios.</p> }
         @if (mode === 'activate' && !fromLink) {
           <p class="intro">Ingresá el correo y el código de tu invitación.</p>
         }

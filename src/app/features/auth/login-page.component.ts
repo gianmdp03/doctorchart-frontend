@@ -6,6 +6,7 @@ import { afterNextRender, Component, ElementRef, Injector, inject, PLATFORM_ID, 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 
 @Component({
   selector: 'app-login-page',
@@ -15,6 +16,8 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class LoginPageComponent {
   readonly googleAuthEnabled = GOOGLE_AUTH_ENABLED;
+  readonly staffEnabled = FEATURE_FLAGS.STAFF_ENABLED;
+  readonly publicAppointmentsEnabled = FEATURE_FLAGS.PUBLIC_APPOINTMENTS_ENABLED;
 
   private readonly fb = inject(FormBuilder);
   private readonly injector = inject(Injector);

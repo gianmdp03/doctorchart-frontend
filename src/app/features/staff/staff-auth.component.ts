@@ -18,6 +18,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme
   styleUrl: './staff-auth.component.css',
 })
 export class StaffAuthComponent {
+ readonly publicAppointmentsEnabled = FEATURE_FLAGS.PUBLIC_APPOINTMENTS_ENABLED;
  readonly passwordVisible = signal(false);
   private readonly interaction = inject(InteractionStatusService);
  private readonly api=inject(StaffService);private readonly router=inject(Router);
