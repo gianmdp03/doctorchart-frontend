@@ -75,6 +75,7 @@ export class DynamicFormRendererComponent {
   readonly values = input<WizardFormValues>({});
   readonly formulaResults = input<WizardFormulaResults>({});
   readonly readonly = input(false);
+  readonly selectedReadOnlyCategory = input<string>();
   readonly showErrors = input(false);
   readonly preserveExistingPhones = input(false);
   readonly fieldNotice = input<{ key: string; template: TemplateRef<unknown> }>();

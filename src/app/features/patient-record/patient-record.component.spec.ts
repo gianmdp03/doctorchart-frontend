@@ -221,6 +221,8 @@ describe('PatientRecordComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
+            snapshot: { fragment: null },
+            fragment: of(null),
             paramMap: of(new Map([['id', '10492']])),
             queryParamMap: queryParams,
           },

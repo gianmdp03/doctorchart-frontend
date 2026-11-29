@@ -1,35 +1,43 @@
-<app-clinical-overview />
+<div class="summary-overview" [hidden]="detailsOpen()">
+  <app-clinical-overview />
+</div>
 @if (patientFormDefinition(); as definition) {
-  <section
-    class="tab-panel animate-fade-in"
-    id="patient-details"
-    tabindex="-1"
-    aria-label="Datos del paciente"
-  >
-    <div class="tab-panel-toolbar">
-      <div class="tab-panel-toolbar-text">
-        <h2 class="panel-section-title">Datos Filiatorios y Clínicos</h2>
-        <p class="panel-section-subtitle">
-          Información general, tutores y antecedentes registrados del paciente.
-        </p>
+  <section class="details-panel" [hidden]="!detailsOpen()" aria-labelledby="patient-details">
+    <button class="summary-back" type="button" (click)="navigate('clinical-summary')">
+      <ng-icon name="lucideArrowLeft" aria-hidden="true" /> Volver al resumen
+    </button>
+    <div class="details-heading">
+      <div>
+        <h2 id="patient-details" tabindex="-1">Datos Filiatorios y Clínicos</h2>
+        <p>Información general, tutores y antecedentes registrados del paciente.</p>
       </div>
       @if (recordActions.has('EDIT_PATIENT')) {
-        <button
-          type="button"
-          class="btn-tab-edit"
-          (click)="editPatient.emit()"
-          title="Editar datos filiatorios y clínicos del paciente"
-        >
-          <ng-icon name="lucideUser" />
-          <span>Editar datos</span>
+        <button type="button" class="btn-tab-edit" (click)="editPatient.emit()" title="Editar datos filiatorios y clínicos del paciente">
+          <ng-icon name="lucideUser" aria-hidden="true" /> Editar datos
         </button>
       }
     </div>
-    <app-dynamic-form-renderer class="record-facts"
-      [definition]="definition"
-      [values]="patientFormValues()"
-      [formulaResults]="patientFormulaResults()"
-      [readonly]="true"
-    />
+    <div class="category-workspace">
+      @if (categories().length > 1) {
+        <nav class="category-nav" aria-label="Apartados de datos del paciente">
+          @for (category of categories(); track category.key) {
+            <button type="button" [attr.aria-pressed]="category.key === categoryKey()"
+              (click)="navigate('record-category-' + category.key)">{{ category.label }}</button>
+          }
+        </nav>
+        <label class="category-picker">
+          <ng-icon name="lucideContact" aria-hidden="true" />
+          <span>Apartado</span>
+          <select #picker [value]="categoryKey()" (change)="navigate('record-category-' + picker.value)">
+            @for (category of categories(); track category.key) {
+              <option [value]="category.key" [selected]="category.key === categoryKey()">{{ category.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      <app-dynamic-form-renderer class="record-facts"
+        [definition]="definition" [selectedReadOnlyCategory]="categoryKey()"
+        [values]="patientFormValues()" [formulaResults]="patientFormulaResults()" [readonly]="true" />
+    </div>
   </section>
 }

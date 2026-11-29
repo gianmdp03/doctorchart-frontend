@@ -1,7 +1,7 @@
 <section class="overview" aria-label="Resumen clínico" [attr.aria-busy]="loading()">
   <header class="overview-header">
     <div>
-      <h2>Resumen clínico</h2>
+      <h2 id="clinical-summary" tabindex="-1">Resumen clínico</h2>
       @if (specialtyName(); as specialty) {
         <p class="intro">{{ specialty }}</p>
       }
@@ -129,7 +129,7 @@
               <button
                 class="source-link"
                 type="button"
-                (click)="recordLink('summary', 'patient-details')"
+                (click)="recordLink('summary', 'record-category-' + section.key)"
               >
                 Ver datos del paciente<ng-icon name="lucideArrowUpRight" />
               </button>

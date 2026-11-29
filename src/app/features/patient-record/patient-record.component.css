@@ -300,3 +300,23 @@
 @media print {
   .record-workspace { display: block; }
 }
+
+.record-details-link {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: .45rem;
+  margin-inline-start: auto;
+  min-height: 44px;
+  padding: .4rem .8rem;
+  border: 1px solid var(--dc-page-edge);
+  border-radius: .5rem;
+  color: var(--dc-brand-ink);
+  background: var(--dc-brand-soft);
+  font-size: .8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.record-details-link:hover { border-color: var(--dc-brand); }
+.record-details-link:focus-visible { outline: 2px solid var(--dc-focus); outline-offset: 2px; }
+@media print { .record-details-link { display: none; } }

@@ -89,7 +89,7 @@ export class PatientRecordComponent implements OnInit {
   readonly whatsapp = inject(PatientWhatsappConsultationsStore);
   readonly activePatientService = inject(ActivePatientService);
   private readonly patientApi = inject(PatientService);
-  private readonly workspace = inject(WorkspaceStore);
+  protected readonly workspace = inject(WorkspaceStore);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -160,10 +160,15 @@ export class PatientRecordComponent implements OnInit {
       if (!fragment) { this.scrolledSource = ''; return; }
       const key = `${this.activePatientService.patientId()}:${this.selectedTab()}:${fragment}`;
       if (this.scrolledSource === key) return;
-      const source = this.document.getElementById(fragment);
+      const categoryLink = fragment.startsWith('record-category-');
+      const source = this.document.getElementById(categoryLink ? 'patient-details' : fragment);
       if (source) {
-        source.scrollIntoView({ block: 'center' });
-        source.focus({ preventScroll: true });
+        const usingCategoryPicker = categoryLink && this.document.activeElement?.closest('.category-nav, .category-picker');
+        if (!usingCategoryPicker) {
+          const alignStart = categoryLink || ['patient-details', 'clinical-history', 'clinical-summary'].includes(fragment);
+          source.scrollIntoView({ block: alignStart ? 'start' : 'center' });
+          source.focus({ preventScroll: true });
+        }
         this.scrolledSource = key;
       } else {
         this.scrolledSource = '';
@@ -245,6 +250,16 @@ export class PatientRecordComponent implements OnInit {
         this.activePatientService.loadPatient(patientId);
     }
   }
+  openSummary(fragment?: string): void {
+    this.setTab('resumen');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: 'summary' },
+      queryParamsHandling: 'merge',
+      fragment,
+    });
+  }
+
   setTab(tab: PatientRecordTab): void {
     if (!this.tabs().some((item) => item.id === tab)) return;
     this.selectedTab.set(tab);

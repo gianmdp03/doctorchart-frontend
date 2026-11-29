@@ -1,6 +1,8 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideUser } from '@ng-icons/lucide';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { lucideArrowLeft, lucideContact, lucideUser } from '@ng-icons/lucide';
 import { PatientRecordActionsService } from '../../../core/experience/patient-record-actions.service';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
 import {
@@ -12,7 +14,7 @@ import { ClinicalOverviewComponent } from './clinical-overview.component';
 @Component({
   selector: 'app-patient-summary',
   imports: [DynamicFormRendererComponent, NgIcon, ClinicalOverviewComponent],
-  providers: [provideIcons({ lucideUser })],
+  providers: [provideIcons({ lucideArrowLeft, lucideContact, lucideUser })],
   templateUrl: './patient-summary.component.html',
   styleUrl: './patient-summary.component.css',
 })
@@ -23,6 +25,40 @@ export class PatientSummaryComponent {
   readonly patientFormDefinition = computed<WizardFormDefinition | null>(
     () => this.activePatientService.activePatient()?.formDefinitionSnapshot ?? null,
   );
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
+  readonly categories = computed(() => {
+    const categories = this.patientFormDefinition()?.categories.filter(category => category.enabled) ?? [];
+    const clinicalHistory = categories.find(category => category.key === 'sys_clinical_history');
+    const repeatedHistoryTitle = categories.some(category =>
+      category !== clinicalHistory && category.title === clinicalHistory?.title,
+    );
+    return categories.map(category => ({
+      key: category.key,
+      label: repeatedHistoryTitle && category === clinicalHistory
+        ? 'Alergias, salud y medicación'
+        : category.title,
+    }));
+  });
+  readonly detailsOpen = computed(() => {
+    const fragment = this.fragment();
+    return !!this.patientFormDefinition() && (fragment === 'patient-details' || fragment === 'clinical-history' || fragment?.startsWith('record-category-'));
+  });
+  readonly categoryKey = computed(() => {
+    const fragment = this.fragment();
+    const key = fragment === 'clinical-history'
+      ? 'sys_clinical_history'
+      : fragment?.startsWith('record-category-') ? fragment.slice('record-category-'.length) : undefined;
+    return this.categories().find(category => category.key === key)?.key ?? this.categories()[0]?.key;
+  });
+
+  navigate(fragment?: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: { tab: 'summary' }, queryParamsHandling: 'merge', fragment,
+    });
+  }
 
   readonly patientFormValues = computed<WizardFormValues>(
     () => this.activePatientService.activePatient()?.formValues ?? {},
