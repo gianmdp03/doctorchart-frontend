@@ -16,6 +16,11 @@ test('static hosting serves public pages, client routes, aliases, assets and rea
       assert.equal(response.headers.get('cache-control'), 'no-store', path);
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer', path);
       assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow', path);
+      const csp = response.headers.get('content-security-policy') ?? '';
+      assert.match(csp, /(?:^|; )script-src 'self';/);
+      assert.match(csp, /(?:^|; )frame-src 'self' blob:;/);
+      assert.match(csp, /(?:^|; )frame-ancestors 'none';/);
+      assert.match(csp, /(?:^|; )connect-src 'self' https?:\/\//);
     }
     for (const path of site.publicPaths) { const response = await fetch(origin + path); assert.equal(response.status, 200); const html = await response.text(); assert.match(html, /index, follow/); assert.match(html, /<h1\b/); assert.equal(response.headers.get('cache-control'), 'no-cache'); }
     for (const path of ["/help","/help/appointments","/help/secretaries","/help/clinical","/help/account","/specialties","/appointments/confirmation","/staff/login","/staff/activate","/staff/recover","/staff/calendar","/secretaries","/appointments","/appointments/12345678-1234-4123-8123-123456789abc","/booking-publication","/calendar","/clinics/103/schedule","/pricing","/register","/register/confirmed","/login","/patients/123","/patients/access-audit","/patients/archived","/records/123/edit","/clinics","/clinics/new","/clinics/103/edit","/admin/specialties","/plan-required","/profile","/encounters/77","/vaccination-calendar","/pacientes/123","/ficha/123/editar"]) { const response = await fetch(origin + path + '?source=test'); assert.equal(response.status, 200); assert.match(await response.text(), /<app-root\b[^>]*>\s*<\/app-root>/); assert.match(response.headers.get('x-robots-tag'), /noindex/); }
