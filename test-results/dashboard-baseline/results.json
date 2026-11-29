@@ -1,0 +1,380 @@
+{
+  "boundary": "Synthetic API responses, real Angular components; no backend or database writes.",
+  "cases": [
+    {
+      "name": "dashboard",
+      "status": "PASS"
+    },
+    {
+      "name": "dashboard-basic",
+      "status": "PASS"
+    },
+    {
+      "name": "dashboard-unlimited",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile-navigation",
+      "status": "PASS"
+    }
+  ],
+  "captures": [
+    {
+      "file": "dashboard-desktop-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-desktop-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-tablet-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-tablet-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-mobile-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-mobile-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-desktop-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-desktop-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-tablet-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-tablet-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-mobile-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-basic-mobile-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-desktop-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-desktop-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-tablet-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-tablet-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-mobile-light.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "dashboard-unlimited-mobile-dark.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-expanded.png",
+      "url": "/dashboard?specialtyContextId=101",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-desktop-light.png",
+      "url": "/calendar",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-desktop-dark.png",
+      "url": "/calendar",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 1440,
+        "document": 1440,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-tablet-light.png",
+      "url": "/calendar",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-tablet-dark.png",
+      "url": "/calendar",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 834,
+        "document": 834,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-mobile-light.png",
+      "url": "/calendar",
+      "theme": "font-size-normal",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    },
+    {
+      "file": "mobile-navigation-mobile-dark.png",
+      "url": "/calendar",
+      "theme": "font-size-normal dark",
+      "overflow": {
+        "width": 390,
+        "document": 390,
+        "offenders": []
+      },
+      "accessibility": {
+        "contrast": [],
+        "unnamedControls": []
+      }
+    }
+  ],
+  "browserErrors": [],
+  "unexpected": [
+    {
+      "method": "GET",
+      "path": "/api/doctorchart/patients/2/whatsapp-consultations"
+    }
+  ]
+}
