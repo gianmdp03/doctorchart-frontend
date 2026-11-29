@@ -21,6 +21,10 @@
 /register /index.csr 200
 /register/confirmed /index.csr 200
 /pricing /index.csr 200
+/terms /index.csr 200
+/privacy /index.csr 200
+/withdrawal /index.csr 200
+/signatures /index.csr 200
 /dashboard /index.csr 200
 /consultas/:id /index.csr 200
 /pacientes/:id/editar /index.csr 200
@@ -50,6 +54,7 @@
 /help/appointments /index.csr 200
 /help/secretaries /index.csr 200
 /help/clinical /index.csr 200
+/help/account /index.csr 200
 
 /calendar /index.csr 200
 /clinics /index.csr 200

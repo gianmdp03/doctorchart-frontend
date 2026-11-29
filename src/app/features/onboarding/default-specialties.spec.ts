@@ -54,12 +54,23 @@ for (const specialty of defaults) {
       fixture.detectChanges();
       const component = fixture.componentInstance;
       expect(fixture.nativeElement.textContent).toContain('Motivo de consulta');
-      const row = fixture.nativeElement.querySelector('.category-row') as HTMLElement;
-      const toggle = Array.from(row.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Activa')!;
+      const host = fixture.nativeElement as HTMLElement;
+      const categories = component.categories();
+      const rows = host.querySelectorAll('.category-row');
+      const lockedToggle = rows[0].querySelector<HTMLButtonElement>('button[aria-label$="Desactivar categoría"]')!;
+      expect(lockedToggle.disabled).toBe(true);
+
+      const editableIndex = categories.findIndex(category =>
+        category.enabled && !category.system && !component.categoryHasSystemFields(category),
+      );
+      expect(editableIndex).toBeGreaterThanOrEqual(0);
+      const editableKey = categories[editableIndex].key;
+      const toggle = rows[editableIndex].querySelector<HTMLButtonElement>('button[aria-label$="Desactivar categoría"]')!;
+      expect(toggle.disabled).toBe(false);
       toggle.click(); fixture.detectChanges();
-      expect(component.categories()[0].enabled).toBe(false);
+      expect(component.categories().find(category => category.key === editableKey)?.enabled).toBe(false);
       toggle.click(); fixture.detectChanges();
-      expect(component.categories()[0].enabled).toBe(true);
+      expect(component.categories().find(category => category.key === editableKey)?.enabled).toBe(true);
       (fixture.nativeElement.querySelector('[aria-label="Eliminar campo Motivo de consulta"]') as HTMLElement).click();
       fixture.detectChanges();
       expect(component.allFields().some(field => field.key === 'chiefComplaint')).toBe(false);
