@@ -65,6 +65,8 @@ export class PricingComponent {
   private readonly product = 'doctorchart' as const;
   private readonly tiers: Record<string, string> = { BASIC: 'Básico', PRO: 'Pro', UNLIMITED: 'Ilimitado' };
   protected readonly isLoggedIn = this.auth.isLoggedIn;
+  protected readonly fromAccountPlan = this.route.snapshot.queryParamMap.get('from') === 'account-plan';
+  private requestedPlanId = this.fromAccountPlan ? this.route.snapshot.queryParamMap.get('planId') : null;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly loadingError = signal(false);
@@ -667,6 +669,14 @@ export class PricingComponent {
       if ((this.auth.currentUser()?.id ?? null) !== (owner ?? null)) throw new Error('La sesión cambió');
       this.plans.set((catalog ?? []).filter(plan => plan.module === this.product && plan.price !== null && plan.price > 0));
       if (!this.cycles().includes(this.cycle())) this.cycle.set(this.cycles()[0] ?? 0);
+      const requestedPlan = this.plans().find(plan =>
+        String(plan.id) === this.requestedPlanId && (plan.action === 'BUY' || plan.action === 'UPGRADE'),
+      );
+      this.requestedPlanId = null;
+      if (requestedPlan && owner) {
+        this.setCycle(requestedPlan.days);
+        void this.select(requestedPlan);
+      }
     } catch {
       this.loadingError.set(true);
       this.error.set('No pudimos cargar los planes. Reintentá en unos momentos.');

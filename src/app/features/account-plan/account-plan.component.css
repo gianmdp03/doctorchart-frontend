@@ -1,0 +1,56 @@
+:host { display: block; }
+
+.plan-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.active-plan {
+  align-content: start;
+  border-color: var(--dc-page-edge, var(--account-edge));
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--dc-page-haze, var(--account-soft)), transparent 65%),
+    var(--account-card);
+}
+
+.plan-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.plan-status h2 { flex-basis: 100%; font-size: clamp(1.6rem, 4vw, 2.3rem); }
+.plan-state {
+  padding: .22rem .65rem;
+  border: 1px solid var(--account-edge);
+  border-radius: 2rem;
+  background: var(--account-card);
+  color: var(--account-muted);
+  font-weight: 650;
+  font-size: .8125rem;
+}
+.plan-state.is-active {
+  background: var(--dc-brand-soft, var(--account-soft));
+  color: var(--dc-brand-ink, var(--account-accent));
+}
+
+.payment { align-content: start; gap: .7rem; }
+.payment button { justify-self: start; }
+.paid-amount {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 720;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.plan-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  gap: .8rem 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--account-edge);
+}
+.plan-facts dt { font-size: .8125rem; color: var(--account-muted); }
+.plan-facts dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+
+.change-plan-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.change-plan-heading p { margin-top: .25rem; }
+@media (max-width: 42rem) {
+  .plan-overview { grid-template-columns: minmax(0, 1fr); }
+}

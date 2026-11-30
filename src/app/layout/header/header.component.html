@@ -58,9 +58,9 @@
           </a>
 
           @if (!authService.isSuperAdmin()) {
-          <a routerLink="/pricing" class="dropdown-action-item" (click)="isProfileMenuOpen.set(false)">
+          <a routerLink="/account/plan" class="dropdown-action-item" (click)="isProfileMenuOpen.set(false)">
             <ng-icon name="lucideCreditCard" class="menu-action-icon" aria-hidden="true" />
-            <span>Planes y suscripción</span>
+            <span>Mi plan</span>
           </a>
 
           <a routerLink="/profile" class="dropdown-action-item" (click)="isProfileMenuOpen.set(false)">

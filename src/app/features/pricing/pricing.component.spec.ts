@@ -11,6 +11,7 @@ class PricingHarness extends PricingComponent {
   loadCatalog = () => this.load();
   loadPaymentMethods = () => this.loadTransfers();
   availablePlans = this.plans;
+  selectedPlan = this.selected;
   visiblePlans = this.visible;
   changeCycle = (days: number) => this.setCycle(days);
   choose = () => this.select(this.availablePlans()[0]!);
@@ -72,6 +73,16 @@ describe('DoctorChart pricing on central Billing', () => {
     expect(history.request.headers.get('Authorization')).toBe('Bearer fixture-token');
     history.flush([]);
   }
+
+  it('preselects the eligible plan from Mi plan in its correct cycle', async () => {
+    const pricing = createPricing({ from: 'account-plan', planId: '18' });
+    const load = pricing.loadCatalog();
+    const catalog = await vi.waitFor(() => http.expectOne(api + 'plans/contextual'));
+    catalog.flush([{ ...plan, action: 'BUY' }, { ...plan, id: 18, tier: 'PRO', action: 'BUY', days: 180 }]);
+    await load;
+    expect(pricing.selectedPlan()?.id).toBe(18);
+    expect(pricing.visiblePlans().map(item => item.id)).toEqual([18]);
+  });
 
   beforeEach(() => {
     window.sessionStorage.clear();
