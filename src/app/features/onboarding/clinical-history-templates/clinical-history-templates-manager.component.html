@@ -267,7 +267,7 @@
             maxlength="120"
             [disabled]="readonly()"
             [ngModel]="editingName()"
-            (ngModelChange)="editingName.set($event)"
+            (ngModelChange)="onEditorNameChange($event)"
           />
         </div>
 
@@ -282,6 +282,36 @@
           </button>
         }
       </div>
+
+      @if (hasUnsavedChanges() && !confirmingDiscardEditor()) {
+        <div class="tm-alert" role="status" aria-live="polite">
+          <span>Tenés cambios sin guardar en esta plantilla. Tocá «Guardar plantilla» para aplicarlos.</span>
+        </div>
+      }
+
+      @if (confirmingDiscardEditor()) {
+        <div class="tm-inline-confirm" role="region" aria-label="Confirmar descarte de cambios en la plantilla">
+          <p>
+            Tenés cambios sin guardar en «{{ editingName() || editingTemplate()?.name }}». ¿Querés volver sin guardar?
+          </p>
+          <div class="tm-inline-confirm-actions">
+            <button
+              type="button"
+              class="tm-btn tm-btn-danger"
+              (click)="closeEditor(true)"
+            >
+              Descartar y volver
+            </button>
+            <button
+              type="button"
+              class="tm-btn tm-btn-secondary"
+              (click)="cancelDiscardEditor()"
+            >
+              Seguir editando
+            </button>
+          </div>
+        </div>
+      }
 
       <app-form-field-editor
         [standaloneHeading]="true"

@@ -574,7 +574,7 @@ export class FormFieldEditorComponent {
           seen.add(cursor.key);
           const controller = byKey.get(cursor.visibleWhen.fieldKey);
           if (controller?.type !== 'BOOLEAN')
-            return 'La condición debe referir a un campo Sí / No existente.';
+            return `La condición de «${field.label}» debe referir a un campo Sí / No existente.`;
           cursor = controller;
         }
       }
@@ -595,7 +595,7 @@ export class FormFieldEditorComponent {
           if (typeof operand.fieldKey === 'string') {
             const source = byKey.get(operand.fieldKey);
             if (!source || source.type !== (gender ? 'SELECT' : 'NUMBER'))
-              return 'El cálculo debe referir a campos numéricos existentes; sexo requiere selección.';
+              return `El cálculo «${field.label}» debe referir a campos numéricos existentes (sexo requiere selección). Editá o eliminá ese cálculo primero.`;
             if (
               gender &&
               source.options?.some((o) => !['MALE', 'FEMALE', 'OTHER', 'UNKNOWN'].includes(o.value))

@@ -101,4 +101,27 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
     expect(el.querySelector('fieldset.tm-base-fieldset')).not.toBeNull();
     expect(el.textContent).toContain('¿Qué plantilla querés utilizar como base para la nueva?');
   });
+
+  it('asks for confirmation before discarding unsaved changes when closing the editor', () => {
+    const template = mockResponse(1).templates[0];
+    fixture.componentInstance.openEditor(template);
+    fixture.detectChanges();
+
+    fixture.componentInstance.onEditorDefinitionChange({ categories: [] });
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Tenés cambios sin guardar en esta plantilla');
+
+    fixture.componentInstance.closeEditor();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.mode()).toBe('editor');
+    expect(el.textContent).toContain('¿Querés volver sin guardar?');
+
+    fixture.componentInstance.closeEditor(true);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.mode()).toBe('list');
+  });
 });

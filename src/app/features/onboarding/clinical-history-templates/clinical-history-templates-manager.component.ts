@@ -61,6 +61,8 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   readonly editingTemplate = signal<EncounterTemplate | null>(null);
   readonly editingName = signal('');
   readonly editingForm = signal<WizardFormDefinition | null>(null);
+  readonly hasUnsavedChanges = signal(false);
+  readonly confirmingDiscardEditor = signal(false);
 
   readonly uninstallableDefaults = computed(() =>
     this.systemDefaults().filter((d) => !d.installed),
@@ -158,6 +160,8 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
     this.errorMessage.set(null);
     this.statusMessage.set(null);
     this.confirmingArchiveId.set(null);
+    this.confirmingDiscardEditor.set(false);
+    this.hasUnsavedChanges.set(false);
     this.editingTemplate.set(template);
     this.editingName.set(template.name);
     this.editingForm.set(structuredClone(template.formDefinition));
@@ -165,19 +169,25 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
     this.editingStateChange.emit(true);
   }
 
-  onEditorDefinitionChange(form: WizardFormDefinition): void {
-    this.editingForm.set(structuredClone(form));
+  onEditorNameChange(name: string): void {
+    this.editingName.set(name);
+    this.hasUnsavedChanges.set(true);
   }
 
-  async saveEditor(): Promise<void> {
+  onEditorDefinitionChange(form: WizardFormDefinition): void {
+    this.editingForm.set(structuredClone(form));
+    this.hasUnsavedChanges.set(true);
+  }
+
+  async saveEditor(): Promise<boolean> {
     const current = this.editingTemplate();
     const form = this.editingForm();
-    if (!current || !form || this.readonly() || this.saving()) return;
+    if (!current || !form || this.readonly() || this.saving()) return false;
 
     const name = this.editingName().trim();
     if (!name) {
       this.errorMessage.set('El nombre de la plantilla no puede estar vacío.');
-      return;
+      return false;
     }
 
     this.saving.set(true);
@@ -193,22 +203,36 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
       this.editingTemplate.set(updated);
       this.editingName.set(updated.name);
       this.editingForm.set(structuredClone(updated.formDefinition));
+      this.hasUnsavedChanges.set(false);
+      this.confirmingDiscardEditor.set(false);
       await this.loadTemplates();
       this.statusMessage.set(`Se guardaron los cambios en «${updated.name}».`);
+      return true;
     } catch (err) {
       this.errorMessage.set(this.extractError(err, 'No pudimos guardar los cambios de la plantilla.'));
+      return false;
     } finally {
       this.saving.set(false);
     }
   }
 
-  closeEditor(): void {
+  closeEditor(force = false): void {
+    if (!force && this.hasUnsavedChanges()) {
+      this.confirmingDiscardEditor.set(true);
+      return;
+    }
     this.errorMessage.set(null);
     this.statusMessage.set(null);
+    this.confirmingDiscardEditor.set(false);
+    this.hasUnsavedChanges.set(false);
     this.editingTemplate.set(null);
     this.editingForm.set(null);
     this.mode.set('list');
     this.editingStateChange.emit(false);
+  }
+
+  cancelDiscardEditor(): void {
+    this.confirmingDiscardEditor.set(false);
   }
 
   requestArchive(template: EncounterTemplate): void {

@@ -30,6 +30,7 @@ export class OnboardingWizardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly editors = viewChildren(FormFieldEditorComponent);
+  private readonly templatesManager = viewChild(ClinicalHistoryTemplatesManagerComponent);
   readonly fieldEditorOpen = computed(() => this.editors().some(editor => !!editor.fieldDraft()));
   readonly activeFieldSection = computed(() => this.editors().find(editor => !!editor.fieldDraft())?.section());
   readonly pendingEditor = computed(() => this.editors().some(editor => editor.pendingChanges()));
@@ -47,6 +48,12 @@ export class OnboardingWizardComponent implements OnInit {
   readonly showDiscardConfirmation = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly isEditMode = computed(() => this.workspace()?.onboardingCompleted ?? false);
+  readonly hasPendingPatientChanges = computed(() => {
+    const workspace = this.workspace();
+    const current = this.definition();
+    if (!workspace?.onboardingCompleted || !workspace.definition || !current) return false;
+    return JSON.stringify(workspace.definition.patientForm) !== JSON.stringify(current.patientForm);
+  });
   readonly editorReadonly = computed(() => this.isLoading() || this.isSaving() || this.hasConflict());
   readonly steps = computed<WizardStep[]>(() => [
     ...(this.definition()?.patientForm.categories.filter(category => category.enabled).map(category => ({
@@ -269,6 +276,14 @@ export class OnboardingWizardComponent implements OnInit {
 
   private async saveDraft(stepKey: EditableStepKey): Promise<WorkspaceSetup | null> {
     if (this.pendingEditor()) { this.errorMessage.set('Aplicá o cancelá el campo en edición y completá o quitá la categoría pendiente antes de continuar.'); return null; }
+    const manager = this.templatesManager();
+    if (manager?.hasUnsavedChanges()) {
+      const templateSaved = await manager.saveEditor();
+      if (!templateSaved) {
+        this.errorMessage.set('Revisá los cambios de la plantilla antes de continuar.');
+        return null;
+      }
+    }
     const workspace = this.workspace();
     const definition = this.definition();
     if (!workspace || !definition || this.editorReadonly()) return null;

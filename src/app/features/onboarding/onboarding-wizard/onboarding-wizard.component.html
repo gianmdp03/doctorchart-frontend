@@ -140,16 +140,20 @@
           @if (activeStepIndex() > (isEditMode() ? 1 : 0)) {
             <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="goPrevious()">Anterior</button>
           }
-          @if (isEditMode()) {
+          @if (isEditMode() && (activeStep().kind !== 'encounter' || hasPendingPatientChanges())) {
             <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="showDiscardConfirmation.set(true)">Descartar edición</button>
           }
         </div>
         <div class="footer-right">
-          <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="saveProgress()">Guardar borrador</button>
-          @if (isEditMode() || isLastStep()) {
-            <button type="button" class="dc-button dc-button--primary primary-button" [disabled]="editorReadonly()" (click)="finishOnboarding()">
-              @if (isSaving()) { Guardando... } @else if (isEditMode()) { Aplicar cambios } @else { Finalizar configuración }
-            </button>
+          @if (!isEditMode() || activeStep().kind !== 'encounter' || hasPendingPatientChanges()) {
+            <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="saveProgress()">Guardar borrador</button>
+            @if (isEditMode() || isLastStep()) {
+              <button type="button" class="dc-button dc-button--primary primary-button" [disabled]="editorReadonly()" (click)="finishOnboarding()">
+                @if (isSaving()) { Guardando... } @else if (isEditMode()) { {{ activeStep().kind === 'encounter' ? 'Aplicar cambios de la ficha' : 'Aplicar cambios' }} } @else { Finalizar configuración }
+              </button>
+            }
+          } @else {
+            <button type="button" class="dc-button dc-button--primary primary-button" [disabled]="isSaving()" (click)="returnWithoutSaving()">Volver al panel</button>
           }
           @if (!isLastStep()) {
             <button type="button" class="dc-button dc-button--primary primary-button" [disabled]="editorReadonly()" (click)="goNext()">Siguiente</button>

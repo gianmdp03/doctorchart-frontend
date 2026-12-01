@@ -40,6 +40,8 @@ export class PatientEncountersStore {
   private encounterRead = 0;
   private readonly drafts = inject(PatientRecordDraftsService).syncContext().encounter;
   private recordContext = this.contextKey();
+  private lastLoadSignature: string | null = null;
+  private lastPatientRef: unknown = undefined;
   readonly pendingDeleteId = signal<number | null>(null);
   readonly isDeleting = signal(false);
   readonly deleteError = signal<string | null>(null);
@@ -89,6 +91,11 @@ export class PatientEncountersStore {
       this.clinicalScope.id();
       untracked(() => {
         const context = this.contextKey();
+        if (this.lastLoadSignature === context && this.lastPatientRef === patient) {
+          return;
+        }
+        this.lastLoadSignature = context;
+        this.lastPatientRef = patient;
         if (context !== this.recordContext) {
           this.recordContext = context;
           this.encounterRead++;

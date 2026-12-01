@@ -96,6 +96,9 @@
               </button>
             }
           </header>
+          @if (error() && !fieldDraft()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
           @if (!category.enabled) {
             <p class="notice">
               Esta categoría está desactivada. Podés editarla y volver a activarla.
@@ -185,9 +188,6 @@
         }
       </div>
     </div>
-    @if (error() && !fieldDraft()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
   }
   @if (fieldDraft(); as field) {
     <section class="field-editor-page" [attr.aria-labelledby]="'field-editor-title-' + section()">
