@@ -53,20 +53,32 @@
           {{ signingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
         </button>
       } @else {
-        <button
-          type="button"
-          class="button button-small app-entry login-trigger"
-          [cdkMenuTriggerFor]="loginMenu"
-          [cdkMenuPosition]="loginMenuPositions"
+        <div
+          class="login-dropdown"
+          (mouseenter)="onLoginMenuEnter()"
+          (mouseleave)="onLoginMenuLeave()"
         >
-          Iniciar sesión <ng-icon name="lucideChevronDown" aria-hidden="true" />
-        </button>
-        <ng-template #loginMenu>
-          <div cdkMenu class="login-menu" aria-label="Tipo de acceso">
-            <a cdkMenuItem routerLink="/login">Iniciar sesión como médico</a>
-            <a cdkMenuItem routerLink="/staff/login">Iniciar sesión como secretaria</a>
-          </div>
-        </ng-template>
+          <button
+            type="button"
+            class="button button-small app-entry login-trigger"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="loginMenuOpen()"
+            aria-controls="login-menu"
+            (click)="toggleLoginMenu()"
+          >
+            Iniciar sesión <ng-icon name="lucideChevronDown" aria-hidden="true" />
+          </button>
+          @if (loginMenuOpen()) {
+            <div id="login-menu" class="login-menu" role="menu" aria-label="Tipo de acceso">
+              <a role="menuitem" routerLink="/login" (click)="closeLoginMenu()"
+                >Iniciar sesión como médico</a
+              >
+              <a role="menuitem" routerLink="/staff/login" (click)="closeLoginMenu()"
+                >Iniciar sesión como secretaria</a
+              >
+            </div>
+          }
+        </div>
         <a routerLink="/register" class="button button-small register-entry">Crear cuenta</a>
       }
       @if (publicAppointmentsEnabled) {

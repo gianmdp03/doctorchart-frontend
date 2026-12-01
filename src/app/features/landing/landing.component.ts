@@ -9,8 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { ClinicalDemoComponent, ClinicalDemoState } from './clinical-demo.component';
-import { CdkMenuModule } from '@angular/cdk/menu';
-import { ConnectedPosition } from '@angular/cdk/overlay';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -32,7 +30,7 @@ import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 
 @Component({
   selector: 'app-landing',
-  imports: [CdkMenuModule, RouterLink, NgIcon, ThemeToggleComponent, ClinicalDemoComponent],
+  imports: [RouterLink, NgIcon, ThemeToggleComponent, ClinicalDemoComponent],
   providers: [
     ClinicalDemoState,
     provideIcons({
@@ -50,6 +48,10 @@ import { FEATURE_FLAGS } from '../../core/config/feature-flags';
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeLoginMenu()',
+  },
 })
 export class LandingComponent {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -151,10 +153,35 @@ export class LandingComponent {
   readonly appEntryUrl = computed(() =>
     this.authService.isSuperAdmin() ? '/admin/specialties' : '/dashboard',
   );
-  readonly loginMenuPositions: ConnectedPosition[] = [
-    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
-    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8 },
-  ];
+  readonly loginMenuHover = signal(false);
+  readonly loginMenuPinned = signal(false);
+  readonly loginMenuOpen = computed(() => this.loginMenuHover() || this.loginMenuPinned());
+
+  onLoginMenuEnter(): void {
+    this.loginMenuHover.set(true);
+  }
+
+  onLoginMenuLeave(): void {
+    this.closeLoginMenu();
+  }
+
+  toggleLoginMenu(): void {
+    if (this.loginMenuPinned()) {
+      this.closeLoginMenu();
+    } else {
+      this.loginMenuPinned.set(true);
+    }
+  }
+
+  closeLoginMenu(): void {
+    this.loginMenuHover.set(false);
+    this.loginMenuPinned.set(false);
+  }
+
+  onDocumentClick(event: Event): void {
+    const target = event.target as Element | null;
+    if (!target?.closest('.login-dropdown')) this.closeLoginMenu();
+  }
   readonly signingOut = signal(false);
   readonly signOutError = signal<string | null>(null);
 
