@@ -36,7 +36,7 @@ export class EncounterTemplateService {
   }
 
   select(id: number): Observable<EncounterTemplate> {
-    return this.http.post<EncounterTemplate>(`/${id}/select`, {});
+    return this.http.post<EncounterTemplate>(`${this.baseUrl}/${id}/select`, {});
   }
 
   restore(id: number, expectedVersion: number): Observable<EncounterTemplate> {

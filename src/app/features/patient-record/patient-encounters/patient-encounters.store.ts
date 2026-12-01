@@ -47,6 +47,7 @@ export class PatientEncountersStore {
   readonly isLoadingEncounters = signal<boolean>(false);
   readonly isCreatingEncounter = this.drafts.open;
 
+  readonly encounterDraftTemplateId = this.drafts.templateId;
   readonly encounterDraftValues = this.drafts.values;
   readonly encounterDraftConsultationType = this.drafts.type;
   readonly encounterDraftInstant = this.drafts.instant;
@@ -60,6 +61,10 @@ export class PatientEncountersStore {
     this.clearEncounterDraft();
   }
 
+  setEncounterDraftTemplate(templateId: number | null): void {
+    this.encounterDraftTemplateId.set(templateId);
+  }
+
   setEncounterDraft(values: WizardFormValues, consultationType?: ConsultationType, instant?: string): void {
     this.encounterDraftValues.set(structuredClone(values));
     if (consultationType) {
@@ -71,6 +76,7 @@ export class PatientEncountersStore {
   }
 
   clearEncounterDraft(): void {
+    this.encounterDraftTemplateId.set(null);
     this.encounterDraftValues.set({});
     this.encounterDraftConsultationType.set(null);
     this.encounterDraftInstant.set(null);

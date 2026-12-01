@@ -20,6 +20,7 @@ export class PatientRecordDraftsService {
   };
   readonly encounter = {
     open: signal(false),
+    templateId: signal<number | null>(null),
     values: signal<WizardFormValues>({}),
     type: signal<ConsultationType | null>(null),
     instant: signal<string | null>(null),
@@ -62,7 +63,7 @@ export class PatientRecordDraftsService {
     if (context === this.context) return this;
     this.context = context;
     this.study.file.set(null); this.study.name.set(''); this.study.description.set('');
-    this.encounter.open.set(false); this.encounter.values.set({});
+    this.encounter.open.set(false); this.encounter.templateId.set(null); this.encounter.values.set({});
     this.encounter.type.set(null); this.encounter.instant.set(null);
     const rx = this.prescription;
     rx.mode.set('MEDICATION'); rx.medicationName.set(''); rx.dosage.set('');

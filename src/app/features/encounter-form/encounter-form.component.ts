@@ -177,6 +177,9 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
       const patientId = this.patientId();
       const identity = this.identity();
       untracked(() => {
+        if (identity === this.owner && patientId === this.contextPatient) {
+          return;
+        }
         this.epoch++;
         this.owner = identity;
         this.contextPatient = patientId;
@@ -229,7 +232,16 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
       if (!this.alive(epoch)) return;
       const activeTemplates = templatesRes?.templates ?? [];
       this.templates.set(activeTemplates);
-      const preferred = activeTemplates.length === 1 ? activeTemplates[0] : (activeTemplates.find((t) => t.selected) ?? null);
+      const draftTemplateId = this.historyStore?.encounterDraftTemplateId?.() ?? null;
+      const draftTemplate =
+        draftTemplateId !== null
+          ? (activeTemplates.find((t) => t.id === draftTemplateId) ?? null)
+          : null;
+      const preferred =
+        draftTemplate ??
+        (activeTemplates.length === 1
+          ? activeTemplates[0]
+          : (activeTemplates.find((t) => t.selected) ?? null));
       if (preferred) {
         this.selectedTemplate.set(preferred);
         this.definition.set(withClinicalHistory(visibleEncounterForm(preferred.formDefinition)));
@@ -429,6 +441,8 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
     this.dynamicFormData.set({});
     this.submissionAttempted.set(false);
     this.confirmingSwitchBack.set(false);
+    this.historyStore?.setEncounterDraftTemplate?.(template.id);
+    this.historyStore?.setEncounterDraft?.({}, this.consultationType(), this.recordedInstant());
   }
 
   requestChangeTemplate(): void {
@@ -445,6 +459,8 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
     this.dynamicFormData.set({});
     this.submissionAttempted.set(false);
     this.confirmingSwitchBack.set(false);
+    this.historyStore?.setEncounterDraftTemplate?.(null);
+    this.historyStore?.setEncounterDraft?.({}, this.consultationType(), this.recordedInstant());
   }
 
   cancelSwitch(): void {
@@ -476,9 +492,9 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
     }
   }
 
-  private identity(): string {
-    return JSON.stringify([this.auth.currentUser()?.id ?? '',this.clinicalScope.id()]);
-  }
+  private readonly identity = computed(() =>
+    JSON.stringify([this.auth.currentUser()?.id ?? '', this.clinicalScope.id()]),
+  );
 
   private alive(epoch: number): boolean {
     return (

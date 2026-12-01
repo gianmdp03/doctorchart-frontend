@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, output } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, output } from '@angular/core';
 import { ClinicalSummaryService } from '../../core/services/clinical-summary.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ClinicalSummary } from '../../core/models/clinical-summary.model';
@@ -45,6 +45,7 @@ export class ClinicalHistoryReferenceComponent {
   readonly patientId = input.required<number>();
   private readonly api = inject(ClinicalSummaryService);
   private readonly auth = inject(AuthService);
+  private readonly userId = computed(() => this.auth.currentUser()?.id ?? null);
   readonly data = signal<ClinicalSummary | null>(null);
   readonly loading = signal(false);
   readonly groups = CLINICAL_HISTORY_GROUPS;
@@ -73,7 +74,7 @@ export class ClinicalHistoryReferenceComponent {
   constructor() {
     effect((onCleanup) => {
       const id = this.patientId(),
-        user = this.auth.currentUser()?.id;
+        user = this.userId();
       this.data.set(null);
       this.loading.set(false);
       if (!id || !user) return;
