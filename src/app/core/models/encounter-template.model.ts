@@ -9,6 +9,7 @@ export interface EncounterTemplate {
   formDefinition: WizardFormDefinition;
   sourceDefaultCode: string | null;
   displayOrder: number;
+  selected: boolean;
   version: number;
   archivedAt: string | null;
   createdAt: string;

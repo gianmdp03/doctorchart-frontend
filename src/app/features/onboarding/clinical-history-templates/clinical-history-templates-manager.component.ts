@@ -54,6 +54,9 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   // Inline archive confirmation
   readonly confirmingArchiveId = signal<number | null>(null);
 
+  // Template currently being marked as selected
+  readonly selectingId = signal<number | null>(null);
+
   // Editor state
   readonly editingTemplate = signal<EncounterTemplate | null>(null);
   readonly editingName = signal('');
@@ -129,6 +132,25 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
       this.errorMessage.set(this.extractError(err, 'No pudimos crear la plantilla.'));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async selectTemplate(template: EncounterTemplate): Promise<void> {
+    if (this.readonly() || template.selected || this.selectingId() !== null) return;
+    this.selectingId.set(template.id);
+    this.errorMessage.set(null);
+    this.statusMessage.set(null);
+    try {
+      await firstValueFrom(this.service.select(template.id));
+      this.templates.update((list) =>
+        list.map((item) => ({ ...item, selected: item.id === template.id })),
+      );
+      this.templatesChanged.emit(this.templates());
+      this.statusMessage.set(`«${template.name}» es ahora tu plantilla seleccionada.`);
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'No pudimos seleccionar la plantilla.'));
+    } finally {
+      this.selectingId.set(null);
     }
   }
 

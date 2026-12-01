@@ -229,9 +229,10 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
       if (!this.alive(epoch)) return;
       const activeTemplates = templatesRes?.templates ?? [];
       this.templates.set(activeTemplates);
-      if (activeTemplates.length === 1) {
-        this.selectedTemplate.set(activeTemplates[0]);
-        this.definition.set(withClinicalHistory(visibleEncounterForm(activeTemplates[0].formDefinition)));
+      const preferred = activeTemplates.length === 1 ? activeTemplates[0] : (activeTemplates.find((t) => t.selected) ?? null);
+      if (preferred) {
+        this.selectedTemplate.set(preferred);
+        this.definition.set(withClinicalHistory(visibleEncounterForm(preferred.formDefinition)));
       } else if (activeTemplates.length >= 2) {
         this.selectedTemplate.set(null);
         this.definition.set(null);
@@ -315,7 +316,7 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
       }
       this.isSubmitting.set(false);
       this.definition.set(null);
-      this.selectedTemplate.set(this.templates().length === 1 ? this.templates()[0] : null);
+      this.selectedTemplate.set(this.templates().length === 1 ? this.templates()[0] : (this.templates().find((t) => t.selected) ?? null));
       this.confirmingSwitchBack.set(false);
       this.epoch++;
     } catch (error) {

@@ -32,7 +32,7 @@ function mockResponse(count: number): EncounterTemplatesResponse {
     name: i === 0 ? 'Recién nacidos' : `Plantilla ${i + 1}`,
     formDefinition: structuredClone(baseForm),
     sourceDefaultCode: i === 0 ? 'pediatrics_newborn' : null,
-    displayOrder: i,
+    selected: false, displayOrder: i,
     version: 0,
     archivedAt: null,
     createdAt: '2026-11-27T00:00:00Z',

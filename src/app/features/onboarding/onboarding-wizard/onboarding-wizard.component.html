@@ -16,6 +16,7 @@
               <button type="button" class="dc-button secondary-button" [disabled]="isSaving()" (click)="returnWithoutSaving()">Volver sin guardar cambios</button>
               <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="exitWizard()">Salir conservando borrador</button>
             } @else {
+              <button type="button" class="dc-button secondary-button" [disabled]="isSaving()" (click)="returnToSpecialtiesWithoutSaving()">Volver sin guardar</button>
               <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="backToSpecialties()">Guardar y volver a especialidades</button>
               <button type="button" class="signout-button" [disabled]="editorReadonly()" (click)="handleSignOut()">Guardar y cerrar sesión</button>
             }

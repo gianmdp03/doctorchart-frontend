@@ -21,7 +21,8 @@
         Podés crear distintas plantillas de historia clínica para adaptar el registro de información a
         diferentes tipos de pacientes, consultas o necesidades médicas. Al crear una nueva historia
         clínica, podrás elegir cuál utilizar. Cada plantilla es independiente y podés personalizarla
-        según tus necesidades.
+        según tus necesidades. Tocá Seleccionar para elegir la plantilla que querés usar y Ver para
+        revisarla y personalizarla.
       </p>
       @if (!readonly()) {
         <button type="button" class="tm-btn tm-btn-primary" (click)="openCreateFlow()">
@@ -53,10 +54,13 @@
 
     <div class="tm-grid">
       @for (tpl of templates(); track tpl.id) {
-        <article class="tm-card">
+        <article class="tm-card" [class.tm-card-selected]="tpl.selected">
           <div class="tm-card-head">
             <div class="tm-card-title-row">
               <h2 class="tm-card-title">{{ tpl.name }}</h2>
+              @if (tpl.selected) {
+                <span class="tm-badge tm-badge-selected">Seleccionada</span>
+              }
               @if (tpl.sourceDefaultCode) {
                 <span class="tm-badge">Predeterminada</span>
               }
@@ -70,12 +74,28 @@
           </div>
 
           <div class="tm-card-actions">
+            @if (!readonly()) {
+              <button
+                type="button"
+                class="tm-btn"
+                [class.tm-btn-primary]="!tpl.selected"
+                [class.tm-btn-selected]="tpl.selected"
+                [attr.aria-pressed]="tpl.selected"
+                [attr.aria-label]="(tpl.selected ? 'Plantilla seleccionada: ' : 'Seleccionar plantilla ') + tpl.name"
+                [disabled]="selectingId() !== null"
+                (click)="selectTemplate(tpl)"
+              >
+                {{ tpl.selected ? '✓ Seleccionada' : selectingId() === tpl.id ? 'Seleccionando…' : 'Seleccionar' }}
+              </button>
+            }
+
             <button
               type="button"
               class="tm-btn tm-btn-secondary"
+              [attr.aria-label]="'Ver y personalizar ' + tpl.name"
               (click)="openEditor(tpl)"
             >
-              {{ readonly() ? 'Ver estructura' : 'Editar estructura' }}
+              Ver y personalizar
             </button>
 
             @if (!readonly()) {

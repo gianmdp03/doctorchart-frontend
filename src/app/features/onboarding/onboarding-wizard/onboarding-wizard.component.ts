@@ -153,6 +153,11 @@ export class OnboardingWizardComponent implements OnInit {
     }
   }
 
+  async returnToSpecialtiesWithoutSaving(): Promise<void> {
+    if (this.isEditMode() || this.isSaving()) return;
+    await this.router.navigate(['/specialties'], { queryParams: { add: '1' } });
+  }
+
   async exitWizard(): Promise<void> {
     if (!this.isEditMode() || this.editorReadonly()) return;
     if (await this.saveDraft(this.activeStepKey())) {

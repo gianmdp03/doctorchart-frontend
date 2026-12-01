@@ -304,6 +304,7 @@ export class DemoHttpBackend implements HttpBackend {
               formDefinition: structuredClone(target.definition.encounterForm),
               sourceDefaultCode: 'default',
               displayOrder: 0,
+              selected: true,
               version: 0,
               archivedAt: null,
               createdAt: now,
@@ -352,6 +353,7 @@ export class DemoHttpBackend implements HttpBackend {
             formDefinition: structuredClone(body.formDefinition ?? source?.formDefinition ?? target.definition.encounterForm),
             sourceDefaultCode: null,
             displayOrder: list.length,
+            selected: false,
             version: 0,
             archivedAt: null,
             createdAt: now,
@@ -362,7 +364,7 @@ export class DemoHttpBackend implements HttpBackend {
         return new HttpResponse({ status: 201, body: structuredClone(created) });
       }
 
-      const tplMatch = path.match(/^\/workspace\/encounter-templates\/(\d+)(?:\/(archive|restore))?$/);
+      const tplMatch = path.match(/^\/workspace\/encounter-templates\/(\d+)(?:\/(archive|restore|select))?$/);
       if (tplMatch) {
         const tplId = Number(tplMatch[1]);
         const action = tplMatch[2];
@@ -383,12 +385,22 @@ export class DemoHttpBackend implements HttpBackend {
               throw new HttpErrorResponse({ status: 409, error: { message: 'Debe quedar al menos una plantilla activa.' } });
             }
             tpl.archivedAt = new Date().toISOString();
+            tpl.selected = false;
             tpl.version++;
             tpl.updatedAt = tpl.archivedAt;
+          } else if (action === 'select' && method === 'POST') {
+            if (tpl.archivedAt) {
+              throw new HttpErrorResponse({ status: 409, error: { message: 'La plantilla está archivada.' } });
+            }
+            for (const item of list) item.selected = item.id === tpl.id;
           } else if (action === 'restore' && method === 'POST') {
             tpl.archivedAt = null;
             tpl.version++;
             tpl.updatedAt = new Date().toISOString();
+          }
+          if (!list.some((t) => t.selected && !t.archivedAt)) {
+            const first = list.find((t) => !t.archivedAt);
+            if (first) first.selected = true;
           }
           updatedTpl = tpl;
         });
