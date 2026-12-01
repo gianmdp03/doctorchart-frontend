@@ -154,8 +154,27 @@ export class OnboardingWizardComponent implements OnInit {
   }
 
   async returnToSpecialtiesWithoutSaving(): Promise<void> {
+    const workspace = this.workspace();
     if (this.isEditMode() || this.isSaving()) return;
-    await this.router.navigate(['/specialties'], { queryParams: { add: '1' } });
+    if (!workspace) {
+      await this.router.navigate(['/onboarding/select-specialty']);
+      return;
+    }
+    this.isSaving.set(true);
+    this.errorMessage.set(null);
+    try {
+      await this.workspaceStore.deletePendingContext(workspace.specialtyContextId);
+      const remaining = await this.workspaceStore.loadContexts(true);
+      if (remaining.length === 0) {
+        await this.router.navigate(['/onboarding/select-specialty']);
+      } else {
+        await this.router.navigate(['/specialties'], { queryParams: { add: '1' } });
+      }
+    } catch (error: unknown) {
+      this.handleWriteError(error, 'No pudimos descartar la especialidad pendiente. Intentá nuevamente.');
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
   async exitWizard(): Promise<void> {

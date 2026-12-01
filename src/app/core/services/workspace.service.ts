@@ -14,6 +14,9 @@ export class WorkspaceService {
   private readonly baseUrl = environment.apiUrl;
   getContexts(){return this.http.get<SpecialtyContextSummary[]>(`${this.baseUrl}/workspace/contexts`);}
   addContext(specialtyId:number){return this.http.post<WorkspaceSetup>(`${this.baseUrl}/workspace/contexts`,{specialtyId});}
+  deletePendingContext(contextId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/workspace/contexts/${contextId}`);
+  }
   getCurrentSetup(contextId?:number): Observable<WorkspaceSetup | null> {
     return this.http.get<WorkspaceSetup | null>(`${this.baseUrl}/workspace`,{params:contextId?{specialtyContextId:String(contextId)}:{}});
   }

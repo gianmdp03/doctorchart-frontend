@@ -34,6 +34,8 @@ describe('OnboardingWizardComponent', () => {
   let remote: WorkspaceSetup;
   let store: {
     loadSetup: ReturnType<typeof vi.fn>;
+    loadContexts: ReturnType<typeof vi.fn>;
+    deletePendingContext: ReturnType<typeof vi.fn>;
     saveOnboardingDraft: ReturnType<typeof vi.fn>;
     finishOnboarding: ReturnType<typeof vi.fn>;
     resetToDefaults: ReturnType<typeof vi.fn>;
@@ -57,6 +59,8 @@ describe('OnboardingWizardComponent', () => {
     navigate = vi.fn().mockResolvedValue(true);
     store = {
       loadSetup: vi.fn().mockImplementation(async () => clone(remote)),
+      loadContexts: vi.fn().mockResolvedValue([]),
+      deletePendingContext: vi.fn().mockResolvedValue(undefined),
       saveOnboardingDraft: vi.fn().mockImplementation(async request => {
         remote = {
           ...remote, version: remote.version + 1, draftDefinition: clone(request.definition),
@@ -127,6 +131,23 @@ describe('OnboardingWizardComponent', () => {
 
     expect(navigate).not.toHaveBeenCalled();
     expect(component.errorMessage()).toContain('No pudimos guardar el avance');
+  });
+
+  it('deletes the pending specialty context and returns to specialty selection when no contexts remain', async () => {
+    vi.mocked(store.loadContexts).mockResolvedValueOnce([]);
+    await component.returnToSpecialtiesWithoutSaving();
+
+    expect(store.deletePendingContext).toHaveBeenCalledWith(101);
+    expect(store.saveOnboardingDraft).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/onboarding/select-specialty']);
+  });
+
+  it('deletes only the pending specialty context and returns to specialties when other contexts exist', async () => {
+    vi.mocked(store.loadContexts).mockResolvedValueOnce([{ id: 99, ready: true }]);
+    await component.returnToSpecialtiesWithoutSaving();
+
+    expect(store.deletePendingContext).toHaveBeenCalledWith(101);
+    expect(navigate).toHaveBeenCalledWith(['/specialties'], { queryParams: { add: '1' } });
   });
 
   it('keeps the saved draft and clinical setup if logout returns an error', async () => {

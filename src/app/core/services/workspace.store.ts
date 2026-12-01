@@ -44,6 +44,24 @@ export class WorkspaceStore {
     this.requestedContext=id;this.preferences.set(null);this.applySetup(setup);return this.clone(setup);
   }
   addContext(specialtyId:number):Promise<WorkspaceSetup>{return this.mutate(()=>this.service.addContext(specialtyId),result=>this.recordContext(result));}
+  deletePendingContext(contextId: number): Promise<void> {
+    return this.mutate(() => this.service.deletePendingContext(contextId), () => {
+      const removedWorkspaceId = this.currentSetup()?.specialtyContextId === contextId ? this.currentSetup()?.id : undefined;
+      this.contexts.update(all => all.filter(c => c.id !== contextId));
+      this.contextsLoaded = false;
+      if (this.currentSetup()?.specialtyContextId === contextId || this.requestedContext === contextId) {
+        this.requestedContext = null;
+        this.currentSetup.set(null);
+        this.clinicalContext.bind(null);
+        this.preferences.set(null);
+        this.loaded.set(false);
+        this.specialtyService.clearSpecialty();
+        if (removedWorkspaceId !== undefined) {
+          try { sessionStorage.removeItem('doctorchart_context:' + removedWorkspaceId); } catch {}
+        }
+      }
+    });
+  }
   private readonly service = inject(WorkspaceService);
   private readonly clinicalContext = inject(ClinicalContextService);
   private readonly specialtyService = inject(DoctorSpecialtyService);
