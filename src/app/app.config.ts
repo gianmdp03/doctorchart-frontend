@@ -2,8 +2,9 @@ import { clinicalContextInterceptor } from './core/interceptors/clinical-context
 import { timeZoneInterceptor } from './core/interceptors/time-zone.interceptor';
 import { SeoService } from './core/services/seo.service';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withPreloading, RouteReuseStrategy } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler, withPreloading, RouteReuseStrategy } from '@angular/router';
 import { ClinicalReuseStrategy } from './core/routing/clinical-reuse.strategy';
+import { handleChunkNavigationError, registerChunkRetryReset } from './core/routing/chunk-error-recovery';
 import { routes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -34,7 +35,12 @@ export const appConfig: ApplicationConfig = {
     {provide:RouteReuseStrategy,useClass:ClinicalReuseStrategy},
     provideBrowserGlobalErrorListeners(),
     provideAppInitializer(() => inject(SeoService).start()),
-    provideRouter(routes, withPreloading(SelectivePreloadingStrategy)),
+    provideAppInitializer(() => registerChunkRetryReset()),
+    provideRouter(
+      routes,
+      withPreloading(SelectivePreloadingStrategy),
+      withNavigationErrorHandler(handleChunkNavigationError),
+    ),
     provideClientHydration(),
     provideAnimationsAsync(),
     provideHttpClient(withFetch(), withInterceptors([interactionInterceptor, clinicalContextInterceptor, authInterceptor, timeZoneInterceptor])),
