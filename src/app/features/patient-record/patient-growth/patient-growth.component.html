@@ -44,7 +44,7 @@
             [attr.aria-pressed]="growth.referenceFamily() === 'GENERAL'"
             (click)="growth.referenceFamily.set('GENERAL')"
           >
-            Curvas generales OMS
+            Curvas generales (OMS / SAP)
           </button>
           <button
             type="button"
@@ -324,13 +324,7 @@
         ) {
           <p class="growth-note">
             El PDF no incluye IMC de niñas de 2 a 5 años. Ese gráfico no se incorpora al catálogo de
-            20 láminas.
-          </p>
-        }
-        @if (isOverTenYearsWhoRange()) {
-          <p class="growth-note">
-            Para mayores de 10 años, las referencias OMS 2007 evalúan <strong>Estatura para la edad</strong> e
-            <strong>IMC para la edad</strong> (la curva de Peso para la edad cubre hasta los 10 años).
+            20 láminas OMS.
           </p>
         }
         @if (isDown() && response.sexSource !== 'SYSTEM_SEX') {
@@ -394,13 +388,23 @@
       }
       <p class="growth-note">
         @if (isPretermTab()) {
-          Curvas INTERGROWTH-21st (Consenso SAP 2020) independientes de OMS y Síndrome de Down:
-          evalúan tamaño al nacer por edad gestacional y seguimiento posnatal de prematuros (&lt;37
-          sem y &lt;2 años) entre 27 y 64 semanas de edad posmenstrual.
+          <strong>Fuente oficial:</strong> Proyecto <strong>INTERGROWTH-21st</strong> (Villar et
+          al., 2014/2015) adoptado por el <strong>Consenso SAP 2020</strong> (Sociedad Argentina de
+          Pediatría). Evalúa tamaño al nacer por edad gestacional y seguimiento posnatal de
+          prematuros (&lt;37 sem y &lt;2 años) entre 27 y 64 semanas de edad posmenstrual.
+        } @else if (isDown()) {
+          <strong>Fuente oficial:</strong> Curvas específicas para <strong>Síndrome de Down</strong>
+          de <strong>Myrelid et al. (2002)</strong>, digitalizadas de las láminas publicadas por el
+          <strong>INAN</strong>. Edad cronológica calculada con fechas locales de la zona horaria del
+          dispositivo.
         } @else {
-          Edad cronológica calculada con fechas locales de la zona horaria del dispositivo. Para
-          recién nacidos prematuros (&lt;37 semanas y menores de 2 años), utilizá la solapa
-          «Prematuros (INTERGROWTH-21st)».
+          <strong>Fuentes oficiales:</strong> Estándares y referencias de la
+          <strong>Organización Mundial de la Salud (OMS 2006 y OMS 2007)</strong>, complementadas en
+          <strong>Peso para la edad para mayores de 10 hasta 19 años</strong> con las curvas
+          nacionales de la
+          <strong>Sociedad Argentina de Pediatría (Libro Verde SAP 2013, Lejarraga y Orfila)</strong>.
+          Edad cronológica calculada con fechas locales; para recién nacidos prematuros (&lt;37
+          semanas y menores de 2 años), utilizá la solapa «Prematuros (INTERGROWTH-21st)».
         }
       </p>
     }

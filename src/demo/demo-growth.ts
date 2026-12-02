@@ -119,19 +119,31 @@ function normalizeHeight(obs: ObsWithMode): { height: number; adjustmentCm: numb
 type ObsWithMode = GrowthObservation & { mode: MeasurementMode };
 
 function isChartApplicable(def: GrowthReferenceChart['definition'], sex: BiologicalSex, ageDays: number): boolean {
-  if (def.sex !== sex) return false;
+  if (def.sex !== sex || ageDays < 0) return false;
+  const ageMonths = ageDays / DAYS_PER_MONTH;
+  if (def.reference === 'SAP 2013') {
+    return ageDays > 3652 && ageMonths > 120 && ageMonths <= def.ageMaxMonths;
+  }
   if (def.reference === 'WHO 2006') {
     if (def.ageMinMonths === 24) return ageDays >= 731 && ageDays <= 1856;
     if (def.ageMaxMonths === 24) return ageDays >= 0 && ageDays <= 730;
     return ageDays >= 0 && ageDays <= 1856;
   }
-  const ageMonths = ageDays / DAYS_PER_MONTH;
-  return ageMonths >= def.ageMinMonths && ageMonths <= def.ageMaxMonths;
+  return ageDays > 1856 && ageMonths >= 61 && ageMonths <= def.ageMaxMonths;
+}
+
+function isPointInDomain(def: GrowthReferenceChart['definition'], sex: BiologicalSex, ageDays: number): boolean {
+  if (def.reference === 'SAP 2013') {
+    if (def.sex !== sex || ageDays < 0) return false;
+    const ageMonths = ageDays / DAYS_PER_MONTH;
+    return ageMonths >= def.ageMinMonths && ageMonths <= def.ageMaxMonths;
+  }
+  return isChartApplicable(def, sex, ageDays);
 }
 
 function buildPoint(chart: GrowthReferenceChart, obs: GrowthObservation): PatientGrowthPoint | null {
   const def = chart.definition;
-  if (!isChartApplicable(def, def.sex, obs.ageDays)) return null;
+  if (!isPointInDomain(def, def.sex, obs.ageDays)) return null;
   const resolvedMode = resolveMode(obs.measurementMode, obs.ageDays);
   const effectiveObs: ObsWithMode = { ...obs, measurementMode: resolvedMode, mode: resolvedMode };
   let x = obs.ageDays / DAYS_PER_MONTH;
@@ -176,7 +188,8 @@ function buildPoint(chart: GrowthReferenceChart, obs: GrowthObservation): Patien
     }
   }
 
-  const evaluation = def.standardDeviations ? null : evaluateAgainstPercentiles(chart.curves, x, value);
+  const centiles = def.percentiles.includes(10) ? PRETERM_CENTILE_Z : CENTILE_Z;
+  const evaluation = def.standardDeviations ? null : evaluateAgainstPercentiles(chart.curves, x, value, centiles);
   return {
     ...obs,
     measurementMode: resolvedMode,
@@ -257,6 +270,24 @@ export function buildPatientGrowthResponse(
       const applicable = isChartApplicable(c.definition, effectiveSex, ageDays);
       const points: PatientGrowthPoint[] = [];
       let omitted = 0;
+      if (c.definition.reference === 'SAP 2013') {
+        const hasOverTenObs = overriddenObs.some(
+          (obs) =>
+            isChartApplicable(c.definition, effectiveSex, obs.ageDays) &&
+            typeof obs.weightKg === 'number' &&
+            obs.weightKg > 0,
+        );
+        if (!applicable && !hasOverTenObs) {
+          return { ...c, applicable, points, omitted };
+        }
+        for (const obs of overriddenObs) {
+          if (!isPointInDomain(c.definition, effectiveSex, obs.ageDays)) continue;
+          const pt = buildPoint(c, obs);
+          if (pt) points.push(pt);
+          else omitted++;
+        }
+        return { ...c, applicable, points, omitted };
+      }
       for (const obs of overriddenObs) {
         if (!isChartApplicable(c.definition, effectiveSex, obs.ageDays)) continue;
         const pt = buildPoint(c, obs);

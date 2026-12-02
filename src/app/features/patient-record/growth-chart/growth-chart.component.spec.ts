@@ -21,17 +21,21 @@ function saveVisual(element: HTMLElement, id: string, overlay?: Element): void {
   );
 }
 
-describe('GrowthChartComponent — all twenty official references', () => {
+describe('GrowthChartComponent — all twenty-two official WHO & SAP references', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [GrowthChartComponent] }));
-  it('has exactly the twenty PDF definitions with five distinct true percentiles', () => {
-    expect(growthReferenceFixture).toHaveLength(20);
-    expect(new Set(growthReferenceFixture.map((c) => c.definition.id)).size).toBe(20);
-    expect(growthReferenceFixture.map((c) => c.definition.pdfNumber)).toEqual(
+  it('has the twenty WHO definitions and two SAP 2013 definitions with five distinct true percentiles', () => {
+    expect(growthReferenceFixture).toHaveLength(22);
+    expect(new Set(growthReferenceFixture.map((c) => c.definition.id)).size).toBe(22);
+    expect(growthReferenceFixture.slice(0, 20).map((c) => c.definition.pdfNumber)).toEqual(
       Array.from({ length: 20 }, (_, i) => i + 1),
     );
+    expect(growthReferenceFixture.slice(20).map((c) => c.definition.id)).toEqual([
+      'wfa_sap_girls',
+      'wfa_sap_boys',
+    ]);
   });
   for (const reference of growthReferenceFixture) {
-    it(`renders PDF #${reference.definition.pdfNumber}: ${reference.definition.id} with correct SVG axes and geometry`, () => {
+    it(`renders #${reference.definition.pdfNumber}: ${reference.definition.id} with correct SVG axes, geometry and source attribution`, () => {
       const fixture = TestBed.createComponent(GrowthChartComponent);
       fixture.componentRef.setInput('chart', {
         ...reference,
@@ -44,7 +48,18 @@ describe('GrowthChartComponent — all twenty official references', () => {
       expect(component.axes()).toEqual({ x: reference.definition.x, y: reference.definition.y });
       const paths = fixture.nativeElement.querySelectorAll('path.reference-curve');
       expect(paths.length).toBe(5);
-      expect([...paths].map((p: any) => Number(p.dataset.percentile))).toEqual([3, 15, 50, 85, 97]);
+      const expectedPercentiles =
+        reference.definition.reference === 'SAP 2013'
+          ? [3, 10, 50, 90, 97]
+          : [3, 15, 50, 85, 97];
+      expect([...paths].map((p: any) => Number(p.dataset.percentile))).toEqual(expectedPercentiles);
+      const footerText = fixture.nativeElement.querySelector('footer').textContent as string;
+      if (reference.definition.reference === 'SAP 2013') {
+        expect(footerText).toContain('Sociedad Argentina de Pediatría (SAP) · Libro Verde 2013');
+        expect(fixture.nativeElement.textContent).toContain('Fuente: Libro Verde SAP 2013');
+      } else {
+        expect(footerText).toContain('Organización Mundial de la Salud');
+      }
       for (const path of paths) expect(path.getAttribute('d')).not.toMatch(/NaN|Infinity/);
       const clip = fixture.nativeElement.querySelector('clipPath');
       expect(clip.id).toBe(component.clipId());

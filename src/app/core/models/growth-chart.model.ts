@@ -27,7 +27,7 @@ export interface GrowthChartDefinition {
   sex: BiologicalSex;
   ageMinMonths: number;
   ageMaxMonths: number;
-  reference: 'WHO 2006' | 'WHO 2007' | 'Myrelid 2002' | 'INTERGROWTH-21st';
+  reference: 'WHO 2006' | 'WHO 2007' | 'SAP 2013' | 'Myrelid 2002' | 'INTERGROWTH-21st';
   dataset: string;
   measurementMode: string;
   x: GrowthAxis;

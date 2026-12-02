@@ -65,8 +65,9 @@ export class GrowthChartComponent {
   }
   readonly definition = computed(() => this.chart().definition);
   readonly usesStandardDeviations = computed(() => !!this.definition().standardDeviations);
-  readonly usesYearsOnly = computed(() =>
-    this.usesStandardDeviations() && this.definition().ageMaxMonths > 36,
+  readonly isSap = computed(() => this.definition().reference === 'SAP 2013');
+  readonly usesYearsOnly = computed(
+    () => (this.usesStandardDeviations() && this.definition().ageMaxMonths > 36) || this.isSap(),
   );
   readonly latestMeasurement = computed(() => this.chart().points.at(-1) ?? null);
   readonly sexLabel = computed(() => (this.definition().sex === 'FEMALE' ? 'Niñas' : 'Niños'));
@@ -75,6 +76,30 @@ export class GrowthChartComponent {
     this.definition().sex === 'FEMALE' ? 'corazones rosas' : 'estrellas azules',
   );
   readonly isPreterm = computed(() => this.definition().reference === 'INTERGROWTH-21st');
+  readonly sourceShortLabel = computed(() => {
+    switch (this.definition().reference) {
+      case 'WHO 2006':
+        return 'OMS 2006';
+      case 'WHO 2007':
+        return 'OMS 2007';
+      case 'SAP 2013':
+        return 'Libro Verde SAP 2013';
+      case 'Myrelid 2002':
+        return 'Myrelid 2002 (INAN)';
+      case 'INTERGROWTH-21st':
+        return 'INTERGROWTH-21st (SAP 2020)';
+    }
+  });
+  readonly percentileHeaderLabel = computed(() => {
+    if (this.isPreterm()) return 'Percentil INTERGROWTH-21st / Z';
+    if (this.isSap()) return 'Percentil SAP / Z';
+    return 'Percentil OMS / Z';
+  });
+  readonly curveOriginPrefix = computed(() => {
+    if (this.isPreterm()) return 'INTERGROWTH-21st';
+    if (this.isSap()) return 'SAP';
+    return 'OMS';
+  });
   readonly hasTermMarker = computed(
     () =>
       this.definition().x.variable === 'POSTMENSTRUAL_AGE' &&
@@ -339,6 +364,12 @@ export class GrowthChartComponent {
   }
   monthLabel(value: number): string {
     return value % 12 === 0 ? '' : String(value % 12);
+  }
+  yearTickLabel(tick: number): string {
+    if (this.isSap() && !this.compact()) {
+      return tick === 0 ? 'Nac.' : String(tick / 12);
+    }
+    return tick === 0 ? 'Nacimiento' : `${tick / 12}${tick === 12 ? ' año' : ' años'}`;
   }
   formatDate(value: string): string {
     return value.split('-').reverse().join('/');

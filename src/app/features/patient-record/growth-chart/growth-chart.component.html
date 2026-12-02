@@ -10,7 +10,7 @@
 >
   <header class="oms-top-banner">
     <h3>{{ definition().title }}</h3>
-    <span>{{ sexLabel() }} · {{ rangeLabel() }}</span>
+    <span>{{ sexLabel() }} · {{ rangeLabel() }} · Fuente: {{ sourceShortLabel() }}</span>
   </header>
   <div class="chart-card-content">
     @if (!chart().applicable) {
@@ -49,7 +49,7 @@
       </div>
       @if (!usesStandardDeviations()) {
         <div>
-          <dt>{{ isPreterm() ? 'Percentil INTERGROWTH-21st / Z' : 'Percentil OMS / Z' }}</dt>
+          <dt>{{ percentileHeaderLabel() }}</dt>
           <dd>
             {{ latestMeasurement() ? percentileLabel(latestMeasurement()!) : '—' }}
             @if (latestMeasurement()?.evaluation) {
@@ -68,15 +68,15 @@
         </dd>
       </div>
       <div>
-        <dt>Referencia</dt>
-        <dd>{{ definition().reference.replace('WHO', 'OMS') }}</dd>
+        <dt>Fuente</dt>
+        <dd>{{ sourceShortLabel() }}</dd>
       </div>
     </dl>
     @if (chart().points.length === 0) {
       <p class="notice">
         No hay mediciones compatibles registradas para este gráfico.
         @if (!usesStandardDeviations()) {
-          Se muestran las curvas oficiales de referencia.
+          Se muestran las curvas oficiales de referencia ({{ sourceShortLabel() }}).
         }
       </p>
     }
@@ -120,10 +120,12 @@
         <desc [attr.id]="clipId() + '-desc'">
           {{
             usesStandardDeviations()
-              ? 'Curvas de −3 a +3 desviaciones estándar, digitalizadas de las láminas del INAN.'
+              ? 'Curvas de −3 a +3 desviaciones estándar de Myrelid et al. (2002), digitalizadas de las láminas del INAN.'
               : isPreterm()
-                ? 'Curvas INTERGROWTH-21st P3, P10, P50, P90 y P97.'
-                : 'Curvas OMS P3, P15, P50, P85 y P97.'
+                ? 'Curvas INTERGROWTH-21st (Consenso SAP 2020) P3, P10, P50, P90 y P97.'
+                : isSap()
+                  ? 'Curvas del Libro Verde SAP 2013 (Lejarraga y Orfila) P3, P10, P50, P90 y P97.'
+                  : 'Curvas OMS P3, P15, P50, P85 y P97.'
           }}
           Eje horizontal: {{ xTitle() }}. Eje vertical: {{ yTitle() }}. Las mediciones se
           identifican con {{ markerLabel() }}. Sus valores y fechas están disponibles también en el
@@ -251,7 +253,7 @@
             [attr.y]="plot.bottom + (usesYearsOnly() ? 19 : 36)"
             text-anchor="middle"
           >
-            {{ tick === 0 ? 'Nacimiento' : tick / 12 + (tick === 12 ? ' año' : ' años') }}
+            {{ yearTickLabel(tick) }}
           </text>
         }
         <text
@@ -280,7 +282,7 @@
               [attr.stroke]="curve.color"
             >
               <title>
-                {{ usesStandardDeviations() ? curve.label : 'OMS P' + curve.percentile }}
+                {{ usesStandardDeviations() ? curve.label : curveOriginPrefix() + ' P' + curve.percentile }}
               </title>
             </path>
           }
@@ -455,22 +457,38 @@
     </ul>
     <footer>
       @if (usesStandardDeviations()) {
+        <strong>Fuente:</strong>
         <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
           >Myrelid et al. (2002)</a
         >
-        · INAN, lámina {{ definition().pdfPage }} digitalizada (aprox.)
+        · Curvas para Síndrome de Down digitalizadas de las láminas publicadas por el INAN (lámina
+        {{ definition().pdfPage }}).
       } @else if (isPreterm()) {
+        <strong>Fuente:</strong>
         <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
           >Consenso SAP · INTERGROWTH-21st · fuente oficial</a
         >
-        · Referencia para prematuros (P3, P10, P50, P90 y P97). Evalúa por edad gestacional y edad
-        posmenstrual (EPM); no reemplaza el criterio clínico.
-      } @else {
+        · Referencia para recién nacidos prematuros (Villar et al., P3, P10, P50, P90 y P97). Evalúa
+        por edad gestacional y edad posmenstrual (EPM); no reemplaza el criterio clínico.
+      } @else if (isSap()) {
+        <strong>Fuente:</strong>
         <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
-          >{{ definition().reference.replace('WHO', 'OMS') }} · fuente oficial</a
+          >Sociedad Argentina de Pediatría (SAP) · Libro Verde 2013</a
         >
-        · Lámina {{ definition().pdfNumber }} / página {{ definition().pdfPage }} del PDF. Las
-        evaluaciones usan edad cronológica y no constituyen un diagnóstico.
+        · Guía para la evaluación del crecimiento físico (3.ª ed., Gráfico N.º
+        {{ definition().pdfNumber }}, pág. PDF {{ definition().pdfPage }}; Lejarraga H., Orfila J.,
+        Arch Argent Pediatr 1987;85:209-222; parámetros LMS: Lejarraga H. et al., Arch Argent
+        Pediatr 2009;107:126-133). Las evaluaciones usan edad cronológica y no constituyen un
+        diagnóstico.
+      } @else {
+        <strong>Fuente:</strong>
+        <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
+          >Organización Mundial de la Salud ({{ definition().reference.replace('WHO', 'OMS') }}) ·
+          fuente oficial</a
+        >
+        · Tablas LMS oficiales de la OMS (lámina {{ definition().pdfNumber }} / página
+        {{ definition().pdfPage }} del PDF). Las evaluaciones usan edad cronológica y no constituyen
+        un diagnóstico.
       }
     </footer>
     @if (chart().points.length > 0) {

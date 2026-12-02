@@ -316,12 +316,57 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation & categorie
     expect(text).toContain('menores de 2 años');
   });
 
-  it('explains WHO 2007 scope for children over 10 years old in general curves', () => {
+  it('automatically displays SAP Libro Verde 2013 Weight-for-age (0 to 19 years) for children over 10 years without the old 10-year cutoff warning', () => {
     growthServiceMock.getPatientGrowthCurves.mockReturnValue(
       of({
         ...growthPayload,
         ageDays: 4500,
         ageFormatted: '12 años, 4 meses',
+        referenceSex: 'FEMALE',
+        charts: [
+          {
+            definition: {
+              id: 'wfa_sap_girls',
+              pdfNumber: 7,
+              pdfPage: 37,
+              indicator: 'WEIGHT',
+              title: 'Peso para la edad',
+              sex: 'FEMALE',
+              ageMinMonths: 0,
+              ageMaxMonths: 228,
+              reference: 'SAP 2013',
+              dataset: 'wfa_sap_girls',
+              measurementMode: '',
+              x: { variable: 'AGE', unit: 'meses', min: 0, max: 228, step: 12, minorStep: 2 },
+              y: { variable: 'WEIGHT', unit: 'kg', min: 0, max: 75, step: 5, minorStep: 1 },
+              percentiles: [3, 10, 50, 90, 97],
+              source: 'https://www.scielo.org.ar/scielo.php?script=sci_arttext&pid=S0325-00752009000200005',
+            },
+            curves: [
+              { x: 0, values: [2.44, 2.66, 3.2, 3.81, 4.12] },
+              { x: 228, values: [43.13, 45.94, 53.54, 64.47, 71.44] },
+            ],
+            provenance: {},
+            applicable: true,
+            points: [
+              {
+                source: 'ENCOUNTER',
+                encounterId: 99,
+                date: '2026-05-10',
+                ageDays: 4500,
+                ageFormatted: '12 años, 4 meses',
+                measurementMode: 'STANDING',
+                weightKg: 42.5,
+                heightCm: 151,
+                headCircumferenceCm: null,
+                x: 4500 / 30.4375,
+                value: 42.5,
+                evaluation: { zScore: 0.12, percentile: 54.78 },
+              },
+            ],
+            omitted: 0,
+          },
+        ],
       }),
     );
 
@@ -331,6 +376,10 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation & categorie
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Para mayores de 10 años, las referencias OMS 2007 evalúan Estatura para la edad e IMC para la edad');
+    expect(text).not.toContain('la curva de Peso para la edad cubre hasta los 10 años');
+    expect(comp.metric()).toBe('WEIGHT');
+    expect(text).toContain('Peso para la edad');
+    expect(text).toContain('Niñas · Nacimiento a 19 años · Fuente: Libro Verde SAP 2013');
+    expect(text).toContain('Sociedad Argentina de Pediatría (SAP) · Libro Verde 2013');
   });
 });
