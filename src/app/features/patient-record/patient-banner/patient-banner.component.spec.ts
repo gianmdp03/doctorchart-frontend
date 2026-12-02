@@ -165,6 +165,19 @@ describe('PatientBannerComponent', () => {
     expect(cov.isParticular).toBe(false);
     expect(cov.label).toBe('OSDE 310');
     expect(cov.affiliate).toBe('12345678901');
+    expect(fixture.nativeElement.querySelector('.coverage-affiliate')?.textContent).toContain('Afiliado: 12345678901');
+  });
+
+  it('shows affiliate number even when provider is omitted or Particular', () => {
+    component.patient = {
+      ...mockPatient,
+      insuranceInfo: { providerName: null, affiliateNumber: ' 00998877 ' },
+    };
+    fixture.detectChanges();
+    const cov = component.coverageInfo();
+    expect(cov.isParticular).toBe(true);
+    expect(cov.affiliate).toBe('00998877');
+    expect(fixture.nativeElement.querySelector('.coverage-chip.particular')?.textContent).toContain('Afiliado: 00998877');
   });
 
   it('should deduplicate allergies and chronic conditions', () => {

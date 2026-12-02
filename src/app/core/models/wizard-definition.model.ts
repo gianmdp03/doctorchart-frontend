@@ -153,8 +153,63 @@ export const createSystemPatientProfileCategory = (): WizardCategoryDefinition =
       required: false,
       system: true,
     },
+    {
+      key: 'sys_insurance_affiliate',
+      label: 'Nº de afiliado',
+      type: 'TEXT',
+      required: false,
+      system: true,
+      placeholder: 'Ej.: 12345678/00 (opcional)',
+    },
   ],
 });
+
+const AFFILIATE_FIELD_KEYS = new Set([
+  'sys_insurance_affiliate',
+  'sys_affiliate',
+  'affiliateNumber',
+  'insuranceMemberNumber',
+  'nroAfiliado',
+  'numeroAfiliado',
+  'afiliado',
+  'patient.insurance.affiliate',
+  'insuranceInfo',
+]);
+
+export const withPatientAffiliateField = (form: WizardFormDefinition): WizardFormDefinition => {
+  const hasProfile = form.categories.some((category) => category.key === 'sys_patient_profile');
+  const hasAffiliate = form.categories.some((category) =>
+    category.fields.some((field) => AFFILIATE_FIELD_KEYS.has(field.key)),
+  );
+  if (!hasProfile || hasAffiliate) return form;
+
+  const affiliateField: WizardFieldDefinition = {
+    key: 'sys_insurance_affiliate',
+    label: 'Nº de afiliado',
+    type: 'TEXT',
+    required: false,
+    system: true,
+    placeholder: 'Ej.: 12345678/00 (opcional)',
+  };
+
+  return {
+    ...form,
+    categories: form.categories.map((category) => {
+      if (category.key !== 'sys_patient_profile') return category;
+      const fields: WizardFieldDefinition[] = [];
+      let inserted = false;
+      for (const field of category.fields) {
+        fields.push(field);
+        if (!inserted && field.key === 'sys_insurance') {
+          fields.push(affiliateField);
+          inserted = true;
+        }
+      }
+      if (!inserted) fields.push(affiliateField);
+      return { ...category, fields };
+    }),
+  };
+};
 
 export const createDefaultWizardDefinition = (): WizardDefinition => ({
   schemaVersion: 1,

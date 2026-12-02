@@ -205,4 +205,65 @@ describe('PatientFormPageComponent dedicated page', () => {
     expect(component.conflict()).toBeNull();
     expect(router.navigate).not.toHaveBeenCalled();
   });
+
+  it('automatically exposes the affiliate field when editing a legacy patient snapshot without it', async () => {
+    const legacyPatient = {
+      ...patient,
+      formDefinitionSnapshot: {
+        categories: [
+          {
+            key: 'sys_patient_profile',
+            title: 'Datos Personales',
+            enabled: true,
+            system: true,
+            fields: [
+              { key: 'sys_firstName', label: 'Nombre', type: 'TEXT' as const, required: true, system: true },
+              { key: 'sys_lastName', label: 'Apellido', type: 'TEXT' as const, required: true, system: true },
+              { key: 'sys_insurance', label: 'Obra social / Cobertura', type: 'TEXT' as const, required: false, system: true },
+            ],
+          },
+        ],
+      },
+      formValues: { sys_firstName: 'Franchesca', sys_lastName: 'Larraz', sys_insurance: 'IOMA' },
+    };
+    patientService.getPatientById.mockReturnValue(of(legacyPatient));
+
+    await TestBed.resetTestingModule()
+      .configureTestingModule({
+        imports: [PatientFormPageComponent],
+        providers: [
+          { provide: PatientService, useValue: patientService },
+          { provide: WorkspaceStore, useValue: store },
+          { provide: AuthService, useValue: { currentUser: user } },
+          { provide: Router, useValue: router },
+          { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: String(patient.id) })) } },
+        ],
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(PatientFormPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(component.definition()).not.toBeNull());
+    fixture.detectChanges();
+
+    const affiliateInput = fixture.nativeElement.querySelector('#field-sys_insurance_affiliate') as HTMLInputElement | null;
+    expect(affiliateInput).not.toBeNull();
+    affiliateInput!.value = '12345678/00';
+    affiliateInput!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    component.onFormValidityChange(true);
+    await component.submit();
+
+    expect(patientService.updatePatient).toHaveBeenCalledWith(
+      patient.id,
+      expect.objectContaining({
+        values: expect.objectContaining({
+          sys_insurance: 'IOMA',
+          sys_insurance_affiliate: '12345678/00',
+        }),
+      }),
+    );
+  });
 });

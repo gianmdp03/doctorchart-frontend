@@ -183,16 +183,17 @@ export class PatientBannerComponent {
   readonly coverageInfo = computed(() => {
     const p = this.patient || this.activePatientService.activePatient();
     const ins = p?.insuranceInfo;
-    const provider = ins?.providerName || '';
-    const plan = ins?.planName || '';
+    const provider = ins?.providerName?.trim() || '';
+    const plan = ins?.planName?.trim() || '';
+    const affiliate = ins?.affiliateNumber?.trim() || null;
     const label = [provider, plan].filter(Boolean).join(' ').trim();
     if (!label || label.toLowerCase() === 'particular') {
-      return { isParticular: true, label: 'Particular', affiliate: null };
+      return { isParticular: true, label: 'Particular', affiliate };
     }
     return {
       isParticular: false,
       label,
-      affiliate: ins?.affiliateNumber || null,
+      affiliate,
     };
   });
 

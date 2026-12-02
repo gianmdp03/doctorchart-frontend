@@ -75,7 +75,7 @@ describe('AdminSpecialtiesComponent', () => {
     expect(component.definition()).toEqual(createDefaultWizardDefinition());
     expect(component.definition()?.patientForm.categories[0].key).toBe('sys_patient_profile');
     expect(component.definition()?.patientForm.categories[0].system).toBe(true);
-    expect(component.definition()?.patientForm.categories[0].fields).toHaveLength(8);
+    expect(component.definition()?.patientForm.categories[0].fields).toHaveLength(9);
     component.updateName('Especialidad Inédita'); expect(component.code()).toBe('especialidad-inedita');
     component.updateCode('custom_identity'); component.updateName('Nombre editado');
     expect(component.code()).toBe('custom_identity');

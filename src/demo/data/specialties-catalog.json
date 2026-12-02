@@ -107,6 +107,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -610,6 +618,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -1067,6 +1083,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -1637,6 +1661,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -2146,6 +2178,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -2733,6 +2773,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -3229,6 +3277,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -3714,6 +3770,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -4251,6 +4315,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -4758,6 +4830,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -5333,6 +5413,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -5832,6 +5920,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -6329,6 +6425,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -6875,6 +6979,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -7378,6 +7490,14 @@
                 "required": false
               },
               {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
+              },
+              {
                 "key": "address",
                 "type": "TEXT",
                 "label": "Dirección",
@@ -7844,6 +7964,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -8326,6 +8454,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -8832,6 +8968,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",
@@ -9353,6 +9497,14 @@
                 "label": "Obra social / Cobertura",
                 "system": true,
                 "required": false
+              },
+              {
+                "key": "sys_insurance_affiliate",
+                "type": "TEXT",
+                "label": "Nº de afiliado",
+                "system": true,
+                "required": false,
+                "placeholder": "Ej.: 12345678/00 (opcional)"
               },
               {
                 "key": "address",

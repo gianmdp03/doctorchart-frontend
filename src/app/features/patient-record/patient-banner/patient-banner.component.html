@@ -30,6 +30,10 @@
           >
             <ng-icon name="lucideCreditCard" aria-hidden="true" />
             <span>Particular</span>
+            @if (coverageInfo().affiliate) {
+              <span class="coverage-divider" aria-hidden="true">·</span>
+              <span class="coverage-affiliate">Afiliado: {{ coverageInfo().affiliate }}</span>
+            }
           </span>
         } @else {
           <span class="coverage-chip insured" title="Cobertura Médica Activa">

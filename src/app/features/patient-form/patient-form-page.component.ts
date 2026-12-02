@@ -25,6 +25,7 @@ import {
   WizardFormValues,
   WizardFormulaResults,
   withClinicalHistory,
+  withPatientAffiliateField,
 } from '../../core/models/wizard-definition.model';
 import {
   DynamicFormRendererComponent,
@@ -171,7 +172,7 @@ export class PatientFormPageComponent implements OnInit {
       if (!this.alive(epoch)) return;
       this.record.set(structuredClone(patient));
       this.correctionReason.set('');
-      this.definition.set(withClinicalHistory(structuredClone(patient.formDefinitionSnapshot)));
+      this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(patient.formDefinitionSnapshot))));
       this.values.set(structuredClone(patient.formValues));
       this.formulaResults.set(structuredClone(patient.formulaResults));
     } catch (error) {
@@ -200,7 +201,7 @@ export class PatientFormPageComponent implements OnInit {
         );
       }
       this.workspace.set(structuredClone(workspace));
-      this.definition.set(withClinicalHistory(structuredClone(workspace.definition.patientForm)));
+      this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(workspace.definition.patientForm))));
     } catch (error) {
       if (this.alive(epoch)) {
         this.errorMessage.set(errorMessage(error, 'No pudimos cargar el formulario de paciente.'));
@@ -381,7 +382,7 @@ export class PatientFormPageComponent implements OnInit {
     }
     this.values.set(retainCompatibleValues(previous, remote.definition.patientForm, this.values()));
     this.workspace.set(structuredClone(remote));
-    this.definition.set(withClinicalHistory(structuredClone(remote.definition.patientForm)));
+    this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.definition.patientForm))));
     this.formulaResults.set({});
     this.conflict.set(null);
     this.errorMessage.set(null);
@@ -395,7 +396,7 @@ export class PatientFormPageComponent implements OnInit {
     }
     this.record.set(structuredClone(remote));
     this.dniCheck.set(null);
-    this.definition.set(withClinicalHistory(structuredClone(remote.formDefinitionSnapshot)));
+    this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.formDefinitionSnapshot))));
     this.values.set(structuredClone(remote.formValues));
     this.formulaResults.set(structuredClone(remote.formulaResults));
     this.conflict.set(null);
