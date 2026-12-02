@@ -228,31 +228,121 @@
   font-size: 0.875rem;
   color: var(--dc-ink-secondary, #475569);
 }
-.preterm-form-grid {
+.preterm-form-sections {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.4fr);
+  gap: 14px;
+  align-items: start;
 }
-.preterm-form-grid label {
+.preterm-fieldset {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dc-outline, #e2e8f0);
+  border-radius: 8px;
+  background: var(--dc-surface, #fff);
   display: grid;
-  gap: 4px;
+  gap: 10px;
+  min-width: 0;
+}
+.preterm-fieldset legend {
+  padding: 0 6px;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 650;
   color: var(--dc-ink, #0f172a);
 }
-.preterm-form-grid input {
-  min-height: 38px;
-  padding: 6px 10px;
+.preterm-opt {
+  font-weight: 400;
+  color: var(--dc-ink-muted, #64748b);
+}
+.preterm-ga-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.preterm-ga-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--dc-ink-muted, #64748b);
+  padding: 0 2px;
+}
+.preterm-birth-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.preterm-unit-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--dc-ink-secondary, #475569);
+  min-width: 0;
+}
+.preterm-input-unit {
+  display: flex;
+  align-items: stretch;
   border: 1px solid var(--dc-outline, #cbd5e1);
   border-radius: 8px;
   background: var(--dc-surface, #fff);
+  overflow: hidden;
+  transition: border-color var(--dc-motion) var(--dc-ease);
+}
+.preterm-input-unit:focus-within {
+  outline: 2px solid var(--dc-focus);
+  outline-offset: 1px;
+  border-color: var(--dc-brand);
+}
+.preterm-input-unit input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px 6px 10px;
+  border: 0;
+  background: transparent;
   color: var(--dc-ink, #0f172a);
+  font: inherit;
+}
+.preterm-input-unit input:focus {
+  outline: none;
+}
+.preterm-input-unit span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--dc-ink-muted, #64748b);
+  background: var(--dc-surface-low, #f8fafc);
+  border-left: 1px solid var(--dc-outline, #e2e8f0);
+  white-space: nowrap;
+}
+.preterm-field-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--dc-ink-muted, #64748b);
+}
+@media (max-width: 860px) {
+  .preterm-form-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .preterm-birth-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .preterm-form-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 14px;
 }
 .perinatal-error {
   margin: 6px 0 0;

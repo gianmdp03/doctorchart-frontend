@@ -150,7 +150,11 @@ export class PatientStudiesComponent {
     });
     effect(() => {
       const pid = this.patientId(); this.auth.currentUser(); this.clinicalScope.id();
-      untracked(() => { this.syncContext(); if (pid) this.loadStudies(pid); });
+      untracked(() => {
+        if (this.contextKey() === this.context) return;
+        this.syncContext();
+        if (pid) this.loadStudies(pid);
+      });
     });
     this.destroyRef.onDestroy(() => { this.changed.next(); this.releasePreviews(); });
   }

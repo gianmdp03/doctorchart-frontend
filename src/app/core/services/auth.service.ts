@@ -62,6 +62,17 @@ export interface DoctorChartModuleInfo {
   notExpired: boolean;
 }
 
+function sameUserSnapshot(a: User | null, b: User | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.email === b.email &&
+    JSON.stringify(a.app_metadata ?? null) === JSON.stringify(b.app_metadata ?? null) &&
+    JSON.stringify(a.user_metadata ?? null) === JSON.stringify(b.user_metadata ?? null)
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -96,7 +107,7 @@ export class AuthService {
     return this.supabaseClient;
   }
 
-  readonly currentUser = signal<User | null>(null);
+  readonly currentUser = signal<User | null>(null, { equal: sameUserSnapshot });
   readonly session = signal<Session | null>(null);
   readonly isLoggedIn = computed(() => !!this.currentUser());
 

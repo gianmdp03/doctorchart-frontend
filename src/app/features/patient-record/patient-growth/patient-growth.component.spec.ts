@@ -252,7 +252,7 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Datos perinatales y curvas INTERGROWTH-21st');
-    expect(text).toContain('30+2 sem');
+    expect(text).toContain('30 sem + 2 días (30+2)');
     expect(text).toContain('Evaluación al nacer (Edad gestacional)');
     expect(text).toContain('Seguimiento posnatal longitudinal (27 a 64 sem EPM)');
     expect(text).toContain('Tamaño al nacer (<33 sem) · Peso · Niñas');

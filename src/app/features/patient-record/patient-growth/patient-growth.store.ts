@@ -28,6 +28,7 @@ export class PatientGrowthStore {
   private readonly workspaceStore = inject(WorkspaceStore);
   private growthRead = 0;
   private recordContext = '';
+  private lastLoadSignature = '';
   private readSubscription?: Subscription;
   private readonly today = signal(this.userDay());
   readonly selectedGrowthMetric = signal<GrowthMetricType | 'ALL'>('WEIGHT');
@@ -120,10 +121,13 @@ export class PatientGrowthStore {
       const patient = this.activePatientService.activePatient();
       this.authService.currentUser();
       this.clinicalScope.id();
-      this.growthEnabled();
-      this.today();
+      const enabled = this.growthEnabled();
+      const day = this.today();
       untracked(() => {
         const context = this.contextKey();
+        const signature = JSON.stringify([context, enabled, day]);
+        if (signature === this.lastLoadSignature) return;
+        this.lastLoadSignature = signature;
         if (context !== this.recordContext) {
           this.recordContext = context;
           this.growthRead++;

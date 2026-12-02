@@ -62,22 +62,21 @@ export class PatientWhatsappConsultationsStore {
       this.clinicalScope.id();
       untracked(() => {
         const context = this.contextKey();
-        if (context !== this.recordContext) {
-          this.recordContext = context;
-          this.readRevision++;
-          this.consultations.set([]);
-          this.loaded.set(false);
-          this.isLoading.set(false);
-          this.error.set(null);
-          this.isSaving.set(false);
-          this.saveError.set(null);
-          this.editingId.set(null);
-          this.isUpdating.set(false);
-          this.updateError.set(null);
-          this.pendingAnnul.set(null);
-          this.isAnnulling.set(false);
-          this.annulError.set(null);
-        }
+        if (context === this.recordContext) return;
+        this.recordContext = context;
+        this.readRevision++;
+        this.consultations.set([]);
+        this.loaded.set(false);
+        this.isLoading.set(false);
+        this.error.set(null);
+        this.isSaving.set(false);
+        this.saveError.set(null);
+        this.editingId.set(null);
+        this.isUpdating.set(false);
+        this.updateError.set(null);
+        this.pendingAnnul.set(null);
+        this.isAnnulling.set(false);
+        this.annulError.set(null);
         if (patient?.id) {
           this.load(patient.id);
         }

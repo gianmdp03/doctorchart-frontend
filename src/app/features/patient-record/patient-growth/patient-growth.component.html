@@ -109,10 +109,10 @@
               </h3>
               @if (growth.perinatal(); as peri) {
                 <p class="preterm-summary">
-                  <strong>EG al nacer:</strong> {{ peri.gestationalAgeWeeks }}+{{
+                  <strong>EG al nacer:</strong> {{ peri.gestationalAgeWeeks }} sem +
+                  {{ peri.gestationalAgeDays }} días ({{ peri.gestationalAgeWeeks }}+{{
                     peri.gestationalAgeDays
-                  }}
-                  sem ·
+                  }}) ·
                   {{ peri.isPreterm ? 'Recién nacido prematuro (<37 sem)' : 'Recién nacido de término (≥37 sem)' }}
                   @if (peri.isPreterm && pretermPmaSummary()) {
                     · <strong>Edad posmenstrual actual:</strong> {{ pretermPmaSummary() }}
@@ -132,7 +132,8 @@
             @if (!editingPerinatal()) {
               <button
                 type="button"
-                class="growth-pill-btn"
+                class="dc-button"
+                [class.dc-button--primary]="!growth.perinatal()"
                 data-testid="edit-perinatal-profile-btn"
                 (click)="openPerinatalEditor()"
               >
@@ -146,56 +147,97 @@
               [formGroup]="perinatalForm"
               (ngSubmit)="savePerinatalProfile()"
             >
-              <div class="preterm-form-grid">
-                <label>
-                  Semanas de gestación (opcional)
-                  <input
-                    type="number"
-                    min="22"
-                    max="44"
-                    formControlName="gestationalAgeWeeks"
-                    placeholder="Ej. 32"
-                  />
-                </label>
-                <label>
-                  Días (0–6)
-                  <input
-                    type="number"
-                    min="0"
-                    max="6"
-                    formControlName="gestationalAgeDays"
-                  />
-                </label>
-                <label>
-                  Peso al nacer (kg, opcional)
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.1"
-                    max="10"
-                    formControlName="weightKg"
-                  />
-                </label>
-                <label>
-                  Longitud al nacer (cm, opcional)
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="10"
-                    max="80"
-                    formControlName="heightCm"
-                  />
-                </label>
-                <label>
-                  Perímetro cefálico al nacer (cm, opcional)
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="10"
-                    max="60"
-                    formControlName="headCircumferenceCm"
-                  />
-                </label>
+              <div class="preterm-form-sections">
+                <fieldset class="preterm-fieldset">
+                  <legend>
+                    Edad gestacional al nacer
+                    <span class="preterm-opt">(opcional)</span>
+                  </legend>
+                  <div class="preterm-ga-pair">
+                    <label class="preterm-unit-field">
+                      <span>Semanas (22–44)</span>
+                      <div class="preterm-input-unit">
+                        <input
+                          type="number"
+                          min="22"
+                          max="44"
+                          formControlName="gestationalAgeWeeks"
+                          placeholder="Ej. 32"
+                        />
+                        <span>sem</span>
+                      </div>
+                    </label>
+                    <span class="preterm-ga-plus" aria-hidden="true">+</span>
+                    <label class="preterm-unit-field">
+                      <span>Días sueltos (0–6)</span>
+                      <div class="preterm-input-unit">
+                        <input
+                          type="number"
+                          min="0"
+                          max="6"
+                          formControlName="gestationalAgeDays"
+                          placeholder="0"
+                        />
+                        <span>días</span>
+                      </div>
+                    </label>
+                  </div>
+                  <p class="preterm-field-hint">
+                    Si nació justo con semanas redondas, dejá 0 días (ejemplo: 32 sem + 5 días =
+                    32+5).
+                  </p>
+                </fieldset>
+
+                <fieldset class="preterm-fieldset">
+                  <legend>
+                    Antropometría al nacer
+                    <span class="preterm-opt">(opcional, para curvas de tamaño al nacer)</span>
+                  </legend>
+                  <div class="preterm-birth-grid">
+                    <label class="preterm-unit-field">
+                      <span>Peso al nacer</span>
+                      <div class="preterm-input-unit">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.1"
+                          max="10"
+                          formControlName="weightKg"
+                          placeholder="Ej. 1.55"
+                        />
+                        <span>kg</span>
+                      </div>
+                    </label>
+                    <label class="preterm-unit-field">
+                      <span>Longitud al nacer</span>
+                      <div class="preterm-input-unit">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="10"
+                          max="80"
+                          formControlName="heightCm"
+                          placeholder="Ej. 40.5"
+                        />
+                        <span>cm</span>
+                      </div>
+                    </label>
+                    <label class="preterm-unit-field">
+                      <span>Perímetro cefálico</span>
+                      <div class="preterm-input-unit">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="10"
+                          max="60"
+                          formControlName="headCircumferenceCm"
+                          placeholder="Ej. 28.0"
+                        />
+                        <span>cm</span>
+                      </div>
+                    </label>
+                  </div>
+                </fieldset>
               </div>
               @if (perinatalValidationError() || growth.perinatalSaveError()) {
                 <p class="perinatal-error" role="alert">
@@ -205,14 +247,14 @@
               <div class="preterm-form-actions">
                 <button
                   type="submit"
-                  class="growth-pill-btn active"
+                  class="dc-button dc-button--primary"
                   [disabled]="growth.savingPerinatal()"
                 >
                   {{ growth.savingPerinatal() ? 'Guardando…' : 'Guardar datos perinatales' }}
                 </button>
                 <button
                   type="button"
-                  class="growth-pill-btn"
+                  class="dc-button"
                   [disabled]="growth.savingPerinatal()"
                   (click)="cancelPerinatalEditor()"
                 >

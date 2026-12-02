@@ -73,6 +73,7 @@ export class ClinicalOverviewComponent {
   private readonly document = inject(DOCUMENT);
   private readonly changed = new Subject<void>();
   private revision = 0;
+  private lastLoadSignature = '';
   readonly data = signal<ClinicalSummary | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -152,8 +153,11 @@ export class ClinicalOverviewComponent {
       this.active.activePatient();
       this.scope.id();
       this.auth.currentUser();
-      this.clock.day();
+      const day = this.clock.day();
       untracked(() => {
+        const signature = JSON.stringify([this.context(), day]);
+        if (signature === this.lastLoadSignature) return;
+        this.lastLoadSignature = signature;
         this.changed.next();
         this.revision++;
         this.data.set(null);
