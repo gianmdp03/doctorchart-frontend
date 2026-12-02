@@ -405,12 +405,6 @@
   animation: spin 0.6s linear infinite;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (max-width: 720px) {
   .datetime-row {
     grid-template-columns: 1fr;

@@ -137,9 +137,6 @@ export class PatientPrescriptionEditorStore {
     return p?.nationalId || '—';
   });
 
-  readonly habitualMedication = computed(() => {
-    return this.activePatientService.activePatient()?.personalHistory?.habitualMedication || [];
-  });
   constructor() {
     effect(() => {
       const patient = this.activePatientService.activePatient();
@@ -230,21 +227,6 @@ export class PatientPrescriptionEditorStore {
 
   removeStudyFromDraft(index: number): void {
     this.draftStudies.update((list) => list.filter((_, i) => i !== index));
-  }
-
-  prescribeHabitualMedication(medName: string): void {
-    if (textError(medName, 200, true) || this.draftPrescriptions().length >= 100) { this.rxErrorMessage.set('Revisá el medicamento y el límite de 100 elementos por receta.'); return; }
-    this.rxFormMode.set('MEDICATION');
-    const item: PrescriptionItem = {
-      medicationName: medName,
-      dosage: 'Dosis habitual',
-      frequency: 'Cada 24 horas (1 vez por día)',
-      administrationRoute: 'Vía Oral',
-      instructions: 'Continuar tratamiento de base',
-    };
-    this.draftPrescriptions.update((list) => [...list, item]);
-    this.rxErrorMessage.set(null);
-    this.interaction.notifySuccess('El medicamento se agregó al borrador de la receta.');
   }
 
   clearRxForm(): void {

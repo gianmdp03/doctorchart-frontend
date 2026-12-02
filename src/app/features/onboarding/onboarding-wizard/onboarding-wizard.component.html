@@ -117,16 +117,13 @@
           {{ showPatientCategories() ? 'Volver al paso actual' : 'Organizar todas las categorías de la ficha' }}
         </button>
 
-        @if (showPatientCategories()) {
-          <h2>Categorías de la ficha del paciente</h2>
+        @if (showPatientCategories() || activeStep().kind === 'patient') {
+          @if (showPatientCategories()) {
+            <h2>Categorías de la ficha del paciente</h2>
+          }
           <app-form-field-editor [standaloneHeading]="true" [definition]="current.patientForm" section="patientForm" [offerClinicalHistory]="workspace()?.specialty?.code?.toLowerCase() === 'pediatrics'"
             [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
-            [readonly]="editorReadonly()" (definitionChange)="onPatientDefinitionChange($event)"
-            (categorySelected)="onPatientCategorySelected($event)" />
-        } @else if (activeStep().kind === 'patient') {
-          <app-form-field-editor [standaloneHeading]="true" [definition]="current.patientForm" section="patientForm" [offerClinicalHistory]="workspace()?.specialty?.code?.toLowerCase() === 'pediatrics'"
-            [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
-            [selectedCategoryKey]="activeStep().categoryKey ?? null"
+            [selectedCategoryKey]="showPatientCategories() ? null : (activeStep().categoryKey ?? null)"
             [readonly]="editorReadonly()" (definitionChange)="onPatientDefinitionChange($event)"
             (categorySelected)="onPatientCategorySelected($event)" />
         } @else if (activeStep().kind === 'encounter') {
@@ -134,9 +131,6 @@
             [readonly]="editorReadonly()"
             [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
           />
-        } @else {
-          <p>Tu especialidad seleccionada es {{ workspace()?.specialty?.name }}.</p>
-          <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="goToStep(0)">Revisar la selección de especialidad</button>
         }
       </section>
 

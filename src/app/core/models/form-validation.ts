@@ -1,4 +1,3 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { WizardFieldDefinition } from './wizard-definition.model';
 
 export const validIsoDate = (value: unknown): value is string => {
@@ -21,12 +20,6 @@ export function textError(value: string, maximum: number, required = false): str
   if (required && !value.trim()) return 'Completá este campo.';
   return value.length > maximum ? `Ingresá hasta ${maximum} caracteres.` : null;
 }
-
-export const trimmedRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
-  typeof control.value === 'string' && control.value.trim() ? null : { required: true };
-
-export const matchingPasswords: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
-  group.get('password')?.value === group.get('confirmPassword')?.value ? null : { passwordMismatch: true };
 
 export function wizardFieldError(field: WizardFieldDefinition, value: unknown, today: string): string | null {
   if (field.type === 'FORMULA') return null;

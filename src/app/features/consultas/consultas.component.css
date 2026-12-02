@@ -258,10 +258,6 @@
   animation: spin 0.7s linear infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 button.patient-link { border: 0; padding: 0; background: transparent; font: inherit; text-align: left; }
 @media (max-width: 1180px) {
   .consultas-table-card { border: 0; background: transparent; box-shadow: none; overflow: visible; }

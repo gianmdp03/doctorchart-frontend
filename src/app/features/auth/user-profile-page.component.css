@@ -427,18 +427,6 @@ dd {
   color: #1c2b2a;
 }
 
-.visually-hidden {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
-}
-
 .profile-session {
   display: flex;
   flex-wrap: wrap;

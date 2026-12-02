@@ -2,7 +2,6 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject
 
 @Component({
   selector: 'app-scroll-to-top',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {

@@ -31,7 +31,6 @@
 .specialty-switch mat-select { width: 100%; min-width: 0; min-height: 32px; display: flex; align-items: center; font: inherit; font-size: .875rem; font-weight: 650; --mat-select-enabled-trigger-text-color: var(--dc-text); --mat-select-enabled-arrow-color: var(--dc-text-secondary); }
 .specialty-switch mat-select[aria-disabled='true'] { opacity: .55; cursor: wait; }
 :where(a, button, mat-select):focus-visible { outline: 2px solid var(--dc-focus); outline-offset: 3px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mobile-nav-toggle { display: none; }
 @media (max-width: 1024px), (max-width: 1200px) and (pointer: coarse) {
  :host { position: static; width: 100%; height: auto; border-right: 0; border-bottom: 1px solid var(--dc-line); }

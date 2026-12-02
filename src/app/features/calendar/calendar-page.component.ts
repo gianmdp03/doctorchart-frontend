@@ -2,7 +2,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme
 import { PhoneDisplayPipe } from '../../shared/phone-input/phone-display.pipe';
 import { PhoneInputComponent } from '../../shared/phone-input/phone-input.component';
 import {afterNextRender,Component,DestroyRef,ElementRef,Injector,computed,effect,inject,signal,viewChild,viewChildren} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute,RouterLink} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
@@ -24,7 +24,7 @@ import type { AgendaDay } from './agenda-timeline';
 import {staffError} from '../staff/staff.service';
 interface Slot {clinic:CalendarClinic;start:string;end:string;specialtyContextId?:string;}
 interface Day extends AgendaDay<Slot> { bookings: Booking[]; }
-@Component({selector:'app-calendar-page',imports:[AgendaComponent,ThemeToggleComponent,CommonModule,PhoneDisplayPipe,FormsModule,PhoneInputComponent,BookingPortalFieldsComponent,RouterLink,DatePickerComponent,StaffAccountComponent],providers:[StaffAgenda],host:{'[attr.role]':'staff ? "main" : null'},templateUrl:'./calendar-page.component.html',styleUrls:['./agenda-colors.css','./calendar-page.component.css']})
+@Component({selector:'app-calendar-page',imports:[AgendaComponent,ThemeToggleComponent,AsyncPipe,PhoneDisplayPipe,FormsModule,PhoneInputComponent,BookingPortalFieldsComponent,RouterLink,DatePickerComponent,StaffAccountComponent],providers:[StaffAgenda],host:{'[attr.role]':'staff ? "main" : null'},templateUrl:'./calendar-page.component.html',styleUrls:['./agenda-colors.css','./calendar-page.component.css']})
 export class CalendarPageComponent {
  readonly staff = inject(ActivatedRoute, {optional:true})?.snapshot.data['staffAgenda'] ? inject(StaffAgenda) : null;
  private staffLoaded = false;

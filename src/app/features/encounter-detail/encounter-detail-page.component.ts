@@ -27,7 +27,9 @@ import { ClinicalRevisionsComponent } from '../patient-record/clinical-revisions
 import { wizardRecordForm } from '../../core/models/wizard-record-display';
 import {
   ClinicalEncounterDetail,
+  CONSULTATION_TYPE_OPTIONS,
   ConsultationType,
+  getConsultationTypeLabel,
 } from '../../core/models/clinical-encounter.model';
 import {
   WizardFormValues,
@@ -41,6 +43,7 @@ import {
   DynamicFormRendererComponent,
   inputValues,
 } from '../dynamic-form-renderer/dynamic-form-renderer.component';
+import { formatInstant } from '../../core/date/user-time-zone';
 import {
   userDateTime,
   conflictKind,
@@ -110,13 +113,7 @@ export class EncounterDetailPageComponent implements OnInit, OnDestroy {
   get timeZone(): string {
     return this.clock.timeZone();
   }
-  readonly consultationTypes: { value: ConsultationType; label: string }[] = [
-    { value: 'FIRST_VISIT', label: 'Primera consulta' },
-    { value: 'FOLLOW_UP', label: 'Control / seguimiento' },
-    { value: 'ROUTINE_CHECKUP', label: 'Chequeo de rutina' },
-    { value: 'EMERGENCY', label: 'Urgencia' },
-    { value: 'INTERCONSULTATION', label: 'Interconsulta' },
-  ];
+  readonly consultationTypes = CONSULTATION_TYPE_OPTIONS;
 
   constructor() {
     effect(() => {
@@ -309,12 +306,10 @@ export class EncounterDetailPageComponent implements OnInit, OnDestroy {
     this.isEditing.set(true);
   }
   formatDate(instant: string): string {
-    const { day, time } = userDateTime(instant);
-    const [year, month, date] = day.split('-');
-    return `${date}/${month}/${year} ${time}`;
+    return formatInstant(instant);
   }
   getConsultationTypeLabel(type: string): string {
-    return this.consultationTypes.find((option) => option.value === type)?.label ?? type;
+    return getConsultationTypeLabel(type);
   }
   private identity(): string {
     return this.auth.currentUser()?.id ?? '';

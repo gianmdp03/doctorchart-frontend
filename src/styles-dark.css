@@ -5,32 +5,6 @@
   /* Prescriptions keep their paper palette even when the UI is dark. */
   :root.dark {
     color-scheme: light;
-  }
-}
-
-/* Material overlays inherit the root theme, including the date picker. */
-
-/* Utility colors follow the theme unless a component supplies its own dark variant. */
-:where(.dark) .text-slate-600:not([class*="dark:text-"]),
-:where(.dark) .text-slate-500:not([class*="dark:text-"]),
-:where(.dark) .text-slate-400:not([class*="dark:text-"]) { color: var(--dc-ink-secondary); }
-:where(.dark) .bg-blue-50:not([class*="dark:bg-"]) { background-color: var(--dc-blue-surface); }
-:where(.dark) .text-blue-600:not([class*="dark:text-"]) { color: var(--dc-blue-ink); }
-:where(.dark) .bg-teal-50:not([class*="dark:bg-"]),
-:where(.dark) .bg-teal-100:not([class*="dark:bg-"]) { background-color: var(--dc-teal-surface); }
-:where(.dark) .text-teal-600:not([class*="dark:text-"]),
-:where(.dark) .text-teal-700:not([class*="dark:text-"]),
-:where(.dark) .text-emerald-600:not([class*="dark:text-"]) { color: var(--dc-teal-ink); }
-:where(.dark) .text-amber-500:not([class*="dark:text-"]),
-:where(.dark) .text-amber-600:not([class*="dark:text-"]) { color: var(--dc-warning-ink); }
-:where(.dark) .border-slate-100:not([class*="dark:border-"]) { border-color: var(--dc-outline); }
-:where(.dark) .text-red-600:not([class*="dark:text-"]),
-:where(.dark) .text-rose-500:not([class*="dark:text-"]) { color: var(--dc-error-ink); }
-:where(.dark) .bg-purple-50:not([class*="dark:bg-"]) { background-color: var(--dc-purple-surface); }
-:where(.dark) .text-purple-600:not([class*="dark:text-"]) { color: var(--dc-purple-ink); }
-
-@media print {
-  :root.dark {
     --md-sys-color-primary: #006874;
     --md-sys-color-on-primary: #ffffff;
     --md-sys-color-primary-container: #9eeffd;
@@ -92,3 +66,24 @@
     --dc-pink-ink: initial;
   }
 }
+
+/* Material overlays inherit the root theme, including the date picker. */
+
+/* Utility colors follow the theme unless a component supplies its own dark variant. */
+:where(.dark) .text-slate-600:not([class*="dark:text-"]),
+:where(.dark) .text-slate-500:not([class*="dark:text-"]),
+:where(.dark) .text-slate-400:not([class*="dark:text-"]) { color: var(--dc-ink-secondary); }
+:where(.dark) .bg-blue-50:not([class*="dark:bg-"]) { background-color: var(--dc-blue-surface); }
+:where(.dark) .text-blue-600:not([class*="dark:text-"]) { color: var(--dc-blue-ink); }
+:where(.dark) .bg-teal-50:not([class*="dark:bg-"]),
+:where(.dark) .bg-teal-100:not([class*="dark:bg-"]) { background-color: var(--dc-teal-surface); }
+:where(.dark) .text-teal-600:not([class*="dark:text-"]),
+:where(.dark) .text-teal-700:not([class*="dark:text-"]),
+:where(.dark) .text-emerald-600:not([class*="dark:text-"]) { color: var(--dc-teal-ink); }
+:where(.dark) .text-amber-500:not([class*="dark:text-"]),
+:where(.dark) .text-amber-600:not([class*="dark:text-"]) { color: var(--dc-warning-ink); }
+:where(.dark) .border-slate-100:not([class*="dark:border-"]) { border-color: var(--dc-outline); }
+:where(.dark) .text-red-600:not([class*="dark:text-"]),
+:where(.dark) .text-rose-500:not([class*="dark:text-"]) { color: var(--dc-error-ink); }
+:where(.dark) .bg-purple-50:not([class*="dark:bg-"]) { background-color: var(--dc-purple-surface); }
+:where(.dark) .text-purple-600:not([class*="dark:text-"]) { color: var(--dc-purple-ink); }

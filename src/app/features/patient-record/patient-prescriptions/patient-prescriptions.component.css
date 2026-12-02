@@ -107,44 +107,6 @@
   color: var(--dc-ink, #0f172a);
 }
 
-.med-prescriptions-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.med-prescription-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--dc-outline, #e2e8f0);
-  border-radius: 8px;
-  background: var(--dc-surface-low, #fbfcfd);
-}
-
-.med-details {
-  display: flex;
-  flex-direction: column;
-}
-
-.med-name {
-  font-size: 0.88rem;
-  color: var(--dc-ink, #0f172a);
-}
-
-.med-instructions {
-  font-size: 0.75rem;
-  color: var(--dc-ink-muted, #64748b);
-}
-
-.med-prescription-card.justify-between {
-  justify-content: space-between;
-}
-
 .btn-xs {
   padding: 0.35rem 0.65rem;
   font-size: 0.75rem;
@@ -519,22 +481,6 @@
   color: var(--dc-blue-ink, #1d4ed8);
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
 .animate-fade-in {
   animation: fadeIn 0.15s ease-in-out;
 }
@@ -552,12 +498,6 @@
 @media print {
   .cta-primary-btn {
     display: none !important;
-    box-shadow: none;
-    background: var(--dc-brand);
-    color: var(--dc-on-brand);
-    border-color: transparent;
-    border-radius: var(--dc-radius-control);
-    min-height: var(--dc-control-height);
   }
 
   .clinical-section-card {

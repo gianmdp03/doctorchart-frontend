@@ -9,6 +9,7 @@ import { ClinicalDocumentToolsComponent } from './clinical-document-tools.compon
 import { formatInstant } from '../../core/date/user-time-zone';
 import { AccountReadScope } from '../../core/services/account-read-scope';
 import { PatientService } from '../../core/services/patient.service';
+import { downloadBlob } from '../../core/utils/download-blob';
 
 const labels: Record<string, string> = {
   full_name: 'Nombre completo',
@@ -308,13 +309,8 @@ export class ClinicalRevisionsComponent {
       next: (blob) => {
         if (!current()) return;
         this.loading.set(false);
-        const url = URL.createObjectURL(blob);
-        const link = this.document.createElement('a');
-        link.href = url;
         const name = revision.previous['original_file_name'];
-        link.download = typeof name === 'string' ? name : 'estudio-anulado';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(blob, typeof name === 'string' ? name : 'estudio-anulado', this.document);
       },
       error: () => this.fail(current, 'No se pudo descargar el adjunto histórico.'),
     });

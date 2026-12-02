@@ -224,12 +224,6 @@
   color: var(--dc-danger);
 }
 
-.alert-success {
-  background: var(--dc-positive-soft);
-  border: 1px solid var(--dc-positive-soft);
-  color: var(--dc-positive);
-}
-
 .toolbar-card {
   display: flex;
   flex-wrap: wrap;

@@ -10,7 +10,6 @@
 .splash-text { margin: 0; font-size: .9375rem; color: var(--dc-text-secondary); }
 .splash-spinner { width: 24px; height: 24px; border: 2px solid var(--dc-line); border-top-color: var(--dc-brand); border-radius: 50%; animation: spin .9s linear infinite; }
 .splash-content button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--dc-control-line); border-radius: var(--dc-radius-control); background: var(--dc-paper); color: var(--dc-text); font: inherit; cursor: pointer; }
-@keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 1024px), (max-width: 1200px) and (pointer: coarse) {
   .app-layout-shell { flex-direction: column; }
   .app-main-viewport { min-height: 0; }

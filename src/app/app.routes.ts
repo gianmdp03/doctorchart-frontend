@@ -1,34 +1,15 @@
 import { basicBookingPlanMatch } from './core/guards/basic-booking-plan.guard';
 import { CanActivateFn, Routes } from '@angular/router';
-import { EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
-import { firstValueFrom, isObservable } from 'rxjs';
 import { publicEntryGuard } from './core/guards/public-entry.guard';
 import { FEATURE_FLAGS } from './core/config/feature-flags';
 import { clinicalContextGuard, clinicalLeaveGuard } from './core/guards/clinical-context.guard';
 import { customerAccountProvider } from './core/config/customer-account-provider';
 import { customerAccountGuard } from './shared/customer-account/account-context';
+import { lazyGuard, orderedGuards } from './core/routing/route-guards';
 
 const customerRecovery = () => import('./shared/customer-account/recovery-page').then(m => m.CustomerRecoveryPage);
 const customerSupport = () => import('./shared/customer-account/support-page').then(m => m.CustomerSupportPage);
 
-
-function lazyGuard(load: () => Promise<CanActivateFn>): CanActivateFn {
-  return (route, state) => {
-    const injector = inject(EnvironmentInjector);
-    return load().then(guard => {
-      const result = runInInjectionContext(injector, () => guard(route, state));
-      return isObservable(result) ? firstValueFrom(result) : result;
-    });
-  };
-}
-// Angular evaluates guards in one canActivate array concurrently. Clinical
-// capabilities must observe the context authorized by the preceding guard.
-function orderedGuards(guards:CanActivateFn[]):CanActivateFn{
- return (route,state)=>{const injector=inject(EnvironmentInjector);return(async()=>{
-  for(const guard of guards){const result=runInInjectionContext(injector,()=>guard(route,state));const value=isObservable(result)?await firstValueFrom(result):await result;if(value!==true)return value;}
-  return true;
- })();};
-}
 const clinicalNavigationGuard = (module: Parameters<typeof import('./core/guards/clinical-navigation.guard').clinicalNavigationGuard>[0]) => lazyGuard(() => import('./core/guards/clinical-navigation.guard').then(m => m.clinicalNavigationGuard(module)));
 const loadBasicBookingNotice = () => import('./features/appointments/basic-booking-notice.component').then(m => m.BasicBookingNoticeComponent);
 const doctorchartPlanGuard = lazyGuard(() => import('./core/guards/doctorchart-plan.guard').then(m => m.doctorchartPlanGuard));

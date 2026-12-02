@@ -18,7 +18,6 @@ import {
   formatQuotaSummary,
   isCapabilityVerified,
   isValidCanonicalBigInt,
-  isValidIanaTimezone,
   parseClinicHttpError,
   validateIanaTimezone,
 } from './clinics.models';
@@ -194,7 +193,6 @@ describe('Contract validation & MockClinicsBackend rules (M2-CLINICS-v1)', () =>
     ];
     for (const tz of acceptedByFrontendAndGo) {
       expect(validateIanaTimezone(tz)).toBeNull();
-      expect(isValidIanaTimezone(tz)).toBe(true);
     }
 
     // Syntactically reasonable zones unknown to the browser's Intl (e.g. future tzdata in Go)
@@ -206,7 +204,6 @@ describe('Contract validation & MockClinicsBackend rules (M2-CLINICS-v1)', () =>
     ];
     for (const tz of unknownToBrowserButSyntacticallyReasonable) {
       expect(validateIanaTimezone(tz)).toBeNull();
-      expect(isValidIanaTimezone(tz)).toBe(true);
     }
 
     // Immediately rejected in the browser (unequivocally invalid syntax, prefixes, offsets, or contradicting Intl resolved segments)
@@ -249,7 +246,6 @@ describe('Contract validation & MockClinicsBackend rules (M2-CLINICS-v1)', () =>
     ];
     for (const tz of rejectedImmediatelyByFrontend) {
       expect(validateIanaTimezone(tz)).toBe('INVALID_TIMEZONE');
-      expect(isValidIanaTimezone(tz)).toBe(false);
     }
 
     // Variants with non-canonical alias capitalization or unknown zones that pass frontend UX

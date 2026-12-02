@@ -3,7 +3,6 @@ import { ClinicalContextService } from '../../core/services/clinical-context.ser
 import {
   Component,
   DestroyRef,
-  HostListener,
   OnInit,
   PLATFORM_ID,
   computed,
@@ -81,6 +80,11 @@ export interface RecordTabItem {
   ],
   templateUrl: './patient-record.component.html',
   styleUrl: './patient-record.component.css',
+  host: {
+    '(window:encounter-created)': 'onEncounterCreated($event)',
+    '(window:encounter-updated)': 'onEncounterCreated($event)',
+    '(window:encounter-deleted)': 'onEncounterCreated($event)',
+  },
 })
 export class PatientRecordComponent implements OnInit {
   private readonly clinicalScope = inject(ClinicalContextService);
@@ -254,9 +258,6 @@ export class PatientRecordComponent implements OnInit {
     if (this.requestedPatientId !== null) this.activePatientService.loadPatient(this.requestedPatientId);
   }
 
-  @HostListener('window:encounter-created', ['$event'])
-  @HostListener('window:encounter-updated', ['$event'])
-  @HostListener('window:encounter-deleted', ['$event'])
   onEncounterCreated(event?: Event): void {
     if (isPlatformBrowser(this.platformId)) {
       const patientId = this.activePatientService.patientId();
@@ -343,29 +344,12 @@ export class PatientRecordComponent implements OnInit {
     }
   }
 
-  closePatientEditor(): void {
-    this.isPatientEditorOpen.set(false);
-  }
-
-  onPatientUpdated(updatedPatient: PatientDetailDTO): void {
-    this.isPatientEditorOpen.set(false);
-    if (updatedPatient.id && updatedPatient.id === this.activePatientService.patientId()) {
-      this.activePatientService.setActivePatient(updatedPatient);
-      this.activePatientService.loadPatient(updatedPatient.id);
-    }
-  }
-
   createEncounter(event?: Event): void {
     if (!this.recordActions.has('NEW_ENCOUNTER')) return;
     if (event) event.stopPropagation();
     this.setTab('historia');
     this.history.startCreatingEncounter();
     this.isEncounterFormOpen.set(true);
-  }
-
-  closeEncounterForm(): void {
-    this.history.cancelCreatingEncounter();
-    this.isEncounterFormOpen.set(false);
   }
 
   navigateToGrowthCurves(): void {

@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { takeUntil } from 'rxjs';
 import { AccountReadScope } from '../../core/services/account-read-scope';
 import { displayLocalDate } from '../../core/date/display-date';
+import { extractInitials } from '../../core/utils/extract-initials';
 import {
   Component,
   OnInit,
@@ -54,15 +55,6 @@ export interface PatientCardItem {
   detail?: PatientDetailDTO;
 }
 
-function extractInitials(fullName: string): string {
-  if (!fullName) return 'DP';
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return fullName.slice(0, 2).toUpperCase();
-}
-
 function resolveGender(gender?: string | null): { gender: PatientGender; label: string; avatarClass: string } {
   if (!gender) {
     return { gender: 'other', label: 'Indefinido', avatarClass: 'avatar-neutral' };
@@ -94,7 +86,7 @@ function mapDtoToCardItem(dto: PatientListDTO, pediatrics: boolean): PatientCard
     id: dto.id,
     fullName: dto.fullName,
     birthDate: dto.birthDate,
-    initials: extractInitials(dto.fullName),
+    initials: extractInitials(dto.fullName, 'DP'),
     ageDisplay: dto.ageDisplay,
     ageInMonths: dto.ageInMonths,
     birthDateDisplay: displayLocalDate(dto.birthDate),

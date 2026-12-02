@@ -9,6 +9,18 @@ export type ConsultationType =
   | 'EMERGENCY'
   | 'INTERCONSULTATION';
 
+export const CONSULTATION_TYPE_OPTIONS: readonly { value: ConsultationType; label: string }[] = [
+  { value: 'FIRST_VISIT', label: 'Primera consulta' },
+  { value: 'FOLLOW_UP', label: 'Control / seguimiento' },
+  { value: 'ROUTINE_CHECKUP', label: 'Chequeo de rutina' },
+  { value: 'EMERGENCY', label: 'Urgencia' },
+  { value: 'INTERCONSULTATION', label: 'Interconsulta' },
+];
+
+export function getConsultationTypeLabel(type: string): string {
+  return CONSULTATION_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+}
+
 export interface VitalSigns {
   systolicBloodPressure?: number | null;
   diastolicBloodPressure?: number | null;

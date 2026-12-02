@@ -50,14 +50,10 @@
   --dc-public-mint: #c8efd9;
   --dc-public-on-petrol: #f6faf7;
   --dc-public-muted-on-petrol: #d3e5e0;
-  --dc-space-1: .25rem;
   --dc-space-2: .5rem;
   --dc-space-3: .75rem;
   --dc-space-4: 1rem;
-  --dc-space-5: 1.25rem;
   --dc-space-6: 1.5rem;
-  --dc-space-8: 2rem;
-  --dc-space-10: 2.5rem;
   --dc-radius-sm: 6px;
   --dc-radius-control: 10px;
   --dc-radius-card: 16px;
@@ -70,7 +66,6 @@
   --dc-ease: cubic-bezier(.2, .8, .2, 1);
   --dc-control-height: 44px;
   --app-header-height: 72px;
-  --dc-page-gap: 1.5rem;
 
   /* Existing component vocabulary remains compatible during the migration. */
   --dc-surface: var(--dc-paper);
@@ -177,7 +172,6 @@
   --md-shape-l: var(--dc-radius-card);
   --md-shape-xl: var(--dc-radius-card);
   --md-shape-full: var(--dc-radius-pill);
-  --md-elevation-0: none;
   --md-elevation-1: var(--dc-shadow-sm);
   --md-elevation-2: var(--dc-shadow-panel);
   --md-elevation-3: var(--dc-shadow-overlay);
@@ -185,21 +179,14 @@
   --md-sys-motion-standard: var(--dc-motion) var(--dc-ease);
   --md-sys-motion-emphasized: 220ms var(--dc-ease);
 
-  --md-primary: var(--md-sys-color-primary);
-  --md-on-primary: var(--md-sys-color-on-primary);
-  --md-primary-container: var(--md-sys-color-primary-container);
-  --md-on-primary-container: var(--md-sys-color-on-primary-container);
   --md-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
   --md-surface-container-low: var(--md-sys-color-surface-container-low);
   --md-surface-container: var(--md-sys-color-surface-container);
   --md-surface-container-high: var(--md-sys-color-surface-container-high);
-  --md-surface-container-highest: var(--md-sys-color-surface-container-highest);
-  --md-outline-variant: var(--md-sys-color-outline-variant);
   --color-surface: var(--dc-paper);
   --color-on-surface: var(--dc-text);
   --color-outline: var(--dc-control-line);
   --color-outline-variant: var(--dc-line);
-  --color-surface-container-low: var(--dc-subtle);
   --color-on-surface-variant: var(--dc-text-secondary);
   --text-main: var(--dc-text);
   --text-muted: var(--dc-text-secondary);

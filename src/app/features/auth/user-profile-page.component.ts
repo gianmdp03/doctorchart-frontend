@@ -19,6 +19,7 @@ import { DoctorPrintIdentityService } from '../../core/services/doctor-print-ide
 import { DoctorProfileService } from '../../core/services/doctor-profile.service';
 import { DoctorSpecialtyService } from '../../core/services/doctor-specialty.service';
 import { cropSquare } from '../../shared/customer-account/crop-square';
+import { extractInitials } from '../../core/utils/extract-initials';
 
 @Component({
   selector: 'app-user-profile-page',
@@ -77,15 +78,7 @@ export class UserProfilePageComponent {
 
   readonly activeLicense = computed(() => this.printIdentityService.authoritativeLicense());
 
-  readonly initials = computed(() => {
-    const name = this.fullName();
-    if (!name) return 'DC';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  });
+  readonly initials = computed(() => extractInitials(this.fullName(), 'DC'));
 
   constructor() {
     this.destroyRef.onDestroy(() => {

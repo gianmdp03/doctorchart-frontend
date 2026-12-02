@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,7 +23,7 @@ type ManagerViewMode = 'list' | 'create' | 'editor';
 
 @Component({
   selector: 'app-clinical-history-templates-manager',
-  imports: [CommonModule, FormsModule, FormFieldEditorComponent],
+  imports: [FormsModule, FormFieldEditorComponent],
   templateUrl: './clinical-history-templates-manager.component.html',
   styleUrl: './clinical-history-templates-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

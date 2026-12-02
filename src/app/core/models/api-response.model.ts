@@ -29,13 +29,3 @@ export function getTotalPages<T>(res: PagedResponse<T> | null | undefined): numb
   if (typeof res.page?.totalPages === 'number') return res.page.totalPages;
   return 1;
 }
-
-export interface ProblemDetail {
-  type?: string;
-  title?: string;
-  status: number;
-  detail?: string;
-  instance?: string;
-  invalidFields?: Record<string, string>;
-  timestamp?: string;
-}

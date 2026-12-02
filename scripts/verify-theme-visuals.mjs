@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('http://127.0.0.1:4202');
+  await page.goto('http://127.0.0.1:4202/login');
   await page.getByRole('button', { name: 'Activar modo oscuro' }).waitFor();
   const light = await page.locator('.login-page-card').evaluate(e => getComputedStyle(e).backgroundColor);
   await page.screenshot({ path: path.join(output, 'login-light.png'), fullPage: true, animations: 'disabled' });

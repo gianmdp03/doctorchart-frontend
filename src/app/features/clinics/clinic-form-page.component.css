@@ -41,17 +41,6 @@
   max-width: 62ch;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-primary, #1f6feb);
-}
-
 .page-header h1 {
   margin: 0;
   font-weight: 700;
@@ -380,14 +369,6 @@
 }
 .form-field select.field-invalid {
   border-color: var(--md-sys-color-error);
-}
-.form-section {
-  margin-bottom: 28px;
-}
-.form-input {
-  min-height: 44px;
-  border-radius: var(--dc-radius-control);
-  border-color: var(--dc-control-line);
 }
 .clinic-specialties {
   min-width: 0;

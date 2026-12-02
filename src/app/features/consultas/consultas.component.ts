@@ -3,7 +3,6 @@ import {
   DestroyRef,
   Component,
   computed,
-  HostListener,
   inject,
   OnInit,
   signal,
@@ -37,6 +36,12 @@ export interface ConsultationExplorerItem {
   providers: [provideIcons({ lucideSearch, lucideStethoscope })],
   templateUrl: './consultas.component.html',
   styleUrl: './consultas.component.css',
+  host: {
+    '(window:encounter-created)': 'onEncounterCreated()',
+    '(window:encounter-updated)': 'onEncounterCreated()',
+    '(window:encounter-deleted)': 'onEncounterCreated()',
+    '(window:scroll)': 'onScroll()',
+  },
 })
 export class ConsultasComponent implements OnInit {
   private readonly service = inject(ClinicalEncounterService);
@@ -64,13 +69,9 @@ export class ConsultasComponent implements OnInit {
   ngOnInit(): void {
     this.loadConsultations();
   }
-  @HostListener('window:encounter-created')
-  @HostListener('window:encounter-updated')
-  @HostListener('window:encounter-deleted')
   onEncounterCreated(): void {
     this.loadConsultations();
   }
-  @HostListener('window:scroll')
   onScroll(): void {
     if (
       typeof window !== 'undefined' &&

@@ -1,4 +1,5 @@
 import type { CustomerAccountContext } from '../../shared/customer-account/account-context';
+import { downloadBlob } from '../../core/utils/download-blob';
 
 const ZIP_NAME = 'doctorchart-export.zip';
 
@@ -74,15 +75,5 @@ export async function downloadPracticeExport(
   signal.throwIfAborted();
   if (account.owner() !== owner) throw new ExportDownloadError(401);
   if (blob.size !== expectedBytes) throw new Error('Descarga incompleta');
-  const link = document.createElement('a');
-  const blobURL = URL.createObjectURL(blob);
-  link.href = blobURL;
-  link.download = ZIP_NAME;
-  try {
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(blobURL), 1000);
-  }
+  downloadBlob(blob, ZIP_NAME, document);
 }

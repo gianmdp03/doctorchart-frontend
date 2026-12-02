@@ -5,37 +5,26 @@ import {
   effect,
   inject,
   Injectable,
-  PLATFORM_ID,
   signal,
   untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
-import { PatientRecordActionsService } from '../../../core/experience/patient-record-actions.service';
 import { ClinicalEncounterService } from '../../../core/services/clinical-encounter.service';
 import { ClinicalEncounterList, ConsultationType } from '../../../core/models/clinical-encounter.model';
 import { WizardFormValues } from '../../../core/models/wizard-definition.model';
-import { PrescriptionDocumentType } from '../../../core/models/prescription.model';
-import { ClinicalDocumentPrintService } from '../../../core/services/clinical-document-print.service';
-import { DoctorSignaturesService } from '../../../core/services/doctor-signatures.service';
-import { PrintDocumentReference } from '../../../core/models/clinical-print-document.model';
 import { PatientRecordDraftsService } from '../patient-record-drafts.service';
 
 @Injectable()
 export class PatientEncountersStore {
   private readonly interaction = inject(InteractionStatusService);
   private readonly clinicalScope = inject(ClinicalContextService);
-  private readonly recordActions = inject(PatientRecordActionsService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly authService = inject(AuthService);
   private readonly activePatientService = inject(ActivePatientService);
   private readonly clinicalEncounterService = inject(ClinicalEncounterService);
-  private readonly printService = inject(ClinicalDocumentPrintService);
-  private readonly signaturesService = inject(DoctorSignaturesService);
   private readonly router = inject(Router);
   private encounterRead = 0;
   private readonly drafts = inject(PatientRecordDraftsService).syncContext().encounter;
@@ -189,19 +178,5 @@ export class PatientEncountersStore {
           this.deleteError.set(err?.error?.message || 'No se pudo anular la consulta clínica.');
         },
       });
-  }
-
-  onPrintPrescription(enc: ClinicalEncounterList, type?: PrescriptionDocumentType): void {
-    if (!this.recordActions.has('PRINT_DOCUMENT')) return;
-    const ref: PrintDocumentReference = {
-      source: 'ENCOUNTER',
-      id: enc.id,
-      patientId: enc.patientId,
-      signatureChoice: this.signaturesService.selectedChoice(),
-      ...(type ? { type } : {}),
-    };
-    if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
-      this.printService.openPreview(ref);
-    }
   }
 }

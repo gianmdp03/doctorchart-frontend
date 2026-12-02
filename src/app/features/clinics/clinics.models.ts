@@ -21,6 +21,8 @@ export function preservedBookingsNotice(clinic: Clinic): string {
     : '';
 }
 
+import { Observable } from 'rxjs';
+
 export type ClinicStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 
 export type ClinicStatusFilter = 'ALL' | ClinicStatus;
@@ -328,8 +330,21 @@ export function validateIanaTimezone(raw: string): ClinicFieldErrorCode | null {
   return null;
 }
 
-export function isValidIanaTimezone(raw: string): boolean {
-  return validateIanaTimezone(raw) === null;
+export interface ClinicsListQuery {
+  page?: number;
+  size?: number;
+  status?: ClinicStatus;
+}
+
+export interface ClinicsTransport {
+  listTeleconsultations(): Observable<TeleconsultationSetting[]>;
+  setTeleconsultation(contextId: string, enabled: boolean): Observable<TeleconsultationSetting>;
+  listClinics(query?: ClinicsListQuery): Observable<ClinicListResponse>;
+  getCapabilities(): Observable<ClinicCapabilities>;
+  getClinic(id: string): Observable<Clinic>;
+  createClinic(payload: CreateClinicRequest): Observable<Clinic>;
+  updateClinic(id: string, payload: UpdateClinicRequest): Observable<Clinic>;
+  updateClinicStatus(id: string, payload: UpdateClinicStatusRequest): Observable<Clinic>;
 }
 
 export function validateClinicTextField(

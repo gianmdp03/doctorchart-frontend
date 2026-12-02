@@ -2,11 +2,11 @@ import { takeUntil } from 'rxjs';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { AccountReadScope } from '../../core/services/account-read-scope';
 import { displayLocalDate } from '../../core/date/display-date';
+import { extractInitials } from '../../core/utils/extract-initials';
 import {
   Component,
   computed,
   ElementRef,
-  HostListener,
   inject,
   OnDestroy,
   signal,
@@ -61,6 +61,10 @@ import { FEATURE_FLAGS } from '../../core/config/feature-flags';
   ],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
+  host: {
+    '(window:keydown)': 'handleGlobalShortcut($event)',
+    '(document:click)': 'onDocumentClick($event)',
+  },
 })
 export class HeaderComponent implements OnDestroy {
   readonly staffEnabled = FEATURE_FLAGS.STAFF_ENABLED;
@@ -100,21 +104,10 @@ export class HeaderComponent implements OnDestroy {
     }
   });
 
-  readonly clinicianInitials = computed(() => {
-    if (this.authService.isLoggedIn()) {
-      const name = this.authService.userName();
-      if (name) {
-        const parts = name.trim().split(/\s+/);
-        if (parts.length >= 2) {
-          return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
-        }
-        return name.slice(0, 2).toUpperCase();
-      }
-    }
-    return 'DC';
-  });
+  readonly clinicianInitials = computed(() =>
+    this.authService.isLoggedIn() ? extractInitials(this.authService.userName(), 'DC') : 'DC',
+  );
 
-  @HostListener('window:keydown', ['$event'])
   handleGlobalShortcut(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       const input = this.searchInputRef()?.nativeElement;
@@ -211,7 +204,6 @@ export class HeaderComponent implements OnDestroy {
     this.isProfileMenuOpen.update((v) => !v);
   }
 
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (!this.elementRef.nativeElement.contains(target)) {

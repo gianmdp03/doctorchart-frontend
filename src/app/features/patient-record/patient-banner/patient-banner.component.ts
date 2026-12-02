@@ -8,7 +8,6 @@ import {
   Output,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -24,13 +23,13 @@ import { CLINICAL_HISTORY_GROUPS } from '../../../core/models/wizard-definition.
 import { isWizardFieldVisible } from '../../../core/models/wizard-record-display';
 import { PatientDetailDTO } from '../../../core/models/patient.model';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
+import { extractInitials } from '../../../core/utils/extract-initials';
 import { PatientRecordActionsService } from '../../../core/experience/patient-record-actions.service';
 import { PatientRecordActionId } from '../../../core/models/specialty-experience.model';
 
 @Component({
   selector: 'app-patient-banner',
-  standalone: true,
-  imports: [CommonModule, NgIcon],
+  imports: [NgIcon],
   providers: [
     provideIcons({
       lucideAlertTriangle,
@@ -64,12 +63,7 @@ export class PatientBannerComponent {
 
   readonly initials = computed(() => {
     const p = this.patient || this.activePatientService.activePatient();
-    if (!p?.fullName) return 'DP';
-    const parts = p.fullName.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return p.fullName.slice(0, 2).toUpperCase();
+    return extractInitials(p?.fullName, 'DP');
   });
 
   readonly nationalId = computed(() => {

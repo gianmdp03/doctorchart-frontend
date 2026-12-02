@@ -15,14 +15,6 @@ h1 { margin: 6px 0 10px; font-weight: 650; font-size: 1.75rem; letter-spacing: -
 h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 650; }
 h3 { margin: 0; font-size: 1rem; font-weight: 650; }
 p { margin: 0 0 10px; line-height: 1.55; }
-.eyebrow {
-  color: var(--md-sys-color-primary);
-  margin: 0 0 5px;
-  text-transform: uppercase;
-  letter-spacing: .09em;
-  font-size: .72rem;
-  font-weight: 700;
-}
 .muted { color: var(--md-sys-color-on-surface-variant); }
 .panel, .selected-clinic, .save-bar {
   background: var(--md-surface-container-lowest);
@@ -188,7 +180,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 }
 .availability-slot strong { font-size: .9rem; font-weight: 650; }
 .availability-slot small { font-size: .77rem; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 680px) {
   .day-row { grid-template-columns: minmax(0, 1fr) auto; }
   .day-row > .ranges { grid-column: 1 / -1; grid-row: 2; }

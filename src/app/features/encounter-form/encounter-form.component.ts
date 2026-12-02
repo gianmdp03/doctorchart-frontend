@@ -24,6 +24,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { PatientEncountersStore } from '../patient-record/patient-encounters/patient-encounters.store';
 import {
   ClinicalEncounterDetail,
+  CONSULTATION_TYPE_OPTIONS,
   ConsultationType,
 } from '../../core/models/clinical-encounter.model';
 import { WorkspaceSetup } from '../../core/models/workspace.model';
@@ -132,13 +133,7 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
       this.patientId() !== this.contextPatient,
   );
 
-  readonly allConsultationTypes: { value: ConsultationType; label: string }[] = [
-    { value: 'FIRST_VISIT', label: 'Primera consulta' },
-    { value: 'FOLLOW_UP', label: 'Control / seguimiento' },
-    { value: 'ROUTINE_CHECKUP', label: 'Chequeo de rutina' },
-    { value: 'EMERGENCY', label: 'Urgencia' },
-    { value: 'INTERCONSULTATION', label: 'Interconsulta' },
-  ];
+  readonly allConsultationTypes = CONSULTATION_TYPE_OPTIONS;
 
   readonly isFirstVisitLocked = computed(() => this.previousEncountersCount() <= 0);
 
@@ -149,7 +144,7 @@ export class EncounterFormComponent implements OnInit, OnDestroy {
     return this.allConsultationTypes.filter((type) => type.value !== 'FIRST_VISIT');
   });
 
-  get consultationTypes(): { value: ConsultationType; label: string }[] {
+  get consultationTypes(): readonly { value: ConsultationType; label: string }[] {
     return this.availableConsultationTypes();
   }
 

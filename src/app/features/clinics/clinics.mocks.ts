@@ -10,6 +10,8 @@ import {
   ClinicFieldError,
   ClinicFieldErrorCode,
   ClinicListResponse,
+  ClinicsListQuery,
+  ClinicsTransport,
   ClinicStatus,
   CreateClinicRequest,
   TeleconsultationSetting,
@@ -20,22 +22,7 @@ import {
   validateIanaTimezone,
 } from './clinics.models';
 
-export interface ClinicsListQuery {
-  page?: number;
-  size?: number;
-  status?: ClinicStatus;
-}
-
-export interface ClinicsTransport {
-  listTeleconsultations(): Observable<TeleconsultationSetting[]>;
-  setTeleconsultation(contextId: string, enabled: boolean): Observable<TeleconsultationSetting>;
-  listClinics(query?: ClinicsListQuery): Observable<ClinicListResponse>;
-  getCapabilities(): Observable<ClinicCapabilities>;
-  getClinic(id: string): Observable<Clinic>;
-  createClinic(payload: CreateClinicRequest): Observable<Clinic>;
-  updateClinic(id: string, payload: UpdateClinicRequest): Observable<Clinic>;
-  updateClinicStatus(id: string, payload: UpdateClinicStatusRequest): Observable<Clinic>;
-}
+export type { ClinicsListQuery, ClinicsTransport } from './clinics.models';
 
 export const MOCK_CLINICS_FIXTURES: readonly Clinic[] = [
   {

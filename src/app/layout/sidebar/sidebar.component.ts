@@ -1,5 +1,5 @@
 import { WorkspaceStore } from '../../core/services/workspace.store';
-import { afterNextRender, Component, computed, HostListener, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { ClinicalNavigationService } from '../../core/services/clinical-navigation.service';
@@ -51,6 +51,9 @@ import { AuthService } from '../../core/services/auth.service';
   ],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
+  host: {
+    '(window:resize)': 'syncViewport()',
+  },
 })
 export class SidebarComponent {
   readonly specialtyService = inject(DoctorSpecialtyService);
@@ -90,7 +93,6 @@ export class SidebarComponent {
     afterNextRender(() => this.syncViewport());
   }
 
-  @HostListener('window:resize')
   syncViewport(): void {
     const narrow = window.innerWidth <= 1024 ||
       (window.innerWidth <= 1200 && window.matchMedia?.('(pointer: coarse)').matches === true);

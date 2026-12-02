@@ -24,7 +24,6 @@ import { validIsoDate } from '../../../core/models/form-validation';
 
 @Component({
   selector: 'app-clinical-timeline',
-  standalone: true,
   imports: [NgIcon, DatePickerComponent],
   providers: [provideIcons({ lucideChevronDown, lucideChevronUp, lucidePrinter })],
   templateUrl: './clinical-timeline.component.html',

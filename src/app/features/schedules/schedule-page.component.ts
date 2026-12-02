@@ -2,7 +2,7 @@ import { InteractionStatusService } from '../../core/services/interaction-status
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { ClinicalContextService } from '../../core/services/clinical-context.service';
 import { Component, DestroyRef, computed, untracked, effect, inject, signal, viewChildren } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -42,7 +42,7 @@ interface LocalConflict {
 }
 function emptyDraft():Draft{return {minNoticeMinutes:null,maxAdvanceDays:null,weekly:Array.from({length:7},(_,i)=>({weekday:i+1,ranges:[]})),exceptions:[]};}
 @Component({
- selector:'app-schedule-page',imports:[CommonModule,FormsModule,RouterLink,DatePickerComponent,TimePickerComponent,NgIconComponent],
+ selector:'app-schedule-page',imports:[NgTemplateOutlet,FormsModule,RouterLink,DatePickerComponent,TimePickerComponent,NgIconComponent],
  providers: [provideIcons({ lucideArrowLeft, lucideBuilding2, lucideCircleAlert, lucideVideo, lucideCalendarDays, lucideCalendarOff, lucidePlus, lucideSlidersHorizontal, lucideScanEye })],
  templateUrl:'./schedule-page.component.html',styleUrl:'./schedule-page.component.css',
 })

@@ -70,7 +70,7 @@ async function expectNoPageOverflow(page) {
     await press(account, 'Space');
     await page.locator('#account-options').waitFor();
     await page.keyboard.press('Tab');
-    await expectFocus(page.getByRole('link', { name: 'Editar perfil en Bycode' }));
+    await expectFocus(page.getByRole('link', { name: 'Ver mi perfil' }));
     await page.keyboard.press('Escape');
     await expectFocus(account);
     await account.and(page.locator('[aria-expanded=false]')).waitFor();

@@ -32,7 +32,6 @@ export class OnboardingWizardComponent implements OnInit {
   private readonly editors = viewChildren(FormFieldEditorComponent);
   private readonly templatesManager = viewChild(ClinicalHistoryTemplatesManagerComponent);
   readonly fieldEditorOpen = computed(() => this.editors().some(editor => !!editor.fieldDraft()));
-  readonly activeFieldSection = computed(() => this.editors().find(editor => !!editor.fieldDraft())?.section());
   readonly pendingEditor = computed(() => this.editors().some(editor => editor.pendingChanges()));
 
   readonly workspace = signal<WorkspaceSetup | null>(null);
@@ -331,5 +330,5 @@ export class OnboardingWizardComponent implements OnInit {
     return typeof message === 'string' ? message : fallback;
   }
 
-  private copy<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
+  private copy<T>(value: T): T { return structuredClone(value); }
 }

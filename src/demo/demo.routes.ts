@@ -1,32 +1,7 @@
 import { CanActivateFn, Routes } from '@angular/router';
-import { EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
-import { firstValueFrom, isObservable } from 'rxjs';
 import { clinicalContextGuard, clinicalLeaveGuard } from '../app/core/guards/clinical-context.guard';
 import { doctorOnboardingGuard, doctorWizardGuard } from '../app/core/guards/doctor-onboarding.guard';
-
-function lazyGuard(load: () => Promise<CanActivateFn>): CanActivateFn {
-  return (route, state) => {
-    const injector = inject(EnvironmentInjector);
-    return load().then((guard) => {
-      const result = runInInjectionContext(injector, () => guard(route, state));
-      return isObservable(result) ? firstValueFrom(result) : result;
-    });
-  };
-}
-
-function orderedGuards(guards: CanActivateFn[]): CanActivateFn {
-  return (route, state) => {
-    const injector = inject(EnvironmentInjector);
-    return (async () => {
-      for (const guard of guards) {
-        const result = runInInjectionContext(injector, () => guard(route, state));
-        const value = isObservable(result) ? await firstValueFrom(result) : await result;
-        if (value !== true) return value;
-      }
-      return true;
-    })();
-  };
-}
+import { lazyGuard, orderedGuards } from '../app/core/routing/route-guards';
 
 const clinicalNavigationGuard = (
   module: Parameters<typeof import('../app/core/guards/clinical-navigation.guard').clinicalNavigationGuard>[0],

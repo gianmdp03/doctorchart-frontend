@@ -7,7 +7,7 @@ import { lucideCheck, lucideX } from '@ng-icons/lucide';
 import { InteractionStatusService } from '../core/services/interaction-status.service';
 
 @Component({
-  selector: 'app-interaction-status', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-interaction-status', changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
   providers: [provideIcons({ lucideCheck, lucideX })],
   template: `

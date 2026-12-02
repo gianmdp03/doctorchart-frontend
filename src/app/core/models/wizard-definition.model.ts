@@ -400,10 +400,3 @@ export const CLINICAL_HISTORY_GROUPS = [
     hint: 'Tratamientos que utiliza actualmente.',
   },
 ] as const;
-export const clinicalHistoryValid = (values: WizardFormValues, form?: WizardFormDefinition): boolean =>
-  CLINICAL_HISTORY_GROUPS.every((g) => {
-    const active = form?.categories.filter(category => category.enabled).flatMap(category => category.fields);
-    if (active && (!active.some(field => field.key === g.status) || !active.some(field => field.key === g.details))) return true;
-    const details = String(values[g.details] ?? '').trim();
-    return details.length <= 4000 && (values[g.status] === 'PRESENT' ? !!details : !details);
-  });

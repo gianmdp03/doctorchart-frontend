@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -67,6 +67,15 @@ const monthLabel = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'nume
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
+  host: {
+    '(window:patient-created)': 'loadActivity()',
+    '(window:patient-updated)': 'loadActivity()',
+    '(window:patient-deleted)': 'loadActivity()',
+    '(window:encounter-created)': 'loadActivity()',
+    '(window:encounter-updated)': 'loadActivity()',
+    '(window:encounter-deleted)': 'loadActivity()',
+    '(window:auth-success)': 'loadActivity()',
+  },
 })
 export class DashboardComponent implements OnInit {
   readonly atmospherePaused = signal(false);
@@ -240,13 +249,6 @@ export class DashboardComponent implements OnInit {
     void this.loadAgenda();
   }
 
-  @HostListener('window:patient-created')
-  @HostListener('window:patient-updated')
-  @HostListener('window:patient-deleted')
-  @HostListener('window:encounter-created')
-  @HostListener('window:encounter-updated')
-  @HostListener('window:encounter-deleted')
-  @HostListener('window:auth-success')
   loadActivity(): void {
     const current = this.activityReads.begin();
     this.activity.set(null);

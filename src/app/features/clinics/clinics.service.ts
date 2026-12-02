@@ -6,12 +6,13 @@ import {
   Clinic,
   ClinicCapabilities,
   ClinicListResponse,
+  ClinicsListQuery,
+  ClinicsTransport,
   CreateClinicRequest,
   TeleconsultationSetting,
   UpdateClinicRequest,
   UpdateClinicStatusRequest,
 } from './clinics.models';
-import { ClinicsListQuery, ClinicsTransport } from './clinics.mocks';
 
 export const CLINICS_TRANSPORT = new InjectionToken<ClinicsTransport>('CLINICS_TRANSPORT');
 
@@ -37,40 +38,29 @@ export class ClinicsService implements ClinicsTransport {
 
   listClinics(query?: ClinicsListQuery): Observable<ClinicListResponse> {
     if (this.customTransport) {
-      return this.customTransport.listClinics(query).pipe(map((res) => structuredClone(res)));
+      return this.customTransport.listClinics(query).pipe(this.cloneResponse());
     }
-    const http = this.requireHttp();
     let params = new HttpParams();
-    if (query?.page !== undefined) {
-      params = params.set('page', String(query.page));
-    }
-    if (query?.size !== undefined) {
-      params = params.set('size', String(query.size));
-    }
-    if (query?.status !== undefined) {
-      params = params.set('status', query.status);
-    }
-    return http
+    if (query?.page !== undefined) params = params.set('page', String(query.page));
+    if (query?.size !== undefined) params = params.set('size', String(query.size));
+    if (query?.status !== undefined) params = params.set('status', query.status);
+    return this.requireHttp()
       .get<ClinicListResponse>(this.baseUrl, { params })
-      .pipe(map((res) => structuredClone(res)));
+      .pipe(this.cloneResponse());
   }
 
   getCapabilities(): Observable<ClinicCapabilities> {
-    if (this.customTransport) {
-      return this.customTransport.getCapabilities().pipe(map((res) => structuredClone(res)));
-    }
-    return this.requireHttp()
-      .get<ClinicCapabilities>(`${this.baseUrl}/capabilities`)
-      .pipe(map((res) => structuredClone(res)));
+    return (this.customTransport
+      ? this.customTransport.getCapabilities()
+      : this.requireHttp().get<ClinicCapabilities>(`${this.baseUrl}/capabilities`)
+    ).pipe(this.cloneResponse());
   }
 
   getClinic(id: string): Observable<Clinic> {
-    if (this.customTransport) {
-      return this.customTransport.getClinic(id).pipe(map((res) => structuredClone(res)));
-    }
-    return this.requireHttp()
-      .get<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}`)
-      .pipe(map((res) => structuredClone(res)));
+    return (this.customTransport
+      ? this.customTransport.getClinic(id)
+      : this.requireHttp().get<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}`)
+    ).pipe(this.cloneResponse());
   }
 
   createClinic(payload: CreateClinicRequest): Observable<Clinic> {
@@ -85,12 +75,10 @@ export class ClinicsService implements ClinicsTransport {
         address: payload.address.trim(),
         ...(payload.specialtyContextIds ? { specialtyContextIds: payload.specialtyContextIds } : {}),
       };
-    if (this.customTransport) {
-      return this.customTransport.createClinic(body).pipe(map((res) => structuredClone(res)));
-    }
-    return this.requireHttp()
-      .post<Clinic>(this.baseUrl, body)
-      .pipe(map((res) => structuredClone(res)));
+    return (this.customTransport
+      ? this.customTransport.createClinic(body)
+      : this.requireHttp().post<Clinic>(this.baseUrl, body)
+    ).pipe(this.cloneResponse());
   }
 
   updateClinic(id: string, payload: UpdateClinicRequest): Observable<Clinic> {
@@ -105,12 +93,10 @@ export class ClinicsService implements ClinicsTransport {
     if (payload.timezone !== undefined) body.timezone = payload.timezone.trim();
     if (payload.specialtyContextIds !== undefined) body.specialtyContextIds = [...payload.specialtyContextIds];
 
-    if (this.customTransport) {
-      return this.customTransport.updateClinic(id, body).pipe(map((res) => structuredClone(res)));
-    }
-    return this.requireHttp()
-      .patch<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}`, body)
-      .pipe(map((res) => structuredClone(res)));
+    return (this.customTransport
+      ? this.customTransport.updateClinic(id, body)
+      : this.requireHttp().patch<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}`, body)
+    ).pipe(this.cloneResponse());
   }
 
   updateClinicStatus(id: string, payload: UpdateClinicStatusRequest): Observable<Clinic> {
@@ -118,14 +104,14 @@ export class ClinicsService implements ClinicsTransport {
       expectedVersion: payload.expectedVersion.trim(),
       status: payload.status,
     };
-    if (this.customTransport) {
-      return this.customTransport
-        .updateClinicStatus(id, body)
-        .pipe(map((res) => structuredClone(res)));
-    }
-    return this.requireHttp()
-      .patch<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}/status`, body)
-      .pipe(map((res) => structuredClone(res)));
+    return (this.customTransport
+      ? this.customTransport.updateClinicStatus(id, body)
+      : this.requireHttp().patch<Clinic>(`${this.baseUrl}/${encodeURIComponent(id)}/status`, body)
+    ).pipe(this.cloneResponse());
+  }
+
+  private cloneResponse<T>() {
+    return map((res: T) => structuredClone(res));
   }
 
   private requireHttp(): HttpClient {

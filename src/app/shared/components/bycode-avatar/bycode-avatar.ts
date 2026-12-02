@@ -2,7 +2,6 @@ import { Component, ChangeDetectionStrategy, effect, inject, signal } from '@ang
 import { BycodeAccountService } from '../../../core/services/bycode-account.service';
 @Component({
   selector: 'app-bycode-avatar',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="bycode-avatar">
     @if (account.image() && !failed()) {

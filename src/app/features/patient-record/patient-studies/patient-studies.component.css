@@ -54,12 +54,6 @@
   color: var(--dc-error-ink, #b91c1c);
 }
 
-.alert-success {
-  background-color: var(--dc-success-surface, #f0fdf4);
-  border: 1px solid var(--dc-positive-soft);
-  color: var(--dc-success-ink, #15803d);
-}
-
 .alert-icon {
   font-size: 1.1rem;
   flex-shrink: 0;
@@ -530,11 +524,5 @@ textarea.form-input { resize: vertical; min-height: 90px; }
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   display: inline-block;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .field-error { display: block; margin-top: 6px; color: var(--dc-error-ink, #b91c1c); font-size: .8rem; }

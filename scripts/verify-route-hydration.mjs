@@ -24,7 +24,7 @@ if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) options.executablePath = process
 let browser;
 const definition = { schemaVersion: 1, patientForm: { categories: [] }, encounterForm: { categories: [] }, modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: false } };
 const specialty = { id: 1, code: 'pediatrics', name: 'Fixture', version: 1 };
-const setup = { id: 1, version: 1, specialty, experience: { specialtyId: 1, specialtyVersion: 1, navigation: ['DASHBOARD', 'PATIENTS', 'WIZARD'], patientRecordTabs: ['SUMMARY', 'ENCOUNTERS'], patientRecordActions: [] }, onboardingCompleted: true, currentStepKey: 'completed', definition, draftDefinition: null };
+const setup = { id: 1, specialtyContextId: 1, version: 1, specialty, experience: { specialtyId: 1, specialtyVersion: 1, navigation: ['DASHBOARD', 'PATIENTS', 'WIZARD'], patientRecordTabs: ['SUMMARY', 'ENCOUNTERS'], patientRecordActions: [] }, onboardingCompleted: true, currentStepKey: 'completed', definition, draftDefinition: null };
 const patientFixtures = [
   { id: 1, fullName: 'Recién nacido ficticio', birthDate: '2026-10-12', ageInMonths: 0, ageDisplay: '10 días', ageGroup: 'NEONATAL' },
   { id: 2, fullName: 'Lactante ficticio', birthDate: '2026-04-22', ageInMonths: 6, ageDisplay: '6 meses', ageGroup: 'INFANT' },
@@ -46,6 +46,7 @@ try {
         if (delay) await new Promise(resolve => setTimeout(resolve, delay));
         let json = [];
         if (url.pathname.endsWith('/public/appointments/doctors')) json = { items: [], page: 0, size: 12, hasMore: false, specialties: [] };
+        else if (url.pathname.endsWith('/workspace/contexts')) json = [{ id: 1, workspaceId: 1, version: 1, specialty, onboardingCompleted: true, ready: true, hasDraft: false }];
         else if (url.pathname.endsWith('/workspace')) json = setup;
         else if (url.pathname.endsWith('/workspace/preferences')) json = { version: 1, patientColumnsConfig: {}, quickNotes: null };
         else if (url.pathname.endsWith('/doctor/profile')) json = { id: 1, specialty, isSpecialtyLocked: true };
@@ -69,8 +70,10 @@ try {
         await page.locator('app-appointments-page').waitFor();
         await page.getByRole('link', { name: 'Soy médico' }).click();
         await page.waitForURL('**/professionals');
-        const entryPath = account === 'anonymous' ? '/login' : account === 'admin' ? '/admin/specialties' : '/dashboard';
-        const entry = page.locator(`app-landing .header-actions a[href="${entryPath}"]`);
+        const entryPath = account === 'admin' ? '/admin/specialties' : '/dashboard';
+        const entry = account === 'anonymous'
+          ? page.locator('app-landing .header-actions button.login-trigger')
+          : page.locator(`app-landing .header-actions a[href="${entryPath}"]`);
         await entry.waitFor();
         await page.waitForTimeout(500);
         assert.equal(new URL(page.url()).pathname, '/professionals', `${account}: restored session must keep the public home`);
@@ -80,7 +83,8 @@ try {
         assert.equal(new URL(page.url()).pathname, '/professionals', `${account}: home reload must stay public`);
         if (account === 'anonymous') {
           await page.locator('app-landing').waitFor();
-          await page.locator('app-landing a[href="/login"]').first().click();
+          await entry.click();
+          await page.locator('app-landing #login-menu a[href="/login"]').click();
           await page.waitForURL('**/login');
           await page.locator('app-login-page').waitFor();
           assert.equal(await page.locator('app-landing').count(), 0);
@@ -125,11 +129,11 @@ try {
           await page.goto(origin + '/professionals');
           await entry.waitFor();
           await page.getByRole('button', {name:'Cerrar sesión', exact:true}).click();
-          await page.locator('app-landing .app-entry[href="/login"]').waitFor();
+          await page.locator('app-landing .header-actions button.login-trigger').waitFor();
           assert.equal(new URL(page.url()).pathname, '/professionals');
           assert.equal(await page.locator('.logout-button').count(), 0);
           await page.reload();
-          await page.locator('app-landing .app-entry[href="/login"]').waitFor();
+          await page.locator('app-landing .header-actions button.login-trigger').waitFor();
           assert.equal(await page.locator('.logout-button').count(), 0);
         }
         assert.deepEqual(errors, [], `${account}: browser errors`);
@@ -152,7 +156,7 @@ async function verifyPediatricDirectory(page) {
     const response = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/patients') && new URL(response.url()).searchParams.get('filter') === filters[i]);
     await page.getByRole('button', { name: labels[i], exact: true }).click();
     assert.equal((await response).status(), 200);
-    const row = page.locator('app-patient-list .patient-row:visible');
+    const row = page.locator('app-patient-list :is(.patient-row, .mobile-patient-row):visible');
     await row.filter({ hasText: patientFixtures[i].fullName }).waitFor();
     assert.equal(await row.count(), 1, `${filters[i]} must display only its own category`);
     assert.equal(await page.getByText('Paciente ficticio de dos años', { exact: true }).filter({ visible: true }).count(), filters[i] === 'EARLY_CHILDHOOD' ? 1 : 0);
@@ -165,7 +169,7 @@ async function verifyPediatricDirectory(page) {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
     // Resizing starts the existing sidebar width animation; measure settled layout.
-    await page.waitForFunction(expected => Math.abs(document.querySelector('.sidebar-container').getBoundingClientRect().width - expected) < 1, width <= 768 ? width : 248);
+    await page.waitForFunction(expected => Math.abs(document.querySelector('.sidebar-container').getBoundingClientRect().width - expected) < 1, width <= 768 ? width : 240);
     for (const label of labels) {
       const box = await page.getByRole('button', { name: label, exact: true }).boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1, `${label} exceeds viewport ${width}`);

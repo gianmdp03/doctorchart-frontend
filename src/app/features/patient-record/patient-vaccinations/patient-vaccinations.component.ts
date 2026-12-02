@@ -1,4 +1,3 @@
-import { InteractionStatusService } from '../../../core/services/interaction-status.service';
 import { ClinicalContextService } from '../../../core/services/clinical-context.service';
 import { Subject, takeUntil } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -35,7 +34,6 @@ import { AnnulmentPromptComponent } from '../annulment-prompt.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PatientVaccinationsComponent {
-  private readonly interaction = inject(InteractionStatusService);
   private readonly clinicalScope = inject(ClinicalContextService);
   private readonly api = inject(PatientVaccinationService);
   private readonly patients = inject(PatientService);

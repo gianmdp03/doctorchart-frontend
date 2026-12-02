@@ -13,7 +13,6 @@ import {
   DemoStudyRecord,
 } from './demo-data';
 import { evaluateFormFormulas } from './demo-formulas';
-import { generateDemoPdfBlob } from './demo-pdf';
 import { DEMO_SPECIALTIES_CATALOG, findDemoSpecialty } from './demo-specialties';
 import { DEMO_VACCINATION_CALENDAR } from './demo-vaccinations';
 
@@ -50,37 +49,7 @@ function makeSampleSvgDataUrl(title: string, subtitle: string): string {
   return 'data:image/svg+xml;base64,' + btoa(bin);
 }
 
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  const buf = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return `data:${blob.type};base64,${btoa(bin)}`;
-}
-
 function makeSyncSamplePdfDataUrl(title: string, patientName: string): string {
-  const blob = generateDemoPdfBlob({
-    source: 'PRESCRIPTION_RECORD',
-    id: 1,
-    code: 'EST-DEMO',
-    issuedAt: new Date().toISOString(),
-    type: 'STUDY_ORDERS',
-    patient: {
-      id: 1,
-      fullName: patientName,
-      nationalId: '54.120.890',
-      birthDate: '2022-05-10',
-      ageAtIssue: 'Control de laboratorio',
-      insuranceInfo: { providerName: 'OSDE 310' },
-    },
-    author: { userId: DEMO_CLINICIAN_ID, specialtyName: title },
-    primaryDiagnosisCode: null,
-    primaryDiagnosisDescription: 'Informe de laboratorio de rutina (DemoChart)',
-    patientInstructions: 'Hemograma: Hb 12.4 g/dL · Hto 37% · Leucocitos 7.800/mm3 · Plaquetas 295.000/mm3 · Glucemia 84 mg/dL. Valores dentro de rango esperado.',
-    prescriptions: [],
-    diagnosticOrders: ['Hemograma completo', 'Glucemia en ayunas', 'Ferremia y ferritina'],
-  });
-  void blobToDataUrl;
   // Synchronously encode the ASCII PDF bytes
   const raw = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n5 0 obj\n<< /Length 165 >>\nstream\nBT\n/F1 13 Tf 1 0 0 1 48 770 Tm (${title} - ${patientName}) Tj\n/F1 10 Tf 1 0 0 1 48 745 Tm (Hemograma completo y ferritina: valores dentro de parametros normales. DemoChart.) Tj\nET\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000321 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n538\n%%EOF`;
   return 'data:application/pdf;base64,' + btoa(raw);

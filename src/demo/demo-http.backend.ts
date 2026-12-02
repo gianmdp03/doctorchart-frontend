@@ -624,12 +624,7 @@ export class DemoHttpBackend implements HttpBackend {
       return new HttpResponse({ status: 200, body: DEMO_VACCINATION_CALENDAR });
     }
 
-    // 4. Medications catalog (fallback built into service, also respond directly)
-    if (method === 'GET' && path === '/medications/search') {
-      throw new HttpErrorResponse({ status: 404, statusText: 'USE_FALLBACK' });
-    }
-
-    // 5. Patients directory & record endpoints
+    // 4. Patients directory & record endpoints
     if (path === '/patients' && method === 'GET') {
       const page = Math.max(0, Math.floor(Number(url.searchParams.get('page') || 0) || 0));
       const size = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get('size') || 10) || 10)));

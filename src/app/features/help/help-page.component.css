@@ -12,7 +12,6 @@
 .help-page p { margin: 0; }
 .help-page a:focus-visible { outline: 2px solid var(--dc-focus); outline-offset: 3px; }
 .help-page ng-icon { flex: none; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .help-hero {
   position: relative;

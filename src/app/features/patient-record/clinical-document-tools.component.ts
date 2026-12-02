@@ -6,6 +6,7 @@ import { Observable, takeUntil } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AccountReadScope } from '../../core/services/account-read-scope';
 import { ClinicalDocumentPrintService } from '../../core/services/clinical-document-print.service';
+import { downloadBlob } from '../../core/utils/download-blob';
 
 interface IssuedDocument {
   id: number;
@@ -166,11 +167,6 @@ export class ClinicalDocumentToolsComponent {
   }
 
   private download(blob: Blob, name: string): void {
-    const url = URL.createObjectURL(blob);
-    const download = document.createElement('a');
-    download.href = url;
-    download.download = name;
-    download.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadBlob(blob, name);
   }
 }

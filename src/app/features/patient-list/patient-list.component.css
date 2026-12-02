@@ -189,7 +189,6 @@
 }
 
 .directory-filter-options {
-  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -225,23 +224,6 @@
   color: var(--dc-brand-ink);
   border-color: var(--dc-brand);
   box-shadow: none;
-}
-
-.directory-filter.filter-active::after {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.6rem;
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  content: none;
 }
 
 .directory-filter:focus-visible {
@@ -781,12 +763,6 @@
   animation: spin 0.8s linear infinite;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .directory-pagination {
   margin-top: 1.25rem;
   margin-bottom: 1.5rem;
@@ -901,34 +877,6 @@
 }
 
 
-
-.patient-controls-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
-}
-
-.controls-status-pill {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  width: fit-content;
-}
-
-.controls-status-pill.has-controls {
-  background-color: var(--dc-teal-surface, #ecfdf5);
-  color: var(--dc-teal-ink, #065f46);
-  border: 1px solid var(--dc-brand-soft);
-}
-
-.controls-status-pill.no-controls {
-  background-color: var(--dc-warning-surface, #fffbeb);
-  color: var(--dc-warning-ink, #92400e);
-  border: 1px solid var(--dc-caution-soft);
-}
 
 .mobile-patient-list { display: none; }
 

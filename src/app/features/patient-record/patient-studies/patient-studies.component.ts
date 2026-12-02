@@ -4,6 +4,7 @@ import { formatInstant, instantParts } from '../../../core/date/user-time-zone';
 import { Subject, takeUntil } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
+import { downloadBlob } from '../../../core/utils/download-blob';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +18,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -35,12 +35,13 @@ import { PatientMedicalStudy } from '../../../core/models/patient-medical-study.
 import { PatientMedicalStudyService } from '../../../core/services/patient-medical-study.service';
 import { PatientStudiesStore } from './patient-studies.store';
 import { textError } from '../../../core/models/form-validation';
+import { AnnulmentPromptComponent } from '../annulment-prompt.component';
 
 const MAX_STUDY_FILE_BYTES = 10_000_000;
 
 @Component({
   selector: 'app-patient-studies',
-  imports: [CommonModule, FormsModule, NgIcon, AnnulmentPromptComponent],
+  imports: [FormsModule, NgIcon, AnnulmentPromptComponent],
   providers: [
     provideIcons({
       lucideUpload,
@@ -230,10 +231,6 @@ export class PatientStudiesComponent {
       this.errorMessage.set(this.fileError() || this.nameError() || this.descriptionError());
       return;
     }
-    if (file.size > MAX_STUDY_FILE_BYTES) {
-      this.errorMessage.set('El archivo supera el tamaño máximo permitido de 10 MB.');
-      return;
-    }
 
     const pid = this.patientId();
     this.isUploading.set(true);
@@ -276,14 +273,7 @@ export class PatientStudiesComponent {
     this.studyService.getStudyFileBlob(this.patientId(), study.id).pipe(takeUntil(this.changed),takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (blob) => {
         if (!this.current(revision)) return;
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = study.originalFileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        downloadBlob(blob, study.originalFileName);
       },
       error: () => {
         if (!this.current(revision)) return;
@@ -386,4 +376,3 @@ export class PatientStudiesComponent {
     return !!contentType && contentType.includes('pdf');
   }
 }
-import { AnnulmentPromptComponent } from '../annulment-prompt.component';

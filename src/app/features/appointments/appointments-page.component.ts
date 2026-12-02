@@ -1,7 +1,7 @@
 import { httpErrorMessage } from '../../core/utils/user-error';
 import { PhoneInputComponent } from '../../shared/phone-input/phone-input.component';
 import {afterNextRender,Component,DestroyRef,ElementRef,Injector,PLATFORM_ID,computed,inject,signal,viewChildren} from '@angular/core';
-import {CommonModule,DOCUMENT,isPlatformBrowser} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute,Router,RouterLink,convertToParamMap} from '@angular/router';import {takeUntilDestroyed} from '@angular/core/rxjs-interop';import {firstValueFrom,combineLatest,of} from 'rxjs';
+import {DOCUMENT,isPlatformBrowser} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute,Router,RouterLink,convertToParamMap} from '@angular/router';import {takeUntilDestroyed} from '@angular/core/rxjs-interop';import {firstValueFrom,combineLatest,of} from 'rxjs';
 import { PublicBookingShellComponent } from './public-booking-shell.component';
 import {userTimeZone} from '../../core/date/user-time-zone';
 import {modalityLabel, type AppointmentModality} from '../clinics/clinics.models';
@@ -12,7 +12,7 @@ import {DatePickerComponent} from '../../shared/date-picker/date-picker.componen
 import {AppointmentsService,PublicSpecialty} from './appointments.service';import {PublicDoctor,PublicClinic,PublicBookingDraft,PublicConfirmation} from './appointments.models';import {civilDate,localTime,displayDay,slotOffsetLabel,addDays} from '../calendar/bookings.models';import {solveProof} from './proof-of-work';
 function isFutureSlot(start:string,now:number){return Date.parse(start)>now;}
 
-@Component({selector:'app-appointments-page',imports:[CommonModule,FormsModule,PhoneInputComponent,RouterLink,DatePickerComponent,PublicBookingShellComponent],templateUrl:'./appointments-page.component.html',styleUrls:['./appointments-page.component.css', './patient-entry.css']})
+@Component({selector:'app-appointments-page',imports:[FormsModule,PhoneInputComponent,RouterLink,DatePickerComponent,PublicBookingShellComponent],templateUrl:'./appointments-page.component.html',styleUrls:['./appointments-page.component.css', './patient-entry.css']})
 export class AppointmentsPageComponent{
  private readonly api=inject(AppointmentsService);private readonly route=inject(ActivatedRoute);private readonly destroy=inject(DestroyRef);private readonly pickers=viewChildren(DatePickerComponent);
  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);

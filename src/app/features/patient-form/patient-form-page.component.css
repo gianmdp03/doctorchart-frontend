@@ -208,12 +208,6 @@
   animation: spin 0.8s linear infinite;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .conflict-card {
   background: var(--dc-teal-surface, #f0fdfa);
   border: 1px solid var(--dc-brand-soft);
