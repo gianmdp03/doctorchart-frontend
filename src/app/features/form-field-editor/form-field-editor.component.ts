@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -75,18 +76,26 @@ const CHART_FEEDING_KEYS = new Set([
   'perimetroCefalico',
   'PerimetroCefalico',
   'gestationalAgeWeeks',
+  'patient.perinatalInfo.gestationalAgeWeeks',
   'gestationalAgeDays',
+  'patient.perinatalInfo.gestationalAgeDays',
   'birthWeightGrams',
   'birthWeightKg',
+  'patient.birthMeasurements.weightKg',
   'birthLengthCm',
   'birthHeightCm',
+  'patient.birthMeasurements.heightCm',
   'birthHeadCircumferenceCm',
+  'patient.birthMeasurements.headCircumferenceCm',
 ]);
 
+type ChartWarningAction = 'deleteField' | 'toggleCategory' | 'deleteCategory' | 'changeFieldType';
+
 interface PendingChartWarning {
-  kind: 'deleteField' | 'toggleCategory' | 'deleteCategory';
+  kind: ChartWarningAction;
   categoryKey: string;
   fieldKey?: string;
+  pendingField?: WizardFieldDefinition;
   message: string;
 }
 
@@ -94,7 +103,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 
 @Component({
   selector: 'app-form-field-editor',
-  imports: [FormsModule],
+  imports: [FormsModule, NgTemplateOutlet],
   templateUrl: './form-field-editor.component.html',
   styleUrl: './form-field-editor.component.css',
 })
@@ -297,11 +306,37 @@ export class FormFieldEditorComponent {
     const c = this.categories().find((cat) => cat.key === categoryKey);
     return (c?.fields ?? []).filter((f) => CHART_FEEDING_KEYS.has(f.key)).map((f) => f.label);
   }
-  private buildChartWarningMessage(subject: string): string {
+  private buildChartWarningMessage(
+    kind: ChartWarningAction,
+    subject: string,
+    isCategory = false,
+  ): string {
+    if (this.section() === 'patientForm') {
+      if (kind === 'toggleCategory') {
+        return `${subject} alimenta los gráficos de crecimiento de Pediatría (curvas de nacimiento y prematuros). Mientras esta categoría esté inactiva, la ficha del paciente no registrará este dato; para reactivarla después, volvé a tocar el botón «Inactiva» en la lista de categorías.`;
+      }
+      const actionClause =
+        kind === 'changeFieldType'
+          ? 'Si le cambiás el tipo por uno distinto de número'
+          : `Si ${isCategory ? 'la' : 'lo'} eliminás`;
+      return `${subject} alimenta los gráficos de crecimiento de Pediatría (curvas de nacimiento y prematuros). ${actionClause}, dejará de registrarse en las fichas de paciente nuevas (los pacientes ya cargados conservan sus datos) y no podrás recuperarlo creando un campo manual: para restaurarlo después vas a tener que pulsar «Restablecer valores iniciales» arriba y confirmar «Restablecer el borrador» (esto reemplaza tu borrador actual por los valores iniciales de tu especialidad).`;
+    }
+
+    if (kind === 'toggleCategory') {
+      const resetNote = this.hasSystemDefault()
+        ? ' (o usá «Restaurar valores por defecto» para volver la plantilla a su estado original)'
+        : '';
+      return `${subject} alimenta los gráficos de crecimiento de Pediatría. Mientras esta categoría esté inactiva, las próximas consultas con esta plantilla no registrarán este dato; para reactivarla después, volvé a tocar el botón «Inactiva» en la lista de categorías${resetNote}.`;
+    }
+
+    const actionClause =
+      kind === 'changeFieldType'
+        ? 'Si le cambiás el tipo por uno distinto de número'
+        : `Si ${isCategory ? 'la' : 'lo'} eliminás`;
     const recovery = this.hasSystemDefault()
-      ? 'para recuperarlo después vas a tener que restaurar este preset de historia clínica a sus valores por defecto.'
-      : 'como esta plantilla fue creada manualmente, para recuperarlo después vas a tener que volver a agregar el campo o usar un preset predeterminado.';
-    return `${subject} alimenta los gráficos de crecimiento de Pediatría. Si lo quitás, las próximas consultas no registrarán este dato; ${recovery}`;
+      ? 'Para recuperarlo después a su configuración original, pulsá «Restaurar valores por defecto» y confirmá «Confirmar restauración».'
+      : 'Como esta plantilla fue creada manualmente, no tiene botón de restauración: para recuperarlo después vas a tener que volver a crearlo con «Agregar campo» (como campo numérico, p. ej. «Peso», «Talla», «Longitud» o «Perímetro cefálico») o tocar «Volver a plantillas» para usar una plantilla «Predeterminada».';
+    return `${subject} alimenta los gráficos de crecimiento de Pediatría. ${actionClause}, las próximas consultas con esta plantilla no registrarán este dato (las consultas ya guardadas no cambian). ${recovery}`;
   }
   confirmChartWarning(): void {
     const pending = this.pendingChartWarning();
@@ -313,6 +348,8 @@ export class FormFieldEditorComponent {
       this.toggleCategoryNow(pending.categoryKey);
     } else if (pending.kind === 'deleteCategory') {
       this.deleteCategoryNow(pending.categoryKey);
+    } else if (pending.kind === 'changeFieldType' && pending.pendingField) {
+      this.saveFieldNow(pending.categoryKey, pending.fieldKey ?? null, pending.pendingField);
     }
   }
   cancelChartWarning(): void {
@@ -328,7 +365,9 @@ export class FormFieldEditorComponent {
           kind: 'toggleCategory',
           categoryKey: key,
           message: this.buildChartWarningMessage(
+            'toggleCategory',
             `La categoría «${c.title}» (${labels.join(', ')})`,
+            true,
           ),
         });
         return;
@@ -361,7 +400,9 @@ export class FormFieldEditorComponent {
           kind: 'deleteCategory',
           categoryKey: key,
           message: this.buildChartWarningMessage(
+            'deleteCategory',
             `La categoría «${c?.title ?? key}» (${labels.join(', ')})`,
+            true,
           ),
         });
         return;
@@ -395,7 +436,7 @@ export class FormFieldEditorComponent {
         kind: 'deleteField',
         categoryKey,
         fieldKey,
-        message: this.buildChartWarningMessage(`El campo «${field?.label ?? fieldKey}»`),
+        message: this.buildChartWarningMessage('deleteField', `El campo «${field?.label ?? fieldKey}»`),
       });
       return;
     }
@@ -429,6 +470,7 @@ export class FormFieldEditorComponent {
       .find((c) => c.key === categoryKey)
       ?.fields.find((f) => f.key === fieldKey);
     if (existing?.system) return;
+    this.pendingChartWarning.set(null);
     this.fieldAttempted.set(false);
     this.numericInputs.set({});
     this.editTarget.set({ categoryKey, fieldKey });
@@ -438,6 +480,7 @@ export class FormFieldEditorComponent {
     this.error.set(null);
   }
   closeField(): void {
+    this.pendingChartWarning.set(null);
     this.fieldAttempted.set(false);
     this.editTarget.set(null);
     this.fieldDraft.set(null);
@@ -446,6 +489,7 @@ export class FormFieldEditorComponent {
   updateDraft(patch: Partial<WizardFieldDefinition>): void {
     const current = this.fieldDraft();
     if (current) {
+      this.pendingChartWarning.set(null);
       this.fieldDraft.set({ ...current, ...patch });
       this.error.set(null);
     }
@@ -453,6 +497,7 @@ export class FormFieldEditorComponent {
   setType(type: FieldType): void {
     const draft = this.fieldDraft();
     if (!draft) return;
+    this.pendingChartWarning.set(null);
     const next = clone(draft);
     next.type = type;
     if (type !== 'SELECT') delete next.options;
@@ -603,10 +648,33 @@ export class FormFieldEditorComponent {
         ? old.key
         : this.uniqueKey(field.label, new Set(this.allFields().map((f) => f.key)), 'field');
     if (
+      this.warnChartFields() &&
+      old &&
+      replaced &&
+      CHART_FEEDING_KEYS.has(old.key) &&
+      field.type !== 'NUMBER'
+    ) {
+      this.pendingChartWarning.set({
+        kind: 'changeFieldType',
+        categoryKey: target.categoryKey,
+        fieldKey: old.key,
+        pendingField: field,
+        message: this.buildChartWarningMessage('changeFieldType', `El campo «${old.label}»`),
+      });
+      return;
+    }
+    this.saveFieldNow(target.categoryKey, target.fieldKey, field);
+  }
+  private saveFieldNow(
+    categoryKey: string,
+    targetFieldKey: string | null,
+    field: WizardFieldDefinition,
+  ): void {
+    if (
       this.commit((form) => {
-        const c = form.categories.find((c) => c.key === target.categoryKey);
+        const c = form.categories.find((c) => c.key === categoryKey);
         if (!c) return;
-        const index = c.fields.findIndex((f) => f.key === target.fieldKey);
+        const index = c.fields.findIndex((f) => f.key === targetFieldKey);
         if (index < 0) c.fields.push(field);
         else c.fields[index] = field;
       })

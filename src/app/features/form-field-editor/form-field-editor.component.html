@@ -1,4 +1,17 @@
 <section class="editor" [attr.aria-label]="section() === 'patientForm' ? 'Editor de la ficha del paciente' : 'Editor del formulario de consulta'">
+  <ng-template #chartWarningBanner let-warning>
+    <div class="chart-warning-banner" role="alert" aria-label="Advertencia sobre gráficos de crecimiento">
+      <p>{{ warning.message }}</p>
+      <div class="chart-warning-actions">
+        <button type="button" class="danger" (click)="confirmChartWarning()">
+          {{ warning.kind === 'changeFieldType' ? 'Cambiar igualmente' : 'Quitar igualmente' }}
+        </button>
+        <button type="button" (click)="cancelChartWarning()">
+          Conservar
+        </button>
+      </div>
+    </div>
+  </ng-template>
   @if (!fieldDraft()) {
     <div class="editor-layout">
       <aside class="category-manager" [attr.aria-label]="section() === 'patientForm' ? 'Categorías de la ficha' : 'Categorías de la consulta'">
@@ -100,17 +113,7 @@
             <p class="error" role="alert">{{ error() }}</p>
           }
           @if (pendingChartWarning(); as warning) {
-            <div class="chart-warning-banner" role="alert" aria-label="Advertencia sobre gráficos de crecimiento">
-              <p>{{ warning.message }}</p>
-              <div class="chart-warning-actions">
-                <button type="button" class="danger" (click)="confirmChartWarning()">
-                  Quitar igualmente
-                </button>
-                <button type="button" (click)="cancelChartWarning()">
-                  Conservar
-                </button>
-              </div>
-            </div>
+            <ng-container *ngTemplateOutlet="chartWarningBanner; context: { $implicit: warning }" />
           }
           @if (!category.enabled) {
             <p class="notice">
@@ -422,6 +425,9 @@
       </fieldset>
       @if (fieldAttempted() && draftValidationError(); as error) {
         <p class="error" role="alert">{{ error }}</p>
+      }
+      @if (pendingChartWarning(); as warning) {
+        <ng-container *ngTemplateOutlet="chartWarningBanner; context: { $implicit: warning }" />
       }
       <footer class="field-page-actions">
         <button type="button" (click)="closeField()">Cancelar</button

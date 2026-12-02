@@ -633,7 +633,8 @@ describe('FormFieldEditorComponent canonical wizard', () => {
     expect(fixture.nativeElement.querySelector('.field-error')).toBeNull();
   });
 
-  it('warns before removing or disabling chart-feeding fields when warnChartFields is enabled', () => {
+  it('warns with exact encounter template buttons when warnChartFields is enabled on a default preset', () => {
+    fixture.componentRef.setInput('section', 'encounterForm');
     fixture.componentRef.setInput('warnChartFields', true);
     fixture.componentRef.setInput('hasSystemDefault', true);
     load({
@@ -654,7 +655,9 @@ describe('FormFieldEditorComponent canonical wizard', () => {
 
     const banner = fixture.nativeElement.querySelector('.chart-warning-banner');
     expect(banner?.textContent).toContain('Peso');
-    expect(banner?.textContent).toContain('restaurar este preset');
+    expect(banner?.textContent).toContain('Restaurar valores por defecto');
+    expect(banner?.textContent).toContain('Confirmar restauración');
+    expect(banner?.textContent).not.toContain('Restablecer valores iniciales');
     expect(component.allFields().some((f) => f.key === 'weightKg')).toBe(true);
 
     component.cancelChartWarning();
@@ -670,10 +673,119 @@ describe('FormFieldEditorComponent canonical wizard', () => {
 
     component.toggleCategory('measurements');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.chart-warning-banner')?.textContent).toContain('Talla');
+    const toggleBanner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(toggleBanner?.textContent).toContain('Talla');
+    expect(toggleBanner?.textContent).toContain('Inactiva');
+    expect(toggleBanner?.textContent).toContain('Restaurar valores por defecto');
     expect(component.categories()[0].enabled).toBe(true);
     component.confirmChartWarning();
     fixture.detectChanges();
     expect(component.categories()[0].enabled).toBe(false);
+  });
+
+  it('warns accurately on custom encounter templates without referencing a non-existent reset button', () => {
+    fixture.componentRef.setInput('section', 'encounterForm');
+    fixture.componentRef.setInput('warnChartFields', true);
+    fixture.componentRef.setInput('hasSystemDefault', false);
+    load({
+      categories: [
+        {
+          key: 'measurements',
+          title: 'Antropometría',
+          enabled: true,
+          fields: [
+            { key: 'heightCm', label: 'Talla', type: 'NUMBER', required: false },
+          ],
+        },
+      ],
+    });
+
+    component.deleteField('measurements', 'heightCm');
+    fixture.detectChanges();
+
+    const banner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(banner?.textContent).toContain('no tiene botón de restauración');
+    expect(banner?.textContent).toContain('Agregar campo');
+    expect(banner?.textContent).toContain('Volver a plantillas');
+    expect(banner?.textContent).toContain('Predeterminada');
+    expect(banner?.textContent).not.toContain('Restablecer valores iniciales');
+  });
+
+  it('warns with exact patientForm reset buttons for perinatal and birth growth fields', () => {
+    fixture.componentRef.setInput('warnChartFields', true);
+    load(
+      {
+        categories: [
+          {
+            key: 'perinatal_history',
+            title: 'Antecedentes perinatales',
+            enabled: true,
+            fields: [
+              { key: 'gestationalAgeWeeks', label: 'Edad gestacional (EG)', type: 'NUMBER', required: false },
+              { key: 'patient.birthMeasurements.weightKg', label: 'Peso al nacer', type: 'NUMBER', required: false },
+            ],
+          },
+        ],
+      },
+      'patientForm',
+    );
+
+    component.deleteField('perinatal_history', 'gestationalAgeWeeks');
+    fixture.detectChanges();
+
+    const deleteBanner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(deleteBanner?.textContent).toContain('Edad gestacional (EG)');
+    expect(deleteBanner?.textContent).toContain('Restablecer valores iniciales');
+    expect(deleteBanner?.textContent).toContain('Restablecer el borrador');
+    expect(deleteBanner?.textContent).not.toContain('Restaurar valores por defecto');
+    expect(deleteBanner?.textContent).not.toContain('próximas consultas');
+
+    component.cancelChartWarning();
+    component.deleteCategory('perinatal_history');
+    fixture.detectChanges();
+    const deleteCategoryBanner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(deleteCategoryBanner?.textContent).toContain('Peso al nacer');
+    expect(deleteCategoryBanner?.textContent).toContain('Restablecer valores iniciales');
+
+    component.cancelChartWarning();
+    component.toggleCategory('perinatal_history');
+    fixture.detectChanges();
+    const toggleBanner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(toggleBanner?.textContent).toContain('Inactiva');
+  });
+
+  it('warns before changing a chart-feeding field away from numeric type', () => {
+    fixture.componentRef.setInput('warnChartFields', true);
+    load(
+      {
+        categories: [
+          {
+            key: 'perinatal_history',
+            title: 'Antecedentes perinatales',
+            enabled: true,
+            fields: [
+              { key: 'birthWeightGrams', label: 'Peso al nacer', type: 'NUMBER', required: false },
+            ],
+          },
+        ],
+      },
+      'patientForm',
+    );
+
+    component.openField('perinatal_history', 'birthWeightGrams');
+    component.setType('TEXT');
+    component.saveField();
+    fixture.detectChanges();
+
+    const banner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(banner?.textContent).toContain('tipo por uno distinto de número');
+    expect(banner?.textContent).toContain('Restablecer valores iniciales');
+    expect(component.allFields()[0].key).toBe('birthWeightGrams');
+    expect(component.allFields()[0].type).toBe('NUMBER');
+
+    component.confirmChartWarning();
+    fixture.detectChanges();
+    expect(component.fieldDraft()).toBeNull();
+    expect(component.allFields()[0].type).toBe('TEXT');
   });
 });
