@@ -111,7 +111,7 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
           pdfNumber: 1,
           pdfPage: 0,
           indicator: 'WEIGHT',
-          title: 'Tamaño al nacer (<33 sem) · Peso · Niñas',
+          title: 'Peso al nacer · Niñas',
           sex: 'FEMALE',
           ageMinMonths: 24,
           ageMaxMonths: 33,
@@ -153,7 +153,7 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
           pdfNumber: 7,
           pdfPage: 0,
           indicator: 'WEIGHT',
-          title: 'Crecimiento posnatal prematuros · Peso · Niñas',
+          title: 'Peso para la edad (EPM) · Niñas',
           sex: 'FEMALE',
           ageMinMonths: 27,
           ageMaxMonths: 64,
@@ -255,9 +255,10 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
     expect(text).toContain('30 sem + 2 días (30+2)');
     expect(text).toContain('Evaluación al nacer (Edad gestacional)');
     expect(text).toContain('Seguimiento posnatal longitudinal (27 a 64 sem EPM)');
-    expect(text).toContain('Tamaño al nacer (<33 sem) · Peso · Niñas');
-    expect(text).toContain('Crecimiento posnatal prematuros · Peso · Niñas');
+    expect(text).toContain('Peso al nacer · Niñas');
+    expect(text).toContain('Peso para la edad (EPM) · Niñas');
     expect(text).not.toContain('Peso para la edad · OMS');
+    expect(comp.growth.pretermCategories().map((c) => c.title)).toEqual(['Peso']);
   });
 
   it('saves updated perinatal gestational age and birth measurements from the inline editor', () => {

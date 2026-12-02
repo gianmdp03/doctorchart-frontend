@@ -367,7 +367,7 @@ function buildDemoPretermCharts(
     {
       id: `preterm_png_weight_${sexKey}`,
       indicator: 'WEIGHT',
-      title: `Crecimiento posnatal prematuros · Peso · ${sexLabel}`,
+      title: `Peso para la edad (EPM) · ${sexLabel}`,
       yMin: 0,
       yMax: 11,
       yStep: 1,
@@ -377,7 +377,7 @@ function buildDemoPretermCharts(
     {
       id: `preterm_png_length_${sexKey}`,
       indicator: 'LENGTH',
-      title: `Crecimiento posnatal prematuros · Longitud · ${sexLabel}`,
+      title: `Longitud para la edad (EPM) · ${sexLabel}`,
       yMin: 25,
       yMax: 75,
       yStep: 5,
@@ -387,7 +387,7 @@ function buildDemoPretermCharts(
     {
       id: `preterm_png_head_${sexKey}`,
       indicator: 'HEAD_CIRCUMFERENCE',
-      title: `Crecimiento posnatal prematuros · Perímetro cefálico · ${sexLabel}`,
+      title: `Perímetro cefálico para la edad (EPM) · ${sexLabel}`,
       yMin: 20,
       yMax: 50,
       yStep: 5,

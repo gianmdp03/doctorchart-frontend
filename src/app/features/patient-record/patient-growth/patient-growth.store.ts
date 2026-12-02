@@ -64,7 +64,17 @@ export class PatientGrowthStore {
   );
   readonly categories = computed(() => this.categoriesFor(this.availableCharts()));
   readonly downCategories = computed(() => this.categoriesFor(this.downCharts()));
-  readonly pretermCategories = computed(() => this.categoriesFor(this.pretermCharts()));
+  readonly pretermCategories = computed(() => {
+    const labels: Partial<Record<GrowthMetricType, string>> = {
+      WEIGHT: 'Peso',
+      LENGTH: 'Longitud',
+      HEAD_CIRCUMFERENCE: 'Perímetro cefálico',
+    };
+    return this.categoriesFor(this.pretermCharts()).map((cat) => ({
+      ...cat,
+      title: labels[cat.indicator] ?? cat.title,
+    }));
+  });
   readonly effectiveMetric = computed(() => {
     const selected = this.selectedGrowthMetric();
     return selected === 'ALL' || this.categories().some((c) => c.indicator === selected)
