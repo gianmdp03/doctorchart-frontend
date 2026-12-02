@@ -8,6 +8,8 @@ import { ActivePatientService } from '../../../core/services/active-patient.serv
 import {
   WizardFormDefinition,
   WizardFormValues,
+  withPatientAffiliateField,
+  withPerinatalGrowthFields,
 } from '../../../core/models/wizard-definition.model';
 import { DynamicFormRendererComponent } from '../../dynamic-form-renderer/dynamic-form-renderer.component';
 import { ClinicalOverviewComponent } from './clinical-overview.component';
@@ -22,9 +24,10 @@ export class PatientSummaryComponent {
   readonly recordActions = inject(PatientRecordActionsService);
   private readonly activePatientService = inject(ActivePatientService);
   readonly editPatient = output<void>();
-  readonly patientFormDefinition = computed<WizardFormDefinition | null>(
-    () => this.activePatientService.activePatient()?.formDefinitionSnapshot ?? null,
-  );
+  readonly patientFormDefinition = computed<WizardFormDefinition | null>(() => {
+    const snapshot = this.activePatientService.activePatient()?.formDefinitionSnapshot ?? null;
+    return snapshot ? withPerinatalGrowthFields(withPatientAffiliateField(snapshot)) : null;
+  });
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

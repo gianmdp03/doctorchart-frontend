@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { PatientDetailDTO } from '../../../core/models/patient.model';
 import { PatientGrowthResponse } from '../../../core/models/growth-chart.model';
@@ -13,12 +14,12 @@ import { PatientEncountersStore } from '../patient-encounters/patient-encounters
 import { PatientGrowthComponent } from './patient-growth.component';
 import { PatientGrowthStore } from './patient-growth.store';
 
-describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
+describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation & categories)', () => {
   let fixture: ComponentFixture<PatientGrowthComponent>;
   let activePatientSignal: ReturnType<typeof signal<PatientDetailDTO | null>>;
+  let routerMock: { navigate: ReturnType<typeof vi.fn> };
   let growthServiceMock: {
     getPatientGrowthCurves: ReturnType<typeof vi.fn>;
-    savePerinatalProfile: ReturnType<typeof vi.fn>;
   };
 
   const basePatient: PatientDetailDTO = {
@@ -52,8 +53,8 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
         ageFormatted: '0 días',
         measurementMode: 'RECUMBENT',
         weightKg: 1.35,
-        heightCm: null,
-        headCircumferenceCm: null,
+        heightCm: 39.5,
+        headCircumferenceCm: 27.5,
       },
       {
         source: 'ENCOUNTER',
@@ -63,8 +64,8 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
         ageFormatted: '1 mes y 4 días',
         measurementMode: 'RECUMBENT',
         weightKg: 2.1,
-        heightCm: null,
-        headCircumferenceCm: null,
+        heightCm: 43.2,
+        headCircumferenceCm: 30.4,
       },
     ],
     charts: [
@@ -138,8 +139,8 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
             ageFormatted: '0 días',
             measurementMode: 'RECUMBENT',
             weightKg: 1.35,
-            heightCm: null,
-            headCircumferenceCm: null,
+            heightCm: 39.5,
+            headCircumferenceCm: 27.5,
             x: 212 / 7,
             value: 1.35,
             evaluation: { zScore: 0.1, percentile: 53.98 },
@@ -181,8 +182,8 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
             ageFormatted: '1 mes y 4 días',
             measurementMode: 'RECUMBENT',
             weightKg: 2.1,
-            heightCm: null,
-            headCircumferenceCm: null,
+            heightCm: 43.2,
+            headCircumferenceCm: 30.4,
             x: 247 / 7,
             value: 2.1,
             evaluation: { zScore: 0.05, percentile: 51.99 },
@@ -195,26 +196,16 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
 
   beforeEach(async () => {
     activePatientSignal = signal<PatientDetailDTO | null>(basePatient);
+    routerMock = { navigate: vi.fn(() => Promise.resolve(true)) };
     growthServiceMock = {
       getPatientGrowthCurves: vi.fn(() => of(growthPayload)),
-      savePerinatalProfile: vi.fn((_id, payload) =>
-        of({
-          ...basePatient,
-          version: basePatient.version + 1,
-          personalHistory: {
-            perinatalInfo: {
-              gestationalAgeWeeks: payload.gestationalAgeWeeks,
-              gestationalAgeDays: payload.gestationalAgeDays ?? 0,
-            },
-          },
-        }),
-      ),
     };
 
     await TestBed.configureTestingModule({
       imports: [PatientGrowthComponent],
       providers: [
         PatientGrowthStore,
+        { provide: Router, useValue: routerMock },
         {
           provide: ActivePatientService,
           useValue: {
@@ -228,7 +219,11 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
         { provide: ClinicalContextService, useValue: { id: signal(1) } },
         {
           provide: WorkspaceStore,
-          useValue: { hasRecordTab: () => true, isModuleActive: () => true },
+          useValue: {
+            hasRecordTab: () => true,
+            isModuleActive: () => true,
+            hasRecordAction: () => true,
+          },
         },
         { provide: PatientEncountersStore, useValue: { encounters: signal([]) } },
       ],
@@ -238,69 +233,86 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
     fixture.detectChanges();
   });
 
-  it('keeps WHO separate from INTERGROWTH-21st Prematuros tab and splits birth size vs postnatal curves', () => {
+  it('switches cleanly between Al nacer and Seguimiento categories without asking perinatal inputs again', () => {
     const comp = fixture.componentInstance;
     expect(comp.growth.referenceFamily()).toBe('GENERAL');
     expect(fixture.nativeElement.textContent).toContain('Peso para la edad · OMS');
-    expect(fixture.nativeElement.textContent).not.toContain('Datos perinatales y curvas INTERGROWTH-21st');
 
     const buttons = [...fixture.nativeElement.querySelectorAll('.reference-options .growth-pill-btn')];
-    const pretermBtn = buttons.find((el: Element) => el.textContent?.includes('Prematuros'));
+    const pretermBtn = buttons.find((el: Element) => el.textContent?.includes('Prematuros')) as HTMLButtonElement;
     expect(pretermBtn).toBeTruthy();
     pretermBtn.click();
     fixture.detectChanges();
 
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Datos perinatales y curvas INTERGROWTH-21st');
+    // No duplicate perinatal inputs inside Evolución y Curvas
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+
+    let text = fixture.nativeElement.textContent as string;
     expect(text).toContain('30 sem + 2 días (30+2)');
-    expect(text).toContain('Evaluación al nacer (Edad gestacional)');
-    expect(text).toContain('Seguimiento posnatal longitudinal (27 a 64 sem EPM)');
+    expect(text).toContain('Prematuro (<37 sem y menor de 2 años)');
+    expect(text).toContain('1350 g');
+    expect(text).toContain('menor de 2 años');
+    expect(text).toContain('menor a 37 semanas');
+
+    // Default category: Al nacer
+    expect(comp.pretermStage()).toBe('BIRTH');
     expect(text).toContain('Peso al nacer · Niñas');
-    expect(text).toContain('Peso para la edad (EPM) · Niñas');
-    expect(text).not.toContain('Peso para la edad · OMS');
+    expect(text).not.toContain('Peso para la edad (EPM) · Niñas');
     expect(comp.growth.pretermCategories().map((c) => c.title)).toEqual(['Peso']);
+
+    // Switch to Seguimiento category
+    const followUpBtn = fixture.nativeElement.querySelector('[data-testid="preterm-stage-followup"]') as HTMLButtonElement;
+    expect(followUpBtn).toBeTruthy();
+    followUpBtn.click();
+    fixture.detectChanges();
+
+    text = fixture.nativeElement.textContent as string;
+    expect(comp.pretermStage()).toBe('FOLLOW_UP');
+    expect(text).toContain('Peso para la edad (EPM) · Niñas');
+    expect(text).not.toContain('Peso al nacer · Niñas');
   });
 
-  it('saves updated perinatal gestational age and birth measurements from the inline editor', () => {
+  it('navigates directly to perinatal_history in the patient edit form when clicking edit', () => {
     const comp = fixture.componentInstance;
     comp.growth.referenceFamily.set('PRETERM');
     fixture.detectChanges();
 
-    const editBtn = fixture.nativeElement.querySelector('[data-testid="edit-perinatal-profile-btn"]');
+    const editBtn = fixture.nativeElement.querySelector('[data-testid="go-to-patient-perinatal-btn"]') as HTMLButtonElement;
+    expect(editBtn).toBeTruthy();
     editBtn.click();
-    fixture.detectChanges();
 
-    comp.perinatalForm.patchValue({
-      gestationalAgeWeeks: 31,
-      gestationalAgeDays: 4,
-      weightKg: 1.5,
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/patients', 101, 'edit'], {
+      queryParamsHandling: 'merge',
+      fragment: 'perinatal-history',
     });
-    comp.savePerinatalProfile();
-    fixture.detectChanges();
-
-    expect(growthServiceMock.savePerinatalProfile).toHaveBeenCalledWith(101, {
-      expectedVersion: 4,
-      gestationalAgeWeeks: 31,
-      gestationalAgeDays: 4,
-      weightKg: 1.5,
-      heightCm: 39.5,
-      headCircumferenceCm: 27.5,
-    });
-    expect(comp.editingPerinatal()).toBe(false);
-    expect(activePatientSignal()?.version).toBe(5);
   });
 
-  it('requires gestational age weeks before saving the perinatal profile', () => {
+  it('explains that Seguimiento requires gestational age < 37 weeks for term newborns', () => {
+    growthServiceMock.getPatientGrowthCurves.mockReturnValue(
+      of({
+        ...growthPayload,
+        perinatal: {
+          gestationalAgeWeeks: 39,
+          gestationalAgeDays: 0,
+          totalGestationalDays: 273,
+          isPreterm: false,
+          postmenstrualWeeks: 44,
+        },
+        pretermCharts: growthPayload.pretermCharts!.map((c) =>
+          c.definition.x.variable === 'POSTMENSTRUAL_AGE' ? { ...c, applicable: false, points: [] } : c,
+        ),
+      }),
+    );
+
     const comp = fixture.componentInstance;
+    comp.growth.reload();
     comp.growth.referenceFamily.set('PRETERM');
+    comp.selectPretermStage('FOLLOW_UP');
     fixture.detectChanges();
 
-    comp.openPerinatalEditor();
-    comp.perinatalForm.patchValue({ gestationalAgeWeeks: null });
-    comp.savePerinatalProfile();
-    fixture.detectChanges();
-
-    expect(growthServiceMock.savePerinatalProfile).not.toHaveBeenCalled();
-    expect(comp.perinatalValidationError()).toContain('Ingresá las semanas de edad gestacional');
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Recién nacido de término (≥37 sem)');
+    expect(text).toContain('edad gestacional menor a 37 semanas');
+    expect(text).toContain('menores de 2 años');
   });
 });

@@ -396,18 +396,126 @@ function buildDemoPretermCharts(
     },
   ];
 
-  return specs.map((sp) => {
+  const makeVPNSParams = (
+    metric: 'WEIGHT' | 'LENGTH' | 'HEAD_CIRCUMFERENCE',
+    gaWeeks: number,
+  ): [number, number, boolean] => {
+    if (metric === 'WEIGHT') {
+      return [-7.00303 + 1.325911 * Math.sqrt(gaWeeks) + 0.0571937 * sexNum, Math.sqrt(0.0373218), true];
+    }
+    if (metric === 'LENGTH') {
+      return [1.307633 + 1.270022 * gaWeeks + 0.4263885 * sexNum, Math.sqrt(6.757543), false];
+    }
+    return [0.7866522 + 0.887638 * gaWeeks + 0.2513385 * sexNum, Math.sqrt(2.433481), false];
+  };
+
+  const birthSpecs: Array<{
+    id: string;
+    indicator: 'WEIGHT' | 'LENGTH' | 'HEAD_CIRCUMFERENCE';
+    title: string;
+    yMin: number;
+    yMax: number;
+    yStep: number;
+    yMinor: number;
+    unit: string;
+  }> = [
+    {
+      id: `preterm_nbs_lt33_weight_${sexKey}`,
+      indicator: 'WEIGHT',
+      title: `Peso al nacer · ${sexLabel}`,
+      yMin: 0,
+      yMax: 3,
+      yStep: 0.5,
+      yMinor: 0.1,
+      unit: 'kg',
+    },
+    {
+      id: `preterm_nbs_lt33_length_${sexKey}`,
+      indicator: 'LENGTH',
+      title: `Longitud al nacer · ${sexLabel}`,
+      yMin: 25,
+      yMax: 50,
+      yStep: 5,
+      yMinor: 1,
+      unit: 'cm',
+    },
+    {
+      id: `preterm_nbs_lt33_head_${sexKey}`,
+      indicator: 'HEAD_CIRCUMFERENCE',
+      title: `Perímetro cefálico al nacer · ${sexLabel}`,
+      yMin: 18,
+      yMax: 36,
+      yStep: 2,
+      yMinor: 1,
+      unit: 'cm',
+    },
+  ];
+
+  const birthCharts: PatientGrowthChart[] = birthSpecs.map((sp) => {
+    const curves = [];
+    for (let day = 168; day < 231; day++) {
+      const x = day / 7;
+      const [mu, sigma, ln] = makeVPNSParams(sp.indicator, x);
+      curves.push({ x, values: PRETERM_CENTILE_Z.map((z) => evalParam(mu, sigma, ln, z)) });
+    }
+    const applicable = gaDays !== null && gaDays >= 168 && gaDays < 231;
+    const points: PatientGrowthPoint[] = [];
+    if (applicable && gaDays !== null) {
+      for (const obs of observations) {
+        if (obs.source !== 'BIRTH') continue;
+        const val =
+          sp.indicator === 'WEIGHT'
+            ? obs.weightKg
+            : sp.indicator === 'LENGTH'
+              ? obs.heightCm
+              : obs.headCircumferenceCm;
+        if (!val || val <= 0) continue;
+        const x = gaDays / 7;
+        points.push({
+          ...obs,
+          x,
+          value: val,
+          evaluation: evaluateAgainstPercentiles(curves, x, val, PRETERM_CENTILE_Z),
+        });
+      }
+    }
+    return {
+      definition: {
+        id: sp.id,
+        pdfNumber: 1,
+        pdfPage: 0,
+        indicator: sp.indicator,
+        title: sp.title,
+        sex,
+        ageMinMonths: 24,
+        ageMaxMonths: 33,
+        reference: 'INTERGROWTH-21st',
+        dataset: sp.id,
+        measurementMode: 'RECUMBENT',
+        x: { variable: 'GESTATIONAL_AGE', unit: 'semanas', min: 24, max: 33, step: 1, minorStep: 1 },
+        y: { variable: sp.indicator, unit: sp.unit, min: sp.yMin, max: sp.yMax, step: sp.yStep, minorStep: sp.yMinor },
+        percentiles: [3, 10, 50, 90, 97],
+        source: 'https://www.sap.org.ar/uploads/consensos/consensos_recomendaciones-para-la-evaluacion-del-tamano-al-nacer-y-del-crecimiento-posnatal-de-los-recien-nacidos-prematuros-106.pdf',
+      },
+      curves,
+      provenance: {},
+      applicable,
+      points,
+      omitted: 0,
+    };
+  });
+
+  const followUpCharts: PatientGrowthChart[] = specs.map((sp) => {
     const curves = [];
     for (let w = 27; w <= 64; w++) {
       const [mu, sigma, ln] = makePNGCurves(sp.indicator, w);
       curves.push({ x: w, values: PRETERM_CENTILE_Z.map((z) => evalParam(mu, sigma, ln, z)) });
     }
-    const pmaNow = gaDays !== null ? gaDays + ageDays : -1;
-    const applicable = isPreterm && pmaNow >= 189 && pmaNow <= 448;
+    const applicable = isPreterm && ageDays >= 0 && ageDays <= 730;
     const points: PatientGrowthPoint[] = [];
     if (isPreterm && gaDays !== null) {
       for (const obs of observations) {
-        if (obs.source === 'BIRTH' || obs.ageDays <= 0) continue;
+        if (obs.source === 'BIRTH' || obs.ageDays < 0) continue;
         const obsPmaDays = gaDays + obs.ageDays;
         if (obsPmaDays < 189 || obsPmaDays > 448) continue;
         const val =
@@ -451,4 +559,6 @@ function buildDemoPretermCharts(
       omitted: 0,
     };
   });
+
+  return [...birthCharts, ...followUpCharts];
 }

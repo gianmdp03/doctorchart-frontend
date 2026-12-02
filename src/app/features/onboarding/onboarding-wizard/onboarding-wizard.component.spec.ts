@@ -22,6 +22,7 @@ class TestFieldEditor {
   readonly selectedCategoryKey = input<string | null>(null);
   readonly readonly = input(false);
   readonly offerClinicalHistory = input(false);
+  readonly warnChartFields = input(false);
   readonly definitionChange = output<WizardFormDefinition>();
   readonly categorySelected = output<string>();
   readonly fieldDraft = input<null>(null);

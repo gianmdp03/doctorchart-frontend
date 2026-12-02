@@ -22,16 +22,26 @@
         class="form-category"
         [class.inactive-category]="readonly() && selectedReadOnlyCategory() && selectedReadOnlyCategory() !== category.key"
         [attr.data-category-key]="category.key"
-        [attr.id]="category.key === 'sys_clinical_history' ? 'clinical-history' : null"
-        [attr.tabindex]="category.key === 'sys_clinical_history' ? -1 : null"
+        [attr.id]="category.key === 'sys_clinical_history' ? 'clinical-history' : category.key === 'perinatal_history' ? 'perinatal-history' : null"
+        [attr.tabindex]="category.key === 'sys_clinical_history' || category.key === 'perinatal_history' ? -1 : null"
       >
         @if (headingLevel() === 2) { <h2>{{ category.title }}</h2> } @else { <h3>{{ category.title }}</h3> }
         @if (!readonly() && category.key === 'perinatal_history') {
-          <p class="perinatal-curves-notice" role="note" data-testid="perinatal-curves-notice">
-            Estos datos quedan en la ficha del paciente. Para activar las curvas de prematuros
-            (INTERGROWTH-21st), cargá la edad gestacional y medidas al nacer en
-            <strong>Curvas de crecimiento → Prematuros</strong>.
-          </p>
+          <div class="perinatal-curves-notice" role="note" data-testid="perinatal-curves-notice">
+            <p class="perinatal-curves-notice-lead">
+              <strong>Curvas neonatales y de prematuros (INTERGROWTH-21st):</strong> la edad
+              gestacional (semanas y días) y el peso, longitud/talla y perímetro cefálico al nacer
+              que cargues acá se utilizan automáticamente en <strong>Evolución y Curvas</strong>
+              (categorías <em>Al nacer</em> y <em>Seguimiento</em>), sin volver a pedirlos.
+            </p>
+            <p class="perinatal-curves-notice-criteria">
+              <strong>¿Cuándo se considera prematuro?</strong> Según el Consenso SAP / OMS /
+              INTERGROWTH-21st, el paciente se identifica como <strong>Prematuro</strong> (etiqueta
+              en el encabezado, edad corregida y curvas de seguimiento posnatal) cuando es
+              <strong>menor de 2 años</strong> (&lt;24 meses) y nació con una
+              <strong>edad gestacional menor a 37 semanas</strong>.
+            </p>
+          </div>
         }
         <div class="fields-grid">
           @for (field of category.fields; track field.key) {

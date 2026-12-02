@@ -220,6 +220,17 @@ export class DynamicFormRendererComponent {
         String(values[status.details] ?? '').trim()) {
       return 'Indicá si hay información para conservar el detalle registrado, o elegí una opción negativa para quitarlo.';
     }
+    if (field.key === 'gestationalAgeWeeks' && (values[field.key] === null || values[field.key] === undefined || values[field.key] === '')) {
+      const extraDays = values['gestationalAgeDays'];
+      if (typeof extraDays === 'number' && extraDays > 0 && this.isFieldVisible('gestationalAgeDays')) {
+        return 'Completá las semanas de edad gestacional (22 a 44) cuando indicás días adicionales.';
+      }
+    }
+    if (field.key === 'gestationalAgeDays' && typeof values[field.key] === 'number' && (values[field.key] as number) > 0) {
+      if (values['gestationalAgeWeeks'] === 44) {
+        return 'Con 44 semanas de edad gestacional los días adicionales deben ser 0.';
+      }
+    }
     return wizardFieldError(field, this.currentValues()[field.key], this.todayIso);
   }
   validField(field: WizardFieldDefinition): boolean {

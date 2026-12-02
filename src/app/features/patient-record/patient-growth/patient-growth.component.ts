@@ -1,34 +1,66 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { GrowthChartComponent } from '../growth-chart/growth-chart.component';
-import { PatientGrowthStore } from './patient-growth.store';
+import { PatientGrowthStore, PretermGrowthStage } from './patient-growth.store';
 import { PatientEncountersStore } from '../patient-encounters/patient-encounters.store';
 import { GrowthMetricType } from '../../../core/models/growth-chart.model';
-import { PerinatalProfileUpdateRequest } from '../../../core/services/patient-growth.service';
+import { WorkspaceStore } from '../../../core/services/workspace.store';
+
+const argDecimal = new Intl.NumberFormat('es-AR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
 @Component({
   selector: 'app-patient-growth',
-  imports: [GrowthChartComponent, ReactiveFormsModule],
+  imports: [GrowthChartComponent],
   templateUrl: './patient-growth.component.html',
   styleUrl: './patient-growth.component.css',
 })
 export class PatientGrowthComponent {
   readonly growth = inject(PatientGrowthStore);
   private readonly history = inject(PatientEncountersStore);
-  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router, { optional: true });
+  private readonly workspaceStore = inject(WorkspaceStore, { optional: true });
 
   readonly encounters = computed(() => new Map(this.history.encounters().map((e) => [e.id, e])));
   readonly isDown = computed(() => this.growth.referenceFamily() === 'DOWN');
   readonly isPretermTab = computed(() => this.growth.referenceFamily() === 'PRETERM');
-  readonly editingPerinatal = signal(false);
-  readonly perinatalValidationError = signal<string | null>(null);
+  readonly pretermStage = computed(() => this.growth.selectedPretermStage());
 
-  readonly perinatalForm = this.fb.group({
-    gestationalAgeWeeks: [null as number | null, [Validators.required, Validators.min(22), Validators.max(44)]],
-    gestationalAgeDays: [0 as number | null, [Validators.required, Validators.min(0), Validators.max(6)]],
-    weightKg: [null as number | null, [Validators.min(0.1), Validators.max(10)]],
-    heightCm: [null as number | null, [Validators.min(10), Validators.max(80)]],
-    headCircumferenceCm: [null as number | null, [Validators.min(10), Validators.max(60)]],
+  readonly canEditPatient = computed(() => {
+    const canEdit =
+      typeof this.workspaceStore?.hasRecordAction === 'function'
+        ? this.workspaceStore.hasRecordAction('EDIT_PATIENT')
+        : true;
+    return canEdit && !!this.growth.activePatientService.patientId();
+  });
+
+  readonly isActivePreterm = computed(() => {
+    const peri = this.growth.perinatal();
+    const resp = this.growth.response();
+    return !!peri?.isPreterm && !!resp && resp.ageDays >= 0 && resp.ageDays <= 730;
+  });
+
+  readonly birthMeasurementsSummary = computed(() => {
+    const obsBirth = this.growth
+      .backendGrowthMeasurements()
+      .find((o) => o.source === 'BIRTH');
+    const patBirth = this.growth.activePatientService.activePatient()?.personalHistory?.birthMeasurements;
+
+    const weightKg = obsBirth?.weightKg ?? patBirth?.weightKg ?? null;
+    const heightCm = obsBirth?.heightCm ?? patBirth?.heightCm ?? null;
+    const headCm = obsBirth?.headCircumferenceCm ?? patBirth?.headCircumferenceCm ?? null;
+
+    return {
+      weight:
+        typeof weightKg === 'number' && weightKg > 0
+          ? `${argDecimal.format(weightKg)} kg (${Math.round(weightKg * 1000)} g)`
+          : null,
+      length:
+        typeof heightCm === 'number' && heightCm > 0 ? `${argDecimal.format(heightCm)} cm` : null,
+      head: typeof headCm === 'number' && headCm > 0 ? `${argDecimal.format(headCm)} cm` : null,
+    };
   });
 
   readonly metricOptions = computed(() => {
@@ -63,19 +95,11 @@ export class PatientGrowthComponent {
     }
     if (this.isPretermTab()) {
       return this.growth
-        .pretermCharts()
+        .activePretermStageCharts()
         .filter((chart) => this.metric() === 'ALL' || this.metric() === chart.definition.indicator);
     }
     return this.growth.visibleCharts();
   });
-
-  readonly visiblePretermBirthCharts = computed(() =>
-    this.visibleCharts().filter((c) => c.definition.x.variable === 'GESTATIONAL_AGE'),
-  );
-
-  readonly visiblePretermPostnatalCharts = computed(() =>
-    this.visibleCharts().filter((c) => c.definition.x.variable === 'POSTMENSTRUAL_AGE'),
-  );
 
   readonly pretermPmaSummary = computed(() => {
     const p = this.growth.perinatal();
@@ -84,6 +108,10 @@ export class PatientGrowthComponent {
     const days = Math.round((p.postmenstrualWeeks - whole) * 7);
     return days > 0 && days < 7 ? `${whole}+${days} sem EPM` : `${whole} sem EPM`;
   });
+
+  selectPretermStage(stage: PretermGrowthStage): void {
+    this.growth.selectedPretermStage.set(stage);
+  }
 
   selectMetric(metric: GrowthMetricType | 'ALL'): void {
     if (this.isDown()) {
@@ -99,80 +127,16 @@ export class PatientGrowthComponent {
     this.growth.selectedGrowthMetric.set(metric);
   }
 
-  openPerinatalEditor(): void {
-    const patient = this.growth.activePatientService.activePatient();
-    const peri = patient?.personalHistory?.perinatalInfo;
-    const birth = patient?.personalHistory?.birthMeasurements;
-    this.perinatalForm.reset({
-      gestationalAgeWeeks: peri?.gestationalAgeWeeks ?? null,
-      gestationalAgeDays: peri?.gestationalAgeDays ?? 0,
-      weightKg: birth?.weightKg ?? null,
-      heightCm: birth?.heightCm ?? null,
-      headCircumferenceCm: birth?.headCircumferenceCm ?? null,
+  enableHistoricalPretermFollowUp(): void {
+    this.growth.showHistorical.set(true);
+  }
+
+  goToPatientPerinatalSection(): void {
+    const id = this.growth.activePatientService.patientId();
+    if (!id || !this.router) return;
+    void this.router.navigate(['/patients', id, 'edit'], {
+      queryParamsHandling: 'merge',
+      fragment: 'perinatal-history',
     });
-    this.perinatalValidationError.set(null);
-    this.growth.perinatalSaveError.set(null);
-    this.editingPerinatal.set(true);
-  }
-
-  cancelPerinatalEditor(): void {
-    this.perinatalValidationError.set(null);
-    this.editingPerinatal.set(false);
-  }
-
-  savePerinatalProfile(): void {
-    const patient = this.growth.activePatientService.activePatient();
-    if (!patient) return;
-    const raw = this.perinatalForm.getRawValue();
-    if (raw.gestationalAgeWeeks === null || raw.gestationalAgeWeeks === undefined || `${raw.gestationalAgeWeeks}` === '') {
-      this.perinatalValidationError.set('Ingresá las semanas de edad gestacional (22 a 44) para activar las curvas de prematuros.');
-      return;
-    }
-    const weeks = Number(raw.gestationalAgeWeeks);
-    const days = raw.gestationalAgeDays !== null && raw.gestationalAgeDays !== undefined && `${raw.gestationalAgeDays}` !== ''
-      ? Number(raw.gestationalAgeDays)
-      : 0;
-    if (!Number.isInteger(weeks) || weeks < 22 || weeks > 44) {
-      this.perinatalValidationError.set('La edad gestacional debe estar entre 22 y 44 semanas.');
-      return;
-    }
-    if (!Number.isInteger(days) || days < 0 || days > 6 || (weeks === 44 && days > 0)) {
-      this.perinatalValidationError.set('Los días de edad gestacional deben estar entre 0 y 6.');
-      return;
-    }
-    const payload: PerinatalProfileUpdateRequest = {
-      expectedVersion: patient.version,
-      gestationalAgeWeeks: weeks,
-      gestationalAgeDays: days,
-      weightKg: raw.weightKg !== null && raw.weightKg !== undefined && `${raw.weightKg}` !== '' ? Number(raw.weightKg) : null,
-      heightCm: raw.heightCm !== null && raw.heightCm !== undefined && `${raw.heightCm}` !== '' ? Number(raw.heightCm) : null,
-      headCircumferenceCm:
-        raw.headCircumferenceCm !== null && raw.headCircumferenceCm !== undefined && `${raw.headCircumferenceCm}` !== ''
-          ? Number(raw.headCircumferenceCm)
-          : null,
-    };
-    this.perinatalValidationError.set(null);
-    this.growth.savePerinatalProfile(payload, () => {
-      this.editingPerinatal.set(false);
-    });
-  }
-
-  clearPerinatalProfile(): void {
-    const patient = this.growth.activePatientService.activePatient();
-    if (!patient) return;
-    this.perinatalValidationError.set(null);
-    this.growth.savePerinatalProfile(
-      {
-        expectedVersion: patient.version,
-        gestationalAgeWeeks: null,
-        gestationalAgeDays: null,
-        weightKg: null,
-        heightCm: null,
-        headCircumferenceCm: null,
-      },
-      () => {
-        this.editingPerinatal.set(false);
-      },
-    );
   }
 }

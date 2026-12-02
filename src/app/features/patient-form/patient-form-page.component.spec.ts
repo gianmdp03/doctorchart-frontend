@@ -266,4 +266,30 @@ describe('PatientFormPageComponent dedicated page', () => {
       }),
     );
   });
+
+  it('completes perinatal_history with extra days, birth length and head circumference on create', async () => {
+    workspace.definition!.patientForm.categories.push({
+      key: 'perinatal_history',
+      title: 'ANTECEDENTES PERINATOLÓGICOS',
+      enabled: true,
+      fields: [
+        { key: 'gestationalAgeWeeks', label: 'Edad gestacional (EG)', type: 'NUMBER', unit: 'sem', required: false },
+        { key: 'birthWeightGrams', label: 'Peso al nacer', type: 'NUMBER', unit: 'g', required: false },
+      ],
+    });
+
+    fixture = TestBed.createComponent(PatientFormPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(component.definition()).not.toBeNull());
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#field-gestationalAgeWeeks')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#field-gestationalAgeDays')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#field-birthWeightGrams')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#field-birthLengthCm')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#field-birthHeadCircumferenceCm')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('menor de 2 años');
+    expect(fixture.nativeElement.textContent).toContain('menor a 37 semanas');
+  });
 });

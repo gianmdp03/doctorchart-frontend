@@ -211,6 +211,140 @@ export const withPatientAffiliateField = (form: WizardFormDefinition): WizardFor
   };
 };
 
+const PERINATAL_FIELD_TARGETS: Record<string, string> = {
+  gestationalAgeWeeks: 'weeks',
+  'patient.perinatalInfo.gestationalAgeWeeks': 'weeks',
+  gestationalAgeDays: 'days',
+  'patient.perinatalInfo.gestationalAgeDays': 'days',
+  birthWeightGrams: 'weight',
+  birthWeightKg: 'weight',
+  'patient.birthMeasurements.weightKg': 'weight',
+  birthLengthCm: 'length',
+  birthHeightCm: 'length',
+  'patient.birthMeasurements.heightCm': 'length',
+  birthHeadCircumferenceCm: 'head',
+  'patient.birthMeasurements.headCircumferenceCm': 'head',
+};
+
+const DEFAULT_PERINATAL_GROWTH_FIELDS: ReadonlyArray<{
+  slot: 'weeks' | 'days' | 'weight' | 'length' | 'head';
+  after: 'weeks' | 'days' | 'weight' | 'length' | null;
+  field: WizardFieldDefinition;
+}> = [
+  {
+    slot: 'weeks',
+    after: null,
+    field: {
+      key: 'gestationalAgeWeeks',
+      label: 'Edad gestacional (EG)',
+      type: 'NUMBER',
+      unit: 'sem',
+      minimum: 22,
+      maximum: 44,
+      required: false,
+      placeholder: '22 a 44',
+    },
+  },
+  {
+    slot: 'days',
+    after: 'weeks',
+    field: {
+      key: 'gestationalAgeDays',
+      label: 'Edad gestacional (días adicionales)',
+      type: 'NUMBER',
+      unit: 'días',
+      minimum: 0,
+      maximum: 6,
+      required: false,
+      placeholder: '0 a 6 (ej.: 5 para 32+5)',
+    },
+  },
+  {
+    slot: 'weight',
+    after: 'days',
+    field: {
+      key: 'birthWeightGrams',
+      label: 'Peso al nacer',
+      type: 'NUMBER',
+      unit: 'g',
+      minimum: 0,
+      maximum: 10000,
+      required: false,
+      placeholder: 'Ej.: 1550',
+    },
+  },
+  {
+    slot: 'length',
+    after: 'weight',
+    field: {
+      key: 'birthLengthCm',
+      label: 'Longitud / talla al nacer',
+      type: 'NUMBER',
+      unit: 'cm',
+      minimum: 10,
+      maximum: 80,
+      required: false,
+      placeholder: 'Ej.: 40.5',
+    },
+  },
+  {
+    slot: 'head',
+    after: 'length',
+    field: {
+      key: 'birthHeadCircumferenceCm',
+      label: 'Perímetro cefálico al nacer',
+      type: 'NUMBER',
+      unit: 'cm',
+      minimum: 10,
+      maximum: 60,
+      required: false,
+      placeholder: 'Ej.: 28.0',
+    },
+  },
+];
+
+export const withPerinatalGrowthFields = (form: WizardFormDefinition): WizardFormDefinition => {
+  const hasPerinatal = form.categories.some((category) => category.key === 'perinatal_history');
+  if (!hasPerinatal) return form;
+
+  const presentSlots = new Set<string>();
+  const existingKeys = new Set<string>();
+  for (const category of form.categories) {
+    for (const field of category.fields) {
+      existingKeys.add(field.key);
+      const slot = PERINATAL_FIELD_TARGETS[field.key];
+      if (slot) presentSlots.add(slot);
+    }
+  }
+  if (DEFAULT_PERINATAL_GROWTH_FIELDS.every((spec) => presentSlots.has(spec.slot))) {
+    return form;
+  }
+
+  return {
+    ...form,
+    categories: form.categories.map((category) => {
+      if (category.key !== 'perinatal_history') return category;
+      const fields = [...category.fields];
+      for (const spec of DEFAULT_PERINATAL_GROWTH_FIELDS) {
+        if (presentSlots.has(spec.slot) || existingKeys.has(spec.field.key)) continue;
+        let insertIdx = -1;
+        if (spec.after) {
+          for (let i = 0; i < fields.length; i++) {
+            if (PERINATAL_FIELD_TARGETS[fields[i].key] === spec.after) {
+              insertIdx = i + 1;
+            }
+          }
+        }
+        if (insertIdx < 0) insertIdx = 0;
+        fields.splice(insertIdx, 0, structuredClone(spec.field));
+        presentSlots.add(spec.slot);
+        existingKeys.add(spec.field.key);
+      }
+      return { ...category, fields };
+    }),
+  };
+};
+
 export const createDefaultWizardDefinition = (): WizardDefinition => ({
   schemaVersion: 1,
   patientForm: {

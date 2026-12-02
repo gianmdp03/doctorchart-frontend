@@ -26,6 +26,7 @@ import {
   WizardFormulaResults,
   withClinicalHistory,
   withPatientAffiliateField,
+  withPerinatalGrowthFields,
 } from '../../core/models/wizard-definition.model';
 import {
   DynamicFormRendererComponent,
@@ -50,10 +51,18 @@ export class PatientFormPageComponent implements OnInit {
   private focusedHistory = false;
   constructor() {
     afterEveryRender(() => {
-      if (this.focusedHistory || this.route.snapshot?.fragment !== 'clinical-history') return;
-      const target = this.document.getElementById('clinical-history');
+      const fragment = this.route.snapshot?.fragment;
+      if (this.focusedHistory || !fragment) return;
+      const elementId =
+        fragment === 'clinical-history'
+          ? 'clinical-history'
+          : fragment === 'perinatal-history' || fragment === 'record-category-perinatal_history'
+            ? 'perinatal-history'
+            : null;
+      if (!elementId) return;
+      const target = this.document.getElementById(elementId);
       if (target) {
-        target.scrollIntoView?.({ block: 'center' });
+        target.scrollIntoView?.({ block: 'start' });
         target.focus({ preventScroll: true });
         this.focusedHistory = true;
       }
@@ -172,7 +181,7 @@ export class PatientFormPageComponent implements OnInit {
       if (!this.alive(epoch)) return;
       this.record.set(structuredClone(patient));
       this.correctionReason.set('');
-      this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(patient.formDefinitionSnapshot))));
+      this.definition.set(withPerinatalGrowthFields(withPatientAffiliateField(withClinicalHistory(structuredClone(patient.formDefinitionSnapshot)))));
       this.values.set(structuredClone(patient.formValues));
       this.formulaResults.set(structuredClone(patient.formulaResults));
     } catch (error) {
@@ -201,7 +210,7 @@ export class PatientFormPageComponent implements OnInit {
         );
       }
       this.workspace.set(structuredClone(workspace));
-      this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(workspace.definition.patientForm))));
+      this.definition.set(withPerinatalGrowthFields(withPatientAffiliateField(withClinicalHistory(structuredClone(workspace.definition.patientForm)))));
     } catch (error) {
       if (this.alive(epoch)) {
         this.errorMessage.set(errorMessage(error, 'No pudimos cargar el formulario de paciente.'));
@@ -382,7 +391,7 @@ export class PatientFormPageComponent implements OnInit {
     }
     this.values.set(retainCompatibleValues(previous, remote.definition.patientForm, this.values()));
     this.workspace.set(structuredClone(remote));
-    this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.definition.patientForm))));
+    this.definition.set(withPerinatalGrowthFields(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.definition.patientForm)))));
     this.formulaResults.set({});
     this.conflict.set(null);
     this.errorMessage.set(null);
@@ -396,7 +405,7 @@ export class PatientFormPageComponent implements OnInit {
     }
     this.record.set(structuredClone(remote));
     this.dniCheck.set(null);
-    this.definition.set(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.formDefinitionSnapshot))));
+    this.definition.set(withPerinatalGrowthFields(withPatientAffiliateField(withClinicalHistory(structuredClone(remote.formDefinitionSnapshot)))));
     this.values.set(structuredClone(remote.formValues));
     this.formulaResults.set(structuredClone(remote.formulaResults));
     this.conflict.set(null);

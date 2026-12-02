@@ -273,10 +273,41 @@ describe('DynamicFormRendererComponent canonical fields', () => {
     fixture.detectChanges();
 
     const notice = fixture.nativeElement.querySelector('[data-testid="perinatal-curves-notice"]');
-    expect(notice?.textContent).toContain('Curvas de crecimiento → Prematuros');
+    expect(notice?.textContent).toContain('INTERGROWTH-21st');
+    expect(notice?.textContent).toContain('Al nacer');
+    expect(notice?.textContent).toContain('Seguimiento');
+    expect(notice?.textContent).toContain('menor de 2 años');
+    expect(notice?.textContent).toContain('menor a 37 semanas');
 
     fixture.componentRef.setInput('readonly', true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="perinatal-curves-notice"]')).toBeNull();
+  });
+
+  it('validates gestational age weeks and extra days in perinatal_history', () => {
+    fixture.componentRef.setInput('definition', {
+      categories: [
+        {
+          key: 'perinatal_history',
+          title: 'ANTECEDENTES PERINATOLÓGICOS',
+          enabled: true,
+          fields: [
+            { key: 'gestationalAgeWeeks', label: 'Edad gestacional (EG)', type: 'NUMBER', required: false },
+            { key: 'gestationalAgeDays', label: 'Edad gestacional (días adicionales)', type: 'NUMBER', required: false },
+          ],
+        },
+      ],
+    });
+    fixture.componentRef.setInput('values', { gestationalAgeDays: 4 });
+    fixture.componentRef.setInput('showErrors', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Completá las semanas de edad gestacional (22 a 44) cuando indicás días adicionales.',
+    );
+
+    fixture.componentRef.setInput('values', { gestationalAgeWeeks: 32, gestationalAgeDays: 4 });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.formValid()).toBe(true);
   });
 });

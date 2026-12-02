@@ -40,9 +40,11 @@ export function wizardFieldError(field: WizardFieldDefinition, value: unknown, t
       return null;
     case 'NUMBER':
       if (typeof value !== 'number' || !Number.isFinite(value)) return 'Ingresá un número válido.';
+      if (['gestationalAgeWeeks', 'patient.perinatalInfo.gestationalAgeWeeks'].includes(field.key) && (!Number.isInteger(value) || value < 22 || value > 44)) return 'Ingresá una edad gestacional entera entre 22 y 44 semanas.';
+      if (['gestationalAgeDays', 'patient.perinatalInfo.gestationalAgeDays'].includes(field.key) && (!Number.isInteger(value) || value < 0 || value > 6)) return 'Ingresá días adicionales enteros entre 0 y 6.';
       if (field.minimum !== undefined && value < field.minimum) return `El valor mínimo es ${field.minimum}.`;
       if (field.maximum !== undefined && value > field.maximum) return `El valor máximo es ${field.maximum}.`;
-      if (['weightKg', 'heightCm', 'headCircumferenceCm', 'weight', 'height', 'headCircumference', 'measure', 'encounter.weightKg', 'encounter.heightCm', 'encounter.headCircumferenceCm'].includes(field.key) && value <= 0) return 'Ingresá un número mayor que cero.';
+      if (['weightKg', 'heightCm', 'headCircumferenceCm', 'weight', 'height', 'headCircumference', 'measure', 'encounter.weightKg', 'encounter.heightCm', 'encounter.headCircumferenceCm', 'Peso', 'peso', 'pesoKg', 'Peso_kg', 'peso_kg', 'Talla', 'talla', 'tallaCm', 'Talla_cm', 'Longitud', 'longitud', 'longitudCm', 'Longitud_cm', 'Longitud_talla', 'longitud_talla', 'Perimetro_cefalico', 'perimetro_cefalico', 'perimetroCefalico', 'PerimetroCefalico', 'birthWeightGrams', 'birthWeightKg', 'birthLengthCm', 'birthHeightCm', 'birthHeadCircumferenceCm', 'patient.birthMeasurements.weightKg', 'patient.birthMeasurements.heightCm', 'patient.birthMeasurements.headCircumferenceCm'].includes(field.key) && value <= 0) return 'Ingresá un número mayor que cero.';
       if (['siblingsCount', 'count', 'patient.guardianInfo.siblingsCount'].includes(field.key) && (!Number.isInteger(value) || value < 0 || value > 2147483647)) return 'Ingresá un número entero igual o mayor que cero.';
       if (['siblingOrder', 'order', 'patient.guardianInfo.siblingOrder'].includes(field.key) && (!Number.isInteger(value) || value < 1 || value > 2147483647)) return 'Ingresá un número entero igual o mayor que uno.';
       return null;

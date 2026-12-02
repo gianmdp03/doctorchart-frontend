@@ -120,10 +120,12 @@
         @if (showPatientCategories()) {
           <h2>Categorías de la ficha del paciente</h2>
           <app-form-field-editor [standaloneHeading]="true" [definition]="current.patientForm" section="patientForm" [offerClinicalHistory]="workspace()?.specialty?.code?.toLowerCase() === 'pediatrics'"
+            [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
             [readonly]="editorReadonly()" (definitionChange)="onPatientDefinitionChange($event)"
             (categorySelected)="onPatientCategorySelected($event)" />
         } @else if (activeStep().kind === 'patient') {
           <app-form-field-editor [standaloneHeading]="true" [definition]="current.patientForm" section="patientForm" [offerClinicalHistory]="workspace()?.specialty?.code?.toLowerCase() === 'pediatrics'"
+            [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
             [selectedCategoryKey]="activeStep().categoryKey ?? null"
             [readonly]="editorReadonly()" (definitionChange)="onPatientDefinitionChange($event)"
             (categorySelected)="onPatientCategorySelected($event)" />
