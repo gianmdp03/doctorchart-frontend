@@ -315,10 +315,10 @@ export const HELP_GUIDES: HelpGuide[] = [
       {
         id: 'subscription', title: 'Revisá tu suscripción o el estado de una transferencia',
         instructions: [
-          'Abrí Planes y suscripción desde Mi cuenta. Revisá tu plan, el importe y el período. Si elegís Pagar por transferencia, seguí los pasos de Raya Cash y volvé a DoctorChart para consultar el estado.',
+          'Abrí Mi plan desde Mi cuenta y elegí Ver y comparar planes. Si elegís Pagar por transferencia, seguí los pasos de Raya Cash y volvé a DoctorChart para consultar el estado.',
           'Si sigue pendiente, usá Retomar transferencia. Para revisar un pago anterior, abrí Historial de transferencias y elegí Consultar.',
         ],
-        action: { path: '/pricing', label: 'Abrir Planes y suscripción' },
+        action: { path: '/account/plan', label: 'Abrir Mi plan' },
       },
       {
         id: 'support-ticket', title: 'Consultá a soporte',

@@ -184,6 +184,8 @@
   Cache-Control: no-store
 /account/backup
   Referrer-Policy: no-referrer
+/account/plan
+  Referrer-Policy: no-referrer
 /support*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
