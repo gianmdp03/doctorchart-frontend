@@ -256,4 +256,27 @@ describe('DynamicFormRendererComponent canonical fields', () => {
     expect(fixture.nativeElement.querySelector('.form-requirements-legend')).toBeNull();
     expect(fixture.nativeElement.querySelector('.optional-mark')).toBeNull();
   });
+
+  it('shows the perinatal curves notice only in edit mode for perinatal_history', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="perinatal-curves-notice"]')).toBeNull();
+
+    fixture.componentRef.setInput('definition', {
+      categories: [
+        {
+          key: 'perinatal_history',
+          title: 'ANTECEDENTES PERINATOLÓGICOS',
+          enabled: true,
+          fields: [{ key: 'gestationalAgeWeeks', label: 'Edad gestacional', type: 'NUMBER', required: false }],
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const notice = fixture.nativeElement.querySelector('[data-testid="perinatal-curves-notice"]');
+    expect(notice?.textContent).toContain('Curvas de crecimiento → Prematuros');
+
+    fixture.componentRef.setInput('readonly', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="perinatal-curves-notice"]')).toBeNull();
+  });
 });

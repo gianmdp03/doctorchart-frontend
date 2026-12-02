@@ -5,6 +5,7 @@
 .form-requirements-legend .required-mark { color: var(--dc-danger); font-weight: 700; }
 .form-category { min-width: 0; margin: 0; }
 .form-category :is(h2, h3) { margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--dc-line); color: var(--dc-text); font-size: 1rem; font-weight: 650; line-height: 1.5; }
+.perinatal-curves-notice { margin: -8px 0 18px; padding: 10px 14px; border-radius: var(--dc-radius-control); background: var(--dc-subtle); border: 1px solid var(--dc-line); color: var(--dc-text-secondary); font-size: .8125rem; line-height: 1.5; }
 .fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .field.wide { grid-column: 1 / -1; }

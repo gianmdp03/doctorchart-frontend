@@ -26,6 +26,13 @@
         [attr.tabindex]="category.key === 'sys_clinical_history' ? -1 : null"
       >
         @if (headingLevel() === 2) { <h2>{{ category.title }}</h2> } @else { <h3>{{ category.title }}</h3> }
+        @if (!readonly() && category.key === 'perinatal_history') {
+          <p class="perinatal-curves-notice" role="note" data-testid="perinatal-curves-notice">
+            Estos datos quedan en la ficha del paciente. Para activar las curvas de prematuros
+            (INTERGROWTH-21st), cargá la edad gestacional y medidas al nacer en
+            <strong>Curvas de crecimiento → Prematuros</strong>.
+          </p>
+        }
         <div class="fields-grid">
           @for (field of category.fields; track field.key) {
             @if (shouldRenderField(field.key)) {
