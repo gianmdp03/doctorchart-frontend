@@ -14,7 +14,11 @@
         <div class="pdf-modal-title-group">
           <h2 id="pdf-preview-title">{{ documentTitle() }}</h2>
           <p>
-            @if (isClinicalHistory()) {
+            @if (isCompleteHistory()) {
+              Elegí qué secciones incluir, seleccioná la firma y descargá o imprimí el PDF.
+            } @else if (isClinicalSummary()) {
+              El documento incluye los datos actuales del paciente y la fecha de hoy.
+            } @else if (isClinicalHistory()) {
               Revisá la consulta, elegí la firma y descargá o imprimí el PDF.
             } @else {
               Revisá el documento y elegí la firma antes de emitirlo.
@@ -23,7 +27,10 @@
         </div>
 
         <div class="pdf-signature-bar">
-          @if (isClinicalHistory() && doctorSpecialtyService.supportsGrowthCharts()) {
+          @if (
+            (isClinicalHistory() && doctorSpecialtyService.supportsGrowthCharts()) ||
+            (canShowGrowthOption() && includeGrowthCharts())
+          ) {
             <label class="sig-select-label" for="modal-growth-ref-select">Curvas:</label>
             <select
               id="modal-growth-ref-select"
@@ -64,6 +71,75 @@
         </div>
       </header>
 
+      @if (isCompleteHistory()) {
+        <div class="pdf-complete-options" role="group" aria-label="Secciones a incluir en la historia clínica">
+          @if (hasFilterRange()) {
+            <button
+              type="button"
+              role="checkbox"
+              class="pdf-option-check"
+              [class.is-checked]="useDateFilter()"
+              [attr.aria-checked]="useDateFilter()"
+              [disabled]="loading()"
+              (click)="toggleCompleteHistoryOption('dateFilter', !useDateFilter())"
+            >
+              <span class="pdf-option-box" aria-hidden="true">
+                @if (useDateFilter()) {✓}
+              </span>
+              <span>Solo período filtrado</span>
+            </button>
+          }
+          @if (canShowVaccinationsOption()) {
+            <button
+              type="button"
+              role="checkbox"
+              class="pdf-option-check"
+              [class.is-checked]="includeVaccinations()"
+              [attr.aria-checked]="includeVaccinations()"
+              [disabled]="loading()"
+              (click)="toggleCompleteHistoryOption('vaccinations', !includeVaccinations())"
+            >
+              <span class="pdf-option-box" aria-hidden="true">
+                @if (includeVaccinations()) {✓}
+              </span>
+              <span>Incluir vacunas</span>
+            </button>
+          }
+          @if (canShowGrowthOption()) {
+            <button
+              type="button"
+              role="checkbox"
+              class="pdf-option-check"
+              [class.is-checked]="includeGrowthCharts()"
+              [attr.aria-checked]="includeGrowthCharts()"
+              [disabled]="loading()"
+              (click)="toggleCompleteHistoryOption('growth', !includeGrowthCharts())"
+            >
+              <span class="pdf-option-box" aria-hidden="true">
+                @if (includeGrowthCharts()) {✓}
+              </span>
+              <span>Incluir curvas de crecimiento</span>
+            </button>
+          }
+          @if (canShowStudiesOption()) {
+            <button
+              type="button"
+              role="checkbox"
+              class="pdf-option-check"
+              [class.is-checked]="includeStudies()"
+              [attr.aria-checked]="includeStudies()"
+              [disabled]="loading()"
+              (click)="toggleCompleteHistoryOption('studies', !includeStudies())"
+            >
+              <span class="pdf-option-box" aria-hidden="true">
+                @if (includeStudies()) {✓}
+              </span>
+              <span>Incluir estudios realizados</span>
+            </button>
+          }
+        </div>
+      }
+
       <div class="pdf-modal-body">
         @if (loading()) {
           <div class="pdf-modal-state" role="status">Generando vista previa del PDF...</div>
@@ -94,7 +170,15 @@
         </div>
         <div class="footer-right">
           <button type="button" class="dc-button" (click)="close()">Cerrar</button>
-          @if (isClinicalHistory()) {
+          @if (isDirectPrint()) {
+            <button
+              type="button"
+              class="dc-button"
+              [disabled]="loading() || !!error()"
+              (click)="downloadPreview()"
+            >
+              Descargar PDF
+            </button>
             <button
               type="button"
               class="dc-button dc-button--primary"

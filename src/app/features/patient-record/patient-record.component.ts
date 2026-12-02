@@ -37,12 +37,14 @@ import { PatientPrescriptionEditorStore } from './patient-prescriptions/patient-
 import { PatientPrescriptionStore } from './patient-prescriptions/patient-prescription.store';
 import { PatientStudiesStore } from './patient-studies/patient-studies.store';
 import { PatientWhatsappConsultationsStore } from './patient-whatsapp-consultations/patient-whatsapp-consultations.store';
+import { PatientClinicalSummariesStore } from './patient-clinical-summaries/patient-clinical-summaries.store';
 import { PatientRecordActionsService } from '../../core/experience/patient-record-actions.service';
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { PatientRecordModuleDirective } from './patient-record-module.directive';
 import {
   PATIENT_RECORD_MODULES,
   WHATSAPP_CONSULTATIONS_MODULE,
+  CLINICAL_SUMMARIES_MODULE,
   PatientRecordTab,
   PatientRecordModule,
 } from './patient-record-modules';
@@ -74,6 +76,7 @@ export interface RecordTabItem {
     PatientPrescriptionEditorStore,
     PatientStudiesStore,
     PatientWhatsappConsultationsStore,
+    PatientClinicalSummariesStore,
     provideIcons({ lucideUser, lucideUsers, lucidePlus, lucideEllipsis, lucideChevronRight, lucideArrowLeft, lucideHistory, lucideShieldCheck, lucideFiles }),
   ],
   templateUrl: './patient-record.component.html',
@@ -87,6 +90,7 @@ export class PatientRecordComponent implements OnInit {
   readonly growth = inject(PatientGrowthStore);
   readonly prescriptions = inject(PatientPrescriptionEditorStore);
   readonly whatsapp = inject(PatientWhatsappConsultationsStore);
+  readonly clinicalSummaries = inject(PatientClinicalSummariesStore);
   readonly activePatientService = inject(ActivePatientService);
   private readonly patientApi = inject(PatientService);
   protected readonly workspace = inject(WorkspaceStore);
@@ -135,15 +139,25 @@ export class PatientRecordComponent implements OnInit {
       })
       .filter((tab) => tab.module.id !== 'GROWTH' || this.growth.growthEnabled());
     if (configured.includes('ENCOUNTERS')) {
-      const badge =
+      const waBadge =
         this.whatsapp.loaded() && this.whatsapp.consultations().length > 0
           ? this.whatsapp.consultations().length
           : undefined;
       base.push({
         id: WHATSAPP_CONSULTATIONS_MODULE.tab,
         label: `${configured.length + 1}. ${WHATSAPP_CONSULTATIONS_MODULE.label}`,
-        badge,
+        badge: waBadge,
         module: WHATSAPP_CONSULTATIONS_MODULE,
+      });
+      const summaryBadge =
+        this.clinicalSummaries.loaded() && this.clinicalSummaries.summaries().length > 0
+          ? this.clinicalSummaries.summaries().length
+          : undefined;
+      base.push({
+        id: CLINICAL_SUMMARIES_MODULE.tab,
+        label: `${configured.length + 2}. ${CLINICAL_SUMMARIES_MODULE.label}`,
+        badge: summaryBadge,
+        module: CLINICAL_SUMMARIES_MODULE,
       });
     }
     return base;
@@ -224,6 +238,7 @@ export class PatientRecordComponent implements OnInit {
       const englishTabs: Record<string, PatientRecordTab> = {
         summary: 'resumen', history: 'historia', vaccinations: 'vacunas',
         growth: 'curvas', prescriptions: 'recetas', studies: 'estudios', whatsapp: 'whatsapp',
+        summaries: 'resumenes',
       };
       const tabParam = (urlTab && (englishTabs[urlTab] ?? urlTab)) as PatientRecordTab | null;
       if (tabParam) {

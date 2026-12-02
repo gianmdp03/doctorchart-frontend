@@ -6,7 +6,7 @@ export interface ArchivedPatient {
 
 export interface ClinicalRevision {
   id: number;
-  entity: 'PATIENT' | 'ENCOUNTER' | 'PRESCRIPTION' | 'STUDY' | 'VACCINATION' | 'WHATSAPP_CONSULTATION';
+  entity: 'PATIENT' | 'ENCOUNTER' | 'PRESCRIPTION' | 'STUDY' | 'VACCINATION' | 'WHATSAPP_CONSULTATION' | 'CLINICAL_SUMMARY';
   entityId: number;
   actorUserId: string;
   occurredAt: string;

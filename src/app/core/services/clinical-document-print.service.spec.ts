@@ -218,4 +218,44 @@ describe('ClinicalDocumentPrintService', () => {
     httpMock.expectOne((r) => r.params.get('signatureId') === '2').flush(blobJulieta);
     expect(got3).toEqual(blobJulieta);
   });
+
+  it('fetches patient clinical summary and configurable complete history PDF blobs', () => {
+    const summaryBlob = new Blob(['%PDF-summary'], { type: 'application/pdf' });
+    service
+      .getPreviewPdfBlob({ source: 'PATIENT_CLINICAL_SUMMARY', patientId: 42, id: 7 }, { mode: 'DEFAULT' })
+      .subscribe((blob) => expect(blob).toEqual(summaryBlob));
+    httpMock
+      .expectOne((r) => r.url === `${environment.apiUrl}/patients/42/clinical-summaries/7/pdf`)
+      .flush(summaryBlob);
+
+    const completeBlob = new Blob(['%PDF-complete'], { type: 'application/pdf' });
+    service
+      .getPreviewPdfBlob(
+        {
+          source: 'COMPLETE_CLINICAL_HISTORY',
+          patientId: 42,
+          fromDate: '2026-01-01',
+          toDate: '2026-12-01',
+          includeVaccinations: true,
+          includeGrowthCharts: true,
+          includeStudies: true,
+          growthReference: 'OMS',
+        },
+        { mode: 'NONE' },
+      )
+      .subscribe((blob) => expect(blob).toEqual(completeBlob));
+    httpMock
+      .expectOne(
+        (r) =>
+          r.url === `${environment.apiUrl}/patients/42/clinical-history/complete/pdf` &&
+          r.params.get('from') === '2026-01-01' &&
+          r.params.get('to') === '2026-12-01' &&
+          r.params.get('includeVaccinations') === 'true' &&
+          r.params.get('includeGrowthCharts') === 'true' &&
+          r.params.get('includeStudies') === 'true' &&
+          r.params.get('growthReference') === 'OMS' &&
+          r.params.get('signatureMode') === 'none',
+      )
+      .flush(completeBlob);
+  });
 });

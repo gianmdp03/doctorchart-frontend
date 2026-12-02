@@ -7,11 +7,12 @@ import { PatientPrescriptionsComponent } from './patient-prescriptions/patient-p
 import { PatientVaccinationsComponent } from './patient-vaccinations/patient-vaccinations.component';
 import { PatientStudiesComponent } from './patient-studies/patient-studies.component';
 import { PatientWhatsappConsultationsComponent } from './patient-whatsapp-consultations/patient-whatsapp-consultations.component';
+import { PatientClinicalSummariesComponent } from './patient-clinical-summaries/patient-clinical-summaries.component';
 
 export type PatientRecordTab =
-  'resumen' | 'historia' | 'vacunas' | 'curvas' | 'recetas' | 'estudios' | 'whatsapp';
+  'resumen' | 'historia' | 'vacunas' | 'curvas' | 'recetas' | 'estudios' | 'whatsapp' | 'resumenes';
 export interface PatientRecordModule {
-  id: PatientRecordModuleId | 'WHATSAPP_CONSULTATIONS';
+  id: PatientRecordModuleId | 'WHATSAPP_CONSULTATIONS' | 'CLINICAL_SUMMARIES';
   tab: PatientRecordTab;
   label: string;
   component: Type<unknown>;
@@ -75,6 +76,15 @@ export const WHATSAPP_CONSULTATIONS_MODULE: PatientRecordModule = {
   tab: 'whatsapp',
   label: 'Consultas por WhatsApp',
   component: PatientWhatsappConsultationsComponent,
+  panel: true,
+  patientIdInput: 'patientId',
+};
+
+export const CLINICAL_SUMMARIES_MODULE: PatientRecordModule = {
+  id: 'CLINICAL_SUMMARIES',
+  tab: 'resumenes',
+  label: 'Resumen de HC',
+  component: PatientClinicalSummariesComponent,
   panel: true,
   patientIdInput: 'patientId',
 };

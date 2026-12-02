@@ -18,6 +18,20 @@
   gap: 0.5rem 1rem;
 }
 
+.timeline-heading-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.print-history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+}
+
 .timeline-heading h2 {
   margin: 0;
   font-size: 1.35rem;

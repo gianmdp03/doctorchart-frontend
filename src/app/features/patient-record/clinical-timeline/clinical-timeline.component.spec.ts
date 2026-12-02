@@ -152,4 +152,23 @@ describe('ClinicalTimelineComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.querySelectorAll('.card-soap-body').length).toBe(1);
   });
+
+  it('shows print history action when enabled and emits active date filter range', () => {
+    fixture.componentRef.setInput('encounters', mockEncounters);
+    fixture.componentRef.setInput('canPrint', true);
+    fixture.detectChanges();
+
+    const emitted: { fromDate?: string; toDate?: string }[] = [];
+    component.printHistory.subscribe((val) => emitted.push(val));
+
+    const printBtn = fixture.nativeElement.querySelector('.print-history-btn') as HTMLButtonElement;
+    expect(printBtn).toBeTruthy();
+    printBtn.click();
+    expect(emitted).toEqual([{ fromDate: undefined, toDate: undefined }]);
+
+    component.fromDate.set('2026-01-01');
+    component.toDate.set('2026-03-31');
+    printBtn.click();
+    expect(emitted[1]).toEqual({ fromDate: '2026-01-01', toDate: '2026-03-31' });
+  });
 });

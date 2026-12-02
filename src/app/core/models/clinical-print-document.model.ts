@@ -19,8 +19,24 @@ export type PrintDocumentReference = {
       encounterId: number;
       growthReference?: GrowthPrintReference;
     }
+  | {
+      source: 'PATIENT_CLINICAL_SUMMARY';
+      id: number;
+    }
+  | {
+      source: 'COMPLETE_CLINICAL_HISTORY';
+      fromDate?: string;
+      toDate?: string;
+      includeVaccinations?: boolean;
+      includeGrowthCharts?: boolean;
+      includeStudies?: boolean;
+      growthReference?: GrowthPrintReference;
+    }
 );
-export type IssuablePrintReference = Exclude<PrintDocumentReference, { source: 'CLINICAL_HISTORY' }>;
+export type IssuablePrintReference = Extract<
+  PrintDocumentReference,
+  { source: 'PRESCRIPTION_RECORD' | 'ENCOUNTER' }
+>;
 
 export interface ClinicalPrintDocument {
   source: PrintDocumentReference['source'];

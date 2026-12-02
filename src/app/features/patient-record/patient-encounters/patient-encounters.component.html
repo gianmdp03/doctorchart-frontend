@@ -19,8 +19,10 @@
     <app-clinical-timeline
       [encounters]="history.encounters()"
       [isLoading]="history.isLoadingEncounters()"
+      [canPrint]="recordActions.has('PRINT_DOCUMENT')"
       (viewDetail)="history.openEncounterDetail($event)"
       (deleteEncounter)="history.deleteEncounter($event)"
+      (printHistory)="onPrintCompleteHistory($event)"
     />
   }
 </section>

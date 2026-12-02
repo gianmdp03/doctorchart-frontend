@@ -17,7 +17,7 @@ import {
   signal,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronDown, lucideChevronUp } from '@ng-icons/lucide';
+import { lucideChevronDown, lucideChevronUp, lucidePrinter } from '@ng-icons/lucide';
 import { ClinicalEncounterList } from '../../../core/models/clinical-encounter.model';
 import { DatePickerComponent } from '../../../shared/date-picker/date-picker.component';
 import { validIsoDate } from '../../../core/models/form-validation';
@@ -26,7 +26,7 @@ import { validIsoDate } from '../../../core/models/form-validation';
   selector: 'app-clinical-timeline',
   standalone: true,
   imports: [NgIcon, DatePickerComponent],
-  providers: [provideIcons({ lucideChevronDown, lucideChevronUp })],
+  providers: [provideIcons({ lucideChevronDown, lucideChevronUp, lucidePrinter })],
   templateUrl: './clinical-timeline.component.html',
   styleUrl: './clinical-timeline.component.css',
 })
@@ -39,8 +39,10 @@ export class ClinicalTimelineComponent implements OnChanges {
     return this.encounterRows();
   }
   @Input() isLoading = false;
+  @Input() canPrint = false;
   @Output() viewDetail = new EventEmitter<number>();
   @Output() deleteEncounter = new EventEmitter<number>();
+  @Output() printHistory = new EventEmitter<{ fromDate?: string; toDate?: string }>();
 
   // Cards start closed; retain explicit expansion while the same records refresh.
   readonly expandedCardIds = signal<Set<number>>(new Set());
@@ -230,5 +232,13 @@ export class ClinicalTimelineComponent implements OnChanges {
 
   onDeleteCard(id: number): void {
     this.deleteEncounter.emit(id);
+  }
+
+  onPrintHistory(): void {
+    const error = this.dateRangeError();
+    this.printHistory.emit({
+      fromDate: !error && validIsoDate(this.fromDate()) ? this.fromDate() : undefined,
+      toDate: !error && validIsoDate(this.toDate()) ? this.toDate() : undefined,
+    });
   }
 }

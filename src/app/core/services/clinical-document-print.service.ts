@@ -52,8 +52,17 @@ export class ClinicalDocumentPrintService {
       if (reference.growthReference) {
         params = params.set('growthReference', reference.growthReference);
       }
-    } else if (reference.type) {
-      params = params.set('type', reference.type);
+    } else if (reference.source === 'COMPLETE_CLINICAL_HISTORY') {
+      if (reference.fromDate) params = params.set('from', reference.fromDate);
+      if (reference.toDate) params = params.set('to', reference.toDate);
+      if (reference.includeVaccinations) params = params.set('includeVaccinations', 'true');
+      if (reference.includeGrowthCharts) params = params.set('includeGrowthCharts', 'true');
+      if (reference.includeStudies) params = params.set('includeStudies', 'true');
+      if (reference.growthReference) params = params.set('growthReference', reference.growthReference);
+    } else if (reference.source === 'PRESCRIPTION_RECORD' || reference.source === 'ENCOUNTER') {
+      if (reference.type) {
+        params = params.set('type', reference.type);
+      }
     }
     const effective = choice ?? reference.signatureChoice;
     if (effective?.mode === 'NONE') {
@@ -67,12 +76,28 @@ export class ClinicalDocumentPrintService {
         responseType: 'blob',
       });
     }
+    if (reference.source === 'COMPLETE_CLINICAL_HISTORY') {
+      return this.http.get(`${environment.apiUrl}/patients/${reference.patientId}/clinical-history/complete/pdf`, {
+        params,
+        responseType: 'blob',
+      });
+    }
+    if (reference.source === 'PATIENT_CLINICAL_SUMMARY') {
+      return this.http.get(
+        `${environment.apiUrl}/patients/${reference.patientId}/clinical-summaries/${reference.id}/pdf`,
+        { params, responseType: 'blob' },
+      );
+    }
     return this.http.get(this.origin(reference) + '/pdf', { params, responseType: 'blob' });
   }
 
   getPreviewPdfBlob(reference: PrintDocumentReference, choice?: SignatureChoice, signatureSha = ''): Observable<Blob> {
     const effective = choice ?? reference.signatureChoice ?? { mode: 'DEFAULT' as const };
-    if (reference.source === 'CLINICAL_HISTORY') {
+    if (
+      reference.source === 'CLINICAL_HISTORY' ||
+      reference.source === 'COMPLETE_CLINICAL_HISTORY' ||
+      reference.source === 'PATIENT_CLINICAL_SUMMARY'
+    ) {
       return this.getPdfBlob(reference, effective);
     }
     const choiceKey = effective.mode === 'SELECTED'

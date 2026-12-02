@@ -8,6 +8,7 @@ import { SignatureChoice } from '../../core/models/doctor-signature.model';
 import { ClinicalDocumentPrintService } from '../../core/services/clinical-document-print.service';
 import { DoctorSignaturesService } from '../../core/services/doctor-signatures.service';
 import { DoctorSpecialtyService } from '../../core/services/doctor-specialty.service';
+import { WorkspaceStore } from '../../core/services/workspace.store';
 
 @Component({
   selector: 'app-pdf-preview-modal',
@@ -19,6 +20,7 @@ export class PdfPreviewModalComponent {
   readonly printService = inject(ClinicalDocumentPrintService);
   readonly signaturesService = inject(DoctorSignaturesService);
   readonly doctorSpecialtyService = inject(DoctorSpecialtyService);
+  readonly workspace = inject(WorkspaceStore);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -29,6 +31,10 @@ export class PdfPreviewModalComponent {
   readonly safeUrl = signal<SafeResourceUrl | null>(null);
   readonly selectValue = signal<string>('default');
   readonly growthReference = signal<GrowthPrintReference>('AUTO');
+  readonly includeVaccinations = signal(false);
+  readonly includeGrowthCharts = signal(false);
+  readonly includeStudies = signal(false);
+  readonly useDateFilter = signal(false);
 
   private currentBlobUrl: string | null = null;
   private activeSub: Subscription | null = null;
@@ -36,12 +42,39 @@ export class PdfPreviewModalComponent {
   readonly request = computed(() => this.printService.previewRequest());
 
   readonly isClinicalHistory = computed(() => this.request()?.source === 'CLINICAL_HISTORY');
+  readonly isCompleteHistory = computed(() => this.request()?.source === 'COMPLETE_CLINICAL_HISTORY');
+  readonly isClinicalSummary = computed(() => this.request()?.source === 'PATIENT_CLINICAL_SUMMARY');
+  readonly isDirectPrint = computed(
+    () => this.isClinicalHistory() || this.isCompleteHistory() || this.isClinicalSummary(),
+  );
+  readonly hasFilterRange = computed(() => {
+    const req = this.request();
+    return req?.source === 'COMPLETE_CLINICAL_HISTORY' && !!(req.fromDate || req.toDate);
+  });
+  readonly canShowVaccinationsOption = computed(
+    () => this.isCompleteHistory() && this.workspace.hasRecordTab('VACCINATION'),
+  );
+  readonly canShowGrowthOption = computed(
+    () =>
+      this.isCompleteHistory() &&
+      this.workspace.hasRecordTab('GROWTH') &&
+      this.doctorSpecialtyService.supportsGrowthCharts(),
+  );
+  readonly canShowStudiesOption = computed(
+    () => this.isCompleteHistory() && this.workspace.hasRecordTab('STUDIES'),
+  );
 
   readonly documentTitle = computed(() => {
     const req = this.request();
     if (!req) return 'Vista previa de documento';
     if (req.source === 'CLINICAL_HISTORY') {
       return 'Vista previa · Consulta clínica';
+    }
+    if (req.source === 'COMPLETE_CLINICAL_HISTORY') {
+      return 'Vista previa · Historia clínica completa';
+    }
+    if (req.source === 'PATIENT_CLINICAL_SUMMARY') {
+      return 'Vista previa · Resumen de historia clínica';
     }
     return req.type === 'STUDY_ORDERS' ? 'Vista previa · Orden de estudios' : 'Vista previa · Receta médica';
   });
@@ -72,7 +105,25 @@ export class PdfPreviewModalComponent {
   private async initializeForRequest(req: PrintDocumentReference): Promise<void> {
     this.cleanupPreview();
     this.loading.set(true);
-    this.growthReference.set(req.source === 'CLINICAL_HISTORY' ? req.growthReference ?? 'AUTO' : 'AUTO');
+    if (req.source === 'CLINICAL_HISTORY') {
+      this.growthReference.set(req.growthReference ?? 'AUTO');
+      this.includeVaccinations.set(false);
+      this.includeGrowthCharts.set(false);
+      this.includeStudies.set(false);
+      this.useDateFilter.set(false);
+    } else if (req.source === 'COMPLETE_CLINICAL_HISTORY') {
+      this.growthReference.set(req.growthReference ?? 'AUTO');
+      this.includeVaccinations.set(req.includeVaccinations ?? false);
+      this.includeGrowthCharts.set(req.includeGrowthCharts ?? false);
+      this.includeStudies.set(req.includeStudies ?? false);
+      this.useDateFilter.set(!!(req.fromDate || req.toDate));
+    } else {
+      this.growthReference.set('AUTO');
+      this.includeVaccinations.set(false);
+      this.includeGrowthCharts.set(false);
+      this.includeStudies.set(false);
+      this.useDateFilter.set(false);
+    }
     await this.signaturesService.load();
     if (this.request() !== req) return;
 
@@ -115,7 +166,19 @@ export class PdfPreviewModalComponent {
     }
 
     const effectiveReq: PrintDocumentReference =
-      req.source === 'CLINICAL_HISTORY' ? { ...req, growthReference: this.growthReference() } : req;
+      req.source === 'CLINICAL_HISTORY'
+        ? { ...req, growthReference: this.growthReference() }
+        : req.source === 'COMPLETE_CLINICAL_HISTORY'
+          ? {
+              ...req,
+              fromDate: this.useDateFilter() ? req.fromDate : undefined,
+              toDate: this.useDateFilter() ? req.toDate : undefined,
+              includeVaccinations: this.includeVaccinations(),
+              includeGrowthCharts: this.includeGrowthCharts(),
+              includeStudies: this.includeStudies(),
+              growthReference: this.growthReference(),
+            }
+          : req;
     this.activeSub = this.printService.getPreviewPdfBlob(effectiveReq, choice, sha).subscribe({
       next: (blob) => {
         this.revokeUrl();
@@ -139,8 +202,22 @@ export class PdfPreviewModalComponent {
 
   onGrowthReferenceChange(raw: string): void {
     const value: GrowthPrintReference =
-      raw === 'OMS' || raw === 'DOWN' || raw === 'BOTH' ? raw : 'AUTO';
+      raw === 'OMS' || raw === 'DOWN' || raw === 'BOTH' || raw === 'PRETERM' ? raw : 'AUTO';
     this.growthReference.set(value);
+    const req = this.request();
+    if (req) {
+      this.loadPreviewBlob(req);
+    }
+  }
+
+  toggleCompleteHistoryOption(
+    option: 'vaccinations' | 'growth' | 'studies' | 'dateFilter',
+    checked: boolean,
+  ): void {
+    if (option === 'vaccinations') this.includeVaccinations.set(checked);
+    else if (option === 'growth') this.includeGrowthCharts.set(checked);
+    else if (option === 'studies') this.includeStudies.set(checked);
+    else this.useDateFilter.set(checked);
     const req = this.request();
     if (req) {
       this.loadPreviewBlob(req);
@@ -167,7 +244,11 @@ export class PdfPreviewModalComponent {
     link.download =
       req?.source === 'CLINICAL_HISTORY'
         ? `consulta-${req.encounterId}.pdf`
-        : `documento-${req?.id ?? 'clinico'}.pdf`;
+        : req?.source === 'COMPLETE_CLINICAL_HISTORY'
+          ? `historia-clinica-${req.patientId}.pdf`
+          : req?.source === 'PATIENT_CLINICAL_SUMMARY'
+            ? `resumen-hc-${req.id}.pdf`
+            : `documento-${req?.id ?? 'clinico'}.pdf`;
     link.click();
   }
 
@@ -179,7 +260,7 @@ export class PdfPreviewModalComponent {
 
   confirmAndIssue(): void {
     const req = this.request();
-    if (!req || req.source === 'CLINICAL_HISTORY') return;
+    if (!req || (req.source !== 'PRESCRIPTION_RECORD' && req.source !== 'ENCOUNTER')) return;
     const choice = this.currentChoice();
     this.printService.closePreview();
     this.printService.openPdfInNewTab(req, choice);

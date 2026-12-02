@@ -36,6 +36,13 @@ const labels: Record<string, string> = {
   applied_at: 'Fecha de aplicación',
   consulted_at: 'Fecha y hora de consulta',
   content: 'Descripción de la consulta',
+  label: 'Nombre de referencia',
+  document_title: 'Título del documento',
+  location: 'Lugar',
+  include_perinatal: 'Incluir antecedentes perinatológicos',
+  diagnosis_text: 'Diagnóstico',
+  present_illness_text: 'Antecedentes y enfermedad actual',
+  treatment_text: 'Tratamiento',
 };
 
 const sexLabels: Readonly<Record<string, string>> = {
@@ -128,7 +135,7 @@ export class ClinicalRevisionsComponent {
   readonly nextCalculation = signal<number | null>(null);
   readonly entityLabels = {
     PATIENT: 'Ficha clínica', ENCOUNTER: 'Consulta', PRESCRIPTION: 'Receta u orden',
-    STUDY: 'Estudio', VACCINATION: 'Vacunación', WHATSAPP_CONSULTATION: 'Consulta por WhatsApp',
+    STUDY: 'Estudio', VACCINATION: 'Vacunación', WHATSAPP_CONSULTATION: 'Consulta por WhatsApp', CLINICAL_SUMMARY: 'Resumen de historia clínica',
   };
   private readonly patients = inject(PatientService);
   private readonly document = inject(DOCUMENT);

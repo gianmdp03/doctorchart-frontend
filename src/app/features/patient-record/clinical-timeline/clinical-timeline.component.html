@@ -16,15 +16,27 @@
         </p>
       }
     </div>
-    @if (filteredEncounters().length > 1 && !isLoading) {
-      <button
-        type="button"
-        class="dc-button dc-button--quiet"
-        (click)="allVisibleExpanded() ? collapseAll() : expandAll()"
-      >
-        {{ allVisibleExpanded() ? 'Cerrar vistas rápidas' : 'Expandir visibles' }}
-      </button>
-    }
+    <div class="timeline-heading-actions">
+      @if (filteredEncounters().length > 1 && !isLoading) {
+        <button
+          type="button"
+          class="dc-button dc-button--quiet"
+          (click)="allVisibleExpanded() ? collapseAll() : expandAll()"
+        >
+          {{ allVisibleExpanded() ? 'Cerrar vistas rápidas' : 'Expandir visibles' }}
+        </button>
+      }
+      @if (canPrint && !isLoading) {
+        <button
+          type="button"
+          class="dc-button print-history-btn"
+          (click)="onPrintHistory()"
+        >
+          <ng-icon name="lucidePrinter" aria-hidden="true" />
+          <span>Imprimir historia clínica</span>
+        </button>
+      }
+    </div>
   </header>
 
   @if (encounters.length) {
