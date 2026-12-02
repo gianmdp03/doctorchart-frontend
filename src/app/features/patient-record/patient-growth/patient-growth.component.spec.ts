@@ -288,4 +288,18 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation)', () => {
     expect(comp.editingPerinatal()).toBe(false);
     expect(activePatientSignal()?.version).toBe(5);
   });
+
+  it('requires gestational age weeks before saving the perinatal profile', () => {
+    const comp = fixture.componentInstance;
+    comp.growth.referenceFamily.set('PRETERM');
+    fixture.detectChanges();
+
+    comp.openPerinatalEditor();
+    comp.perinatalForm.patchValue({ gestationalAgeWeeks: null });
+    comp.savePerinatalProfile();
+    fixture.detectChanges();
+
+    expect(growthServiceMock.savePerinatalProfile).not.toHaveBeenCalled();
+    expect(comp.perinatalValidationError()).toContain('Ingresá las semanas de edad gestacional');
+  });
 });

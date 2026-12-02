@@ -24,8 +24,8 @@ export class PatientGrowthComponent {
   readonly perinatalValidationError = signal<string | null>(null);
 
   readonly perinatalForm = this.fb.group({
-    gestationalAgeWeeks: [null as number | null, [Validators.min(22), Validators.max(44)]],
-    gestationalAgeDays: [0 as number | null, [Validators.min(0), Validators.max(6)]],
+    gestationalAgeWeeks: [null as number | null, [Validators.required, Validators.min(22), Validators.max(44)]],
+    gestationalAgeDays: [0 as number | null, [Validators.required, Validators.min(0), Validators.max(6)]],
     weightKg: [null as number | null, [Validators.min(0.1), Validators.max(10)]],
     heightCm: [null as number | null, [Validators.min(10), Validators.max(80)]],
     headCircumferenceCm: [null as number | null, [Validators.min(10), Validators.max(60)]],
@@ -124,28 +124,30 @@ export class PatientGrowthComponent {
     const patient = this.growth.activePatientService.activePatient();
     if (!patient) return;
     const raw = this.perinatalForm.getRawValue();
-    const weeks = raw.gestationalAgeWeeks !== null && raw.gestationalAgeWeeks !== undefined
-      ? Number(raw.gestationalAgeWeeks)
-      : null;
-    const days = weeks !== null ? Number(raw.gestationalAgeDays ?? 0) : null;
-    if (weeks !== null) {
-      if (!Number.isInteger(weeks) || weeks < 22 || weeks > 44) {
-        this.perinatalValidationError.set('La edad gestacional debe estar entre 22 y 44 semanas.');
-        return;
-      }
-      if (!Number.isInteger(days) || days! < 0 || days! > 6 || (weeks === 44 && days! > 0)) {
-        this.perinatalValidationError.set('Los días de edad gestacional deben estar entre 0 y 6.');
-        return;
-      }
+    if (raw.gestationalAgeWeeks === null || raw.gestationalAgeWeeks === undefined || `${raw.gestationalAgeWeeks}` === '') {
+      this.perinatalValidationError.set('Ingresá las semanas de edad gestacional (22 a 44) para activar las curvas de prematuros.');
+      return;
+    }
+    const weeks = Number(raw.gestationalAgeWeeks);
+    const days = raw.gestationalAgeDays !== null && raw.gestationalAgeDays !== undefined && `${raw.gestationalAgeDays}` !== ''
+      ? Number(raw.gestationalAgeDays)
+      : 0;
+    if (!Number.isInteger(weeks) || weeks < 22 || weeks > 44) {
+      this.perinatalValidationError.set('La edad gestacional debe estar entre 22 y 44 semanas.');
+      return;
+    }
+    if (!Number.isInteger(days) || days < 0 || days > 6 || (weeks === 44 && days > 0)) {
+      this.perinatalValidationError.set('Los días de edad gestacional deben estar entre 0 y 6.');
+      return;
     }
     const payload: PerinatalProfileUpdateRequest = {
       expectedVersion: patient.version,
       gestationalAgeWeeks: weeks,
       gestationalAgeDays: days,
-      weightKg: raw.weightKg !== null && raw.weightKg !== undefined ? Number(raw.weightKg) : null,
-      heightCm: raw.heightCm !== null && raw.heightCm !== undefined ? Number(raw.heightCm) : null,
+      weightKg: raw.weightKg !== null && raw.weightKg !== undefined && `${raw.weightKg}` !== '' ? Number(raw.weightKg) : null,
+      heightCm: raw.heightCm !== null && raw.heightCm !== undefined && `${raw.heightCm}` !== '' ? Number(raw.heightCm) : null,
       headCircumferenceCm:
-        raw.headCircumferenceCm !== null && raw.headCircumferenceCm !== undefined
+        raw.headCircumferenceCm !== null && raw.headCircumferenceCm !== undefined && `${raw.headCircumferenceCm}` !== ''
           ? Number(raw.headCircumferenceCm)
           : null,
     };
@@ -153,5 +155,24 @@ export class PatientGrowthComponent {
     this.growth.savePerinatalProfile(payload, () => {
       this.editingPerinatal.set(false);
     });
+  }
+
+  clearPerinatalProfile(): void {
+    const patient = this.growth.activePatientService.activePatient();
+    if (!patient) return;
+    this.perinatalValidationError.set(null);
+    this.growth.savePerinatalProfile(
+      {
+        expectedVersion: patient.version,
+        gestationalAgeWeeks: null,
+        gestationalAgeDays: null,
+        weightKg: null,
+        heightCm: null,
+        headCircumferenceCm: null,
+      },
+      () => {
+        this.editingPerinatal.set(false);
+      },
+    );
   }
 }

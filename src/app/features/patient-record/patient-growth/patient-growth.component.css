@@ -254,6 +254,14 @@
   font-weight: 400;
   color: var(--dc-ink-muted, #64748b);
 }
+.preterm-req {
+  color: var(--dc-danger, #dc2626);
+  font-weight: 700;
+}
+.preterm-clear-btn {
+  margin-left: auto;
+  color: var(--dc-danger, #b91c1c);
+}
 .preterm-ga-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

@@ -151,16 +151,18 @@
                 <fieldset class="preterm-fieldset">
                   <legend>
                     Edad gestacional al nacer
-                    <span class="preterm-opt">(opcional)</span>
+                    <span class="preterm-req" aria-hidden="true">*</span>
+                    <span class="sr-only">(obligatorio)</span>
                   </legend>
                   <div class="preterm-ga-pair">
                     <label class="preterm-unit-field">
-                      <span>Semanas (22–44)</span>
+                      <span>Semanas (22–44) <span class="preterm-req" aria-hidden="true">*</span></span>
                       <div class="preterm-input-unit">
                         <input
                           type="number"
                           min="22"
                           max="44"
+                          required
                           formControlName="gestationalAgeWeeks"
                           placeholder="Ej. 32"
                         />
@@ -169,12 +171,13 @@
                     </label>
                     <span class="preterm-ga-plus" aria-hidden="true">+</span>
                     <label class="preterm-unit-field">
-                      <span>Días sueltos (0–6)</span>
+                      <span>Días sueltos (0–6) <span class="preterm-req" aria-hidden="true">*</span></span>
                       <div class="preterm-input-unit">
                         <input
                           type="number"
                           min="0"
                           max="6"
+                          required
                           formControlName="gestationalAgeDays"
                           placeholder="0"
                         />
@@ -183,15 +186,15 @@
                     </label>
                   </div>
                   <p class="preterm-field-hint">
-                    Si nació justo con semanas redondas, dejá 0 días (ejemplo: 32 sem + 5 días =
-                    32+5).
+                    Obligatorio para habilitar las curvas. Si nació con semanas redondas, dejá 0
+                    días (ej.: 32 sem + 5 días = 32+5).
                   </p>
                 </fieldset>
 
                 <fieldset class="preterm-fieldset">
                   <legend>
-                    Antropometría al nacer
-                    <span class="preterm-opt">(opcional, para curvas de tamaño al nacer)</span>
+                    Mediciones al nacer
+                    <span class="preterm-opt">(para evaluar tamaño al nacer)</span>
                   </legend>
                   <div class="preterm-birth-grid">
                     <label class="preterm-unit-field">
@@ -237,6 +240,10 @@
                       </div>
                     </label>
                   </div>
+                  <p class="preterm-field-hint">
+                    Cada medida habilita su gráfico de tamaño al nacer; para el seguimiento posnatal
+                    alcanza con la edad gestacional y las consultas.
+                  </p>
                 </fieldset>
               </div>
               @if (perinatalValidationError() || growth.perinatalSaveError()) {
@@ -260,6 +267,16 @@
                 >
                   Cancelar
                 </button>
+                @if (growth.perinatal()) {
+                  <button
+                    type="button"
+                    class="dc-button preterm-clear-btn"
+                    [disabled]="growth.savingPerinatal()"
+                    (click)="clearPerinatalProfile()"
+                  >
+                    Quitar registro
+                  </button>
+                }
               </div>
             </form>
           }
