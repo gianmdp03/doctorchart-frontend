@@ -54,6 +54,7 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
     update: ReturnType<typeof vi.fn>;
     archive: ReturnType<typeof vi.fn>;
     restore: ReturnType<typeof vi.fn>;
+    resetToDefaults: ReturnType<typeof vi.fn>;
     importDefaults: ReturnType<typeof vi.fn>;
   };
   let fixture: ComponentFixture<ClinicalHistoryTemplatesManagerComponent>;
@@ -65,6 +66,7 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
       update: vi.fn(),
       archive: vi.fn(),
       restore: vi.fn(),
+      resetToDefaults: vi.fn(),
       importDefaults: vi.fn(),
     };
 
@@ -123,5 +125,34 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.mode()).toBe('list');
+  });
+
+  it('restores a default preset back to factory values after inline confirmation and hides reset for custom templates', async () => {
+    const res = mockResponse(2);
+    const defaultTpl = res.templates[0];
+    const customTpl = res.templates[1];
+
+    fixture.componentInstance.openEditor(customTpl);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Restaurar valores por defecto');
+
+    fixture.componentInstance.openEditor(defaultTpl);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Restaurar valores por defecto');
+
+    const restored = { ...defaultTpl, version: 1, name: 'Recién nacidos' };
+    serviceMock.resetToDefaults.mockReturnValue(of(restored));
+    serviceMock.list.mockReturnValue(of({ ...res, templates: [restored, customTpl] }));
+
+    fixture.componentInstance.requestResetEditor();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('¿Restaurar «Recién nacidos» a sus valores por defecto?');
+
+    await fixture.componentInstance.confirmResetEditor();
+    fixture.detectChanges();
+
+    expect(serviceMock.resetToDefaults).toHaveBeenCalledWith(defaultTpl.id, defaultTpl.version);
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Se restauró «Recién nacidos» a sus valores por defecto');
   });
 });

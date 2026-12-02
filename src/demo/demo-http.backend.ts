@@ -777,6 +777,54 @@ export class DemoHttpBackend implements HttpBackend {
       return new HttpResponse({ status: 200, body: this.toPatientDetailDTO(this.store.session(), updatedPatient) });
     }
 
+    // Perinatal profile
+    const perinatalMatch = path.match(/^\/patients\/(\d+)\/perinatal-profile$/);
+    if (method === 'PUT' && perinatalMatch) {
+      const pId = Number(perinatalMatch[1]);
+      const payload = (req.body || {}) as {
+        expectedVersion?: number;
+        gestationalAgeWeeks?: number | null;
+        gestationalAgeDays?: number | null;
+        weightKg?: number | null;
+        heightCm?: number | null;
+        headCircumferenceCm?: number | null;
+      };
+      let updatedPatient!: DemoPatientRecord;
+      this.store.mutate((s) => {
+        const p = s.patients.find((x) => x.id === pId && x.specialtyContextId === contextId);
+        if (!p) throw new HttpErrorResponse({ status: 404, error: { message: 'Paciente no encontrado.' } });
+        if (payload.expectedVersion !== undefined && payload.expectedVersion !== p.version) {
+          throw new HttpErrorResponse({ status: 409, error: { code: 'VERSION_CONFLICT', message: 'La ficha cambió.' } });
+        }
+        const personal = { ...(p.personalHistory || {}) };
+        if (payload.gestationalAgeWeeks == null) {
+          delete personal.perinatalInfo;
+        } else {
+          personal.perinatalInfo = {
+            gestationalAgeWeeks: payload.gestationalAgeWeeks,
+            gestationalAgeDays: payload.gestationalAgeDays ?? 0,
+          };
+        }
+        const birth = { ...(personal.birthMeasurements || {}) };
+        let birthTouched = false;
+        for (const k of ['weightKg', 'heightCm', 'headCircumferenceCm'] as const) {
+          if (k in payload) {
+            birthTouched = true;
+            if (payload[k] == null) delete birth[k];
+            else birth[k] = payload[k];
+          }
+        }
+        if (birthTouched) {
+          if (Object.keys(birth).length === 0) delete personal.birthMeasurements;
+          else personal.birthMeasurements = birth;
+        }
+        p.personalHistory = personal;
+        p.version += 1;
+        updatedPatient = p;
+      });
+      return new HttpResponse({ status: 200, body: this.toPatientDetailDTO(this.store.session(), updatedPatient) });
+    }
+
     // Growth curves
     const growthMatch = path.match(/^\/patients\/(\d+)\/growth$/);
     if (method === 'GET' && growthMatch) {
@@ -798,6 +846,7 @@ export class DemoHttpBackend implements HttpBackend {
         requestedSex,
         observations,
         measurementModes: modes,
+        perinatalInfo: patient.personalHistory?.perinatalInfo ?? null,
       });
       return new HttpResponse({ status: 200, body: response });
     }

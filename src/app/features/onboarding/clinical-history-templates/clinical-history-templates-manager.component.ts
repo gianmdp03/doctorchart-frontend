@@ -16,6 +16,7 @@ import {
   EncounterTemplate,
 } from '../../../core/models/encounter-template.model';
 import { WizardFormDefinition } from '../../../core/models/wizard-definition.model';
+import { DoctorSpecialtyService } from '../../../core/services/doctor-specialty.service';
 import { EncounterTemplateService } from '../../../core/services/encounter-template.service';
 import { FormFieldEditorComponent } from '../../form-field-editor/form-field-editor.component';
 
@@ -30,10 +31,16 @@ type ManagerViewMode = 'list' | 'create' | 'editor';
 })
 export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   private readonly service = inject(EncounterTemplateService);
+  private readonly doctorSpecialtyService = inject(DoctorSpecialtyService);
 
   readonly readonly = input(false);
+  readonly warnChartFields = input<boolean | null>(null);
   readonly templatesChanged = output<EncounterTemplate[]>();
   readonly editingStateChange = output<boolean>();
+
+  readonly effectiveWarnChartFields = computed(
+    () => this.warnChartFields() ?? this.doctorSpecialtyService.supportsGrowthCharts(),
+  );
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -63,6 +70,8 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   readonly editingForm = signal<WizardFormDefinition | null>(null);
   readonly hasUnsavedChanges = signal(false);
   readonly confirmingDiscardEditor = signal(false);
+  readonly confirmingResetEditor = signal(false);
+  readonly canResetToDefaults = computed(() => !!this.editingTemplate()?.sourceDefaultCode);
 
   readonly uninstallableDefaults = computed(() =>
     this.systemDefaults().filter((d) => !d.installed),
@@ -161,6 +170,7 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
     this.statusMessage.set(null);
     this.confirmingArchiveId.set(null);
     this.confirmingDiscardEditor.set(false);
+    this.confirmingResetEditor.set(false);
     this.hasUnsavedChanges.set(false);
     this.editingTemplate.set(template);
     this.editingName.set(template.name);
@@ -219,11 +229,13 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   closeEditor(force = false): void {
     if (!force && this.hasUnsavedChanges()) {
       this.confirmingDiscardEditor.set(true);
+      this.confirmingResetEditor.set(false);
       return;
     }
     this.errorMessage.set(null);
     this.statusMessage.set(null);
     this.confirmingDiscardEditor.set(false);
+    this.confirmingResetEditor.set(false);
     this.hasUnsavedChanges.set(false);
     this.editingTemplate.set(null);
     this.editingForm.set(null);
@@ -233,6 +245,42 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
 
   cancelDiscardEditor(): void {
     this.confirmingDiscardEditor.set(false);
+  }
+
+  requestResetEditor(): void {
+    if (this.readonly() || this.saving() || !this.canResetToDefaults()) return;
+    this.confirmingResetEditor.set(true);
+    this.confirmingDiscardEditor.set(false);
+    this.errorMessage.set(null);
+  }
+
+  cancelResetEditor(): void {
+    this.confirmingResetEditor.set(false);
+  }
+
+  async confirmResetEditor(): Promise<void> {
+    const current = this.editingTemplate();
+    if (!current || !this.canResetToDefaults() || this.readonly() || this.saving()) return;
+    this.saving.set(true);
+    this.errorMessage.set(null);
+    try {
+      const reset = await firstValueFrom(
+        this.service.resetToDefaults(current.id, current.version),
+      );
+      this.editingTemplate.set(reset);
+      this.editingName.set(reset.name);
+      this.editingForm.set(structuredClone(reset.formDefinition));
+      this.hasUnsavedChanges.set(false);
+      this.confirmingResetEditor.set(false);
+      await this.loadTemplates();
+      this.statusMessage.set(`Se restauró «${reset.name}» a sus valores por defecto.`);
+    } catch (err) {
+      this.errorMessage.set(
+        this.extractError(err, 'No pudimos restaurar la plantilla a sus valores por defecto.'),
+      );
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   requestArchive(template: EncounterTemplate): void {

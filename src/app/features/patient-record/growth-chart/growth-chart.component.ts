@@ -74,8 +74,25 @@ export class GrowthChartComponent {
   readonly markerLabel = computed(() =>
     this.definition().sex === 'FEMALE' ? 'corazones rosas' : 'estrellas azules',
   );
+  readonly isPreterm = computed(() => this.definition().reference === 'INTERGROWTH-21st');
+  readonly hasTermMarker = computed(
+    () =>
+      this.definition().x.variable === 'POSTMENSTRUAL_AGE' &&
+      this.axes().x.min < 37 &&
+      this.axes().x.max > 37,
+  );
+  readonly middlePercentileLabel = computed(() => {
+    const p = this.definition().percentiles ?? [];
+    return p.includes(10) && p.includes(90) ? 'P10 y P90' : 'P15 y P85';
+  });
   readonly rangeLabel = computed(() => {
     const d = this.definition();
+    if (d.x.variable === 'GESTATIONAL_AGE') {
+      return `${d.x.min} a ${d.x.max - 1}+6 semanas EG`;
+    }
+    if (d.x.variable === 'POSTMENSTRUAL_AGE') {
+      return `${d.x.min} a ${d.x.max} semanas EPM`;
+    }
     return `${d.ageMinMonths === 0 ? 'Nacimiento' : `${d.ageMinMonths / 12} años`} a ${d.ageMaxMonths / 12} años`;
   });
   readonly evaluatedCount = computed(
@@ -215,13 +232,19 @@ export class GrowthChartComponent {
         .x((p) => this.xScale()(p!.x))
         .y((p) => this.yScale()(p!.value))(this.splitBMITransition(this.chart().points)) ?? '',
   );
-  readonly xTitle = computed(() =>
-    this.definition().x.variable === 'AGE'
-      ? this.usesYearsOnly()
-        ? 'Edad (años)'
-        : 'Edad (meses y años cumplidos)'
-      : `${this.definition().x.variable === 'LENGTH' ? 'Longitud' : 'Estatura'} (cm)`,
-  );
+  readonly xTitle = computed(() => {
+    const v = this.definition().x.variable;
+    if (v === 'AGE') {
+      return this.usesYearsOnly() ? 'Edad (años)' : 'Edad (meses y años cumplidos)';
+    }
+    if (v === 'GESTATIONAL_AGE') {
+      return 'Edad gestacional al nacer (semanas)';
+    }
+    if (v === 'POSTMENSTRUAL_AGE') {
+      return 'Edad posmenstrual (semanas)';
+    }
+    return `${v === 'LENGTH' ? 'Longitud' : 'Estatura'} (cm)`;
+  });
   readonly yTitle = computed(
     () =>
       ({
@@ -231,6 +254,8 @@ export class GrowthChartComponent {
         HEAD_CIRCUMFERENCE: 'Perímetro cefálico',
         BMI: 'IMC',
         AGE: 'Edad',
+        GESTATIONAL_AGE: 'Edad gestacional',
+        POSTMENSTRUAL_AGE: 'Edad posmenstrual',
       })[this.definition().y.variable] + ` (${this.definition().y.unit})`,
   );
   constructor() {
@@ -324,8 +349,18 @@ export class GrowthChartComponent {
     if (e.percentileLimit) return `P${e.percentileLimit}`;
     return `P${e.percentile!.toFixed(2)}`;
   }
+  weeksDaysLabel(weeksDecimal: number): string {
+    const whole = Math.floor(weeksDecimal + 1e-6);
+    const days = Math.round((weeksDecimal - whole) * 7);
+    if (days <= 0) return `${whole} sem`;
+    if (days >= 7) return `${whole + 1} sem`;
+    return `${whole}+${days} sem`;
+  }
   tooltip(point: PatientGrowthPoint): string {
-    const measurement = `${this.formatDate(point.date)} · ${point.ageFormatted} (${point.ageDays} días) · ${point.value.toFixed(3)} ${this.definition().y.unit}`;
+    const xCtx = this.isPreterm()
+      ? `${this.definition().x.variable === 'GESTATIONAL_AGE' ? 'EG' : 'EPM'} ${this.weeksDaysLabel(point.x)} · `
+      : '';
+    const measurement = `${this.formatDate(point.date)} · ${xCtx}${point.ageFormatted} (${point.ageDays} días) · ${point.value.toFixed(3)} ${this.definition().y.unit}`;
     if (this.usesStandardDeviations()) return measurement;
     return `${measurement} · ${this.percentileLabel(point)}${point.evaluation ? ` · Z ${point.evaluation.zScore.toFixed(3)}` : ''}${point.adjustmentCm ? ` · Conversión ${point.adjustmentCm > 0 ? '+' : ''}${point.adjustmentCm} cm` : ''}${point.note ? ` · ${point.note}` : ''}`;
   }

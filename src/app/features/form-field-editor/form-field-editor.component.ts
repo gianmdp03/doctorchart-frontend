@@ -45,6 +45,25 @@ const INPUT_LABELS: Record<string, string> = {
   a: 'Primer dato',
   b: 'Segundo dato',
 };
+const CHART_FEEDING_KEYS = new Set([
+  'weightKg',
+  'weight',
+  'encounter.weightKg',
+  'heightCm',
+  'height',
+  'encounter.heightCm',
+  'headCircumferenceCm',
+  'headCircumference',
+  'encounter.headCircumferenceCm',
+]);
+
+interface PendingChartWarning {
+  kind: 'deleteField' | 'toggleCategory' | 'deleteCategory';
+  categoryKey: string;
+  fieldKey?: string;
+  message: string;
+}
+
 const clone = <T>(value: T): T => structuredClone(value);
 
 @Component({
@@ -62,11 +81,14 @@ export class FormFieldEditorComponent {
   readonly selectedCategoryKey = input<string | null>(null);
   readonly readonly = input(false);
   readonly offerClinicalHistory = input(false);
+  readonly warnChartFields = input(false);
+  readonly hasSystemDefault = input(true);
   readonly definitionChange = output<WizardFormDefinition>();
   readonly categorySelected = output<string>();
   readonly working = signal<WizardFormDefinition>({ categories: [] });
   readonly selectedKey = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly pendingChartWarning = signal<PendingChartWarning | null>(null);
   readonly newCategoryTitle = signal('');
   readonly categoryAttempted = signal(false);
   readonly fieldAttempted = signal(false);
@@ -190,12 +212,14 @@ export class FormFieldEditorComponent {
             ? preferred
             : (form.categories[0]?.key ?? null),
         );
+        this.pendingChartWarning.set(null);
       });
     });
   }
   selectCategory(key: string): void {
     this.selectedKey.set(key);
     this.error.set(null);
+    this.pendingChartWarning.set(null);
     this.categorySelected.emit(key);
   }
   typeLabel(type: FieldType): string {
@@ -243,9 +267,50 @@ export class FormFieldEditorComponent {
   categoryHasSystemFields(category: WizardFormDefinition['categories'][number] | null | undefined): boolean {
     return Boolean(category?.fields?.some((f) => f.system));
   }
+  private chartFieldLabelsInCategory(categoryKey: string): string[] {
+    const c = this.categories().find((cat) => cat.key === categoryKey);
+    return (c?.fields ?? []).filter((f) => CHART_FEEDING_KEYS.has(f.key)).map((f) => f.label);
+  }
+  private buildChartWarningMessage(subject: string): string {
+    const recovery = this.hasSystemDefault()
+      ? 'para recuperarlo después vas a tener que restaurar este preset de historia clínica a sus valores por defecto.'
+      : 'como esta plantilla fue creada manualmente, para recuperarlo después vas a tener que volver a agregar el campo o usar un preset predeterminado.';
+    return `${subject} alimenta los gráficos de crecimiento de Pediatría. Si lo quitás, las próximas consultas no registrarán este dato; ${recovery}`;
+  }
+  confirmChartWarning(): void {
+    const pending = this.pendingChartWarning();
+    if (!pending) return;
+    this.pendingChartWarning.set(null);
+    if (pending.kind === 'deleteField' && pending.fieldKey) {
+      this.deleteFieldNow(pending.categoryKey, pending.fieldKey);
+    } else if (pending.kind === 'toggleCategory') {
+      this.toggleCategoryNow(pending.categoryKey);
+    } else if (pending.kind === 'deleteCategory') {
+      this.deleteCategoryNow(pending.categoryKey);
+    }
+  }
+  cancelChartWarning(): void {
+    this.pendingChartWarning.set(null);
+  }
   toggleCategory(key: string): void {
     const c = this.categories().find((cat) => cat.key === key);
     if (c?.system || this.categoryHasSystemFields(c)) return;
+    if (this.warnChartFields() && c?.enabled) {
+      const labels = this.chartFieldLabelsInCategory(key);
+      if (labels.length > 0) {
+        this.pendingChartWarning.set({
+          kind: 'toggleCategory',
+          categoryKey: key,
+          message: this.buildChartWarningMessage(
+            `La categoría «${c.title}» (${labels.join(', ')})`,
+          ),
+        });
+        return;
+      }
+    }
+    this.toggleCategoryNow(key);
+  }
+  private toggleCategoryNow(key: string): void {
     this.commit((form) => {
       const cat = form.categories.find((cat) => cat.key === key);
       if (cat) cat.enabled = !cat.enabled;
@@ -263,6 +328,22 @@ export class FormFieldEditorComponent {
   deleteCategory(key: string): void {
     const c = this.categories().find((cat) => cat.key === key);
     if (c?.system || this.categoryHasSystemFields(c)) return;
+    if (this.warnChartFields()) {
+      const labels = this.chartFieldLabelsInCategory(key);
+      if (labels.length > 0) {
+        this.pendingChartWarning.set({
+          kind: 'deleteCategory',
+          categoryKey: key,
+          message: this.buildChartWarningMessage(
+            `La categoría «${c?.title ?? key}» (${labels.join(', ')})`,
+          ),
+        });
+        return;
+      }
+    }
+    this.deleteCategoryNow(key);
+  }
+  private deleteCategoryNow(key: string): void {
     this.commit((form) => {
       form.categories = form.categories.filter((cat) => cat.key !== key);
     });
@@ -283,6 +364,18 @@ export class FormFieldEditorComponent {
   deleteField(categoryKey: string, fieldKey: string): void {
     const field = this.allFields().find((f) => f.key === fieldKey);
     if (field?.system) return;
+    if (this.warnChartFields() && CHART_FEEDING_KEYS.has(fieldKey)) {
+      this.pendingChartWarning.set({
+        kind: 'deleteField',
+        categoryKey,
+        fieldKey,
+        message: this.buildChartWarningMessage(`El campo «${field?.label ?? fieldKey}»`),
+      });
+      return;
+    }
+    this.deleteFieldNow(categoryKey, fieldKey);
+  }
+  private deleteFieldNow(categoryKey: string, fieldKey: string): void {
     this.commit((form) => {
       const c = form.categories.find((c) => c.key === categoryKey);
       if (c) c.fields = c.fields.filter((f) => f.key !== fieldKey);

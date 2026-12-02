@@ -237,4 +237,23 @@ describe('DynamicFormRendererComponent canonical fields', () => {
     fixture.componentRef.setInput('showErrors', false); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.field-error, .has-error')).toBeNull();
   });
+
+  it('shows required and optional indicators with a legend in edit mode and hides them when readonly', () => {
+    const legend = fixture.nativeElement.querySelector('.form-requirements-legend');
+    expect(legend?.textContent).toContain('*');
+    expect(legend?.textContent).toContain('opcionales');
+    const requiredLabel = fixture.nativeElement.querySelector('[data-field-key="identity"] label');
+    expect(requiredLabel?.querySelector('.required-mark')?.textContent).toBe('*');
+    expect(requiredLabel?.querySelector('.optional-mark')).toBeNull();
+    const optionalLabel = fixture.nativeElement.querySelector('[data-field-key="readingA"] label');
+    expect(optionalLabel?.querySelector('.optional-mark')?.textContent).toBe('(opcional)');
+    expect(optionalLabel?.querySelector('.required-mark')).toBeNull();
+    const formulaLabel = fixture.nativeElement.querySelector('[data-field-key="result"] label');
+    expect(formulaLabel?.querySelector('.required-mark, .optional-mark')).toBeNull();
+
+    fixture.componentRef.setInput('readonly', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.form-requirements-legend')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.optional-mark')).toBeNull();
+  });
 });

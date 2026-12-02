@@ -1,13 +1,16 @@
 
 :host { display: block; min-width: 0; }
 .dynamic-form { display: grid; gap: 28px; }
+.form-requirements-legend { margin: 0; color: var(--dc-text-secondary); font-size: .8125rem; line-height: 1.5; }
+.form-requirements-legend .required-mark { color: var(--dc-danger); font-weight: 700; }
 .form-category { min-width: 0; margin: 0; }
 .form-category :is(h2, h3) { margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--dc-line); color: var(--dc-text); font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
 .field :is(label, .saved-label) { color: var(--dc-text-secondary); font-size: .8125rem; font-weight: 600; line-height: 1.5; }
-.field :is(label, .saved-label) > span { color: var(--dc-danger); }
+.field :is(label, .saved-label) > .required-mark { color: var(--dc-danger); margin-left: 2px; }
+.field :is(label, .saved-label) > .optional-mark { color: var(--dc-text-muted); font-weight: 400; font-size: .75rem; margin-left: 4px; }
 .field input, .field textarea, .field select { width: 100%; min-height: var(--dc-control-height); padding: 11px 12px; border: 1px solid var(--dc-control-line); border-radius: var(--dc-radius-control); background: var(--dc-paper); color: var(--dc-text); font: inherit; font-size: .9375rem; line-height: 1.5; box-sizing: border-box; }
 .field textarea { resize: vertical; min-height: 108px; }
 .field input:hover, .field textarea:hover, .field select:hover { border-color: var(--dc-brand); }

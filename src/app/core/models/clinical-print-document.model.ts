@@ -3,7 +3,7 @@ import { PrescriptionDocumentType } from './prescription.model';
 import { InsuranceInfo } from './patient.model';
 import { SignatureChoice } from './doctor-signature.model';
 
-export type GrowthPrintReference = 'AUTO' | 'OMS' | 'DOWN' | 'BOTH';
+export type GrowthPrintReference = 'AUTO' | 'OMS' | 'DOWN' | 'BOTH' | 'PRETERM';
 
 export type PrintDocumentReference = {
   patientId: number;

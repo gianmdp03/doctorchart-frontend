@@ -134,6 +134,52 @@ export class PatientBannerComponent {
     return g || 'No especificado';
   });
 
+  readonly pretermSummary = computed(() => {
+    const p = this.patient || this.activePatientService.activePatient();
+    const peri = p?.personalHistory?.perinatalInfo;
+    if (!p?.birthDate || peri?.gestationalAgeWeeks == null) return null;
+    const gaWeeks = peri.gestationalAgeWeeks;
+    const gaDays = peri.gestationalAgeDays ?? 0;
+    const totalGaDays = gaWeeks * 7 + gaDays;
+    if (totalGaDays >= 37 * 7) return null;
+    const birth = new Date(p.birthDate + 'T00:00:00');
+    const today = new Date(this.clock.day() + 'T00:00:00');
+    const ageDays = Math.floor((today.getTime() - birth.getTime()) / 86_400_000);
+    if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 730) return null;
+
+    const gaLabel = gaDays > 0 ? `${gaWeeks}+${gaDays} sem` : `${gaWeeks} sem`;
+
+    const correctedOrigin = new Date(birth.getTime());
+    correctedOrigin.setDate(correctedOrigin.getDate() + (280 - totalGaDays));
+    if (today < correctedOrigin) {
+      const pmaDays = totalGaDays + ageDays;
+      const pmaWeeks = Math.floor(pmaDays / 7);
+      const pmaRemDays = pmaDays % 7;
+      const pmaLabel = pmaRemDays > 0 ? `${pmaWeeks}+${pmaRemDays} sem` : `${pmaWeeks} sem`;
+      return `Prematuro · EG ${gaLabel} · EPM ${pmaLabel}`;
+    }
+
+    let years = today.getFullYear() - correctedOrigin.getFullYear();
+    let months = today.getMonth() - correctedOrigin.getMonth();
+    let days = today.getDate() - correctedOrigin.getDate();
+    if (days < 0) {
+      months--;
+      const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      days += prevMonth.getDate();
+    }
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+    const correctedLabel =
+      years === 0
+        ? months === 0
+          ? `${days} ${days === 1 ? 'día' : 'días'}`
+          : `${months} ${months === 1 ? 'mes' : 'meses'}${days > 0 ? ` y ${days} d` : ''}`
+        : `${years}a ${months}m`;
+    return `Prematuro · EG ${gaLabel} · Edad corregida: ${correctedLabel}`;
+  });
+
   readonly coverageInfo = computed(() => {
     const p = this.patient || this.activePatientService.activePatient();
     const ins = p?.insuranceInfo;

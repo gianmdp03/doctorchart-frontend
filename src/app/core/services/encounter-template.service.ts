@@ -43,6 +43,10 @@ export class EncounterTemplateService {
     return this.http.post<EncounterTemplate>(`${this.baseUrl}/${id}/restore`, { expectedVersion });
   }
 
+  resetToDefaults(id: number, expectedVersion: number): Observable<EncounterTemplate> {
+    return this.http.post<EncounterTemplate>(`${this.baseUrl}/${id}/reset-to-defaults`, { expectedVersion });
+  }
+
   importDefaults(): Observable<EncounterTemplatesResponse> {
     return this.http.post<EncounterTemplatesResponse>(`${this.baseUrl}/import-defaults`, {}).pipe(
       tap((res) => this._response.set(res)),

@@ -51,4 +51,26 @@ describe('PatientGrowthService', () => {
     expect(service.formatDate('2026-01-02T01:00:00Z')).toBe('01/01/2026');
     expect(service.formatDate('2024-06-15')).toBe('15/06/2024');
   });
+  it('saves perinatal profile via PUT /patients/{id}/perinatal-profile', () => {
+    const updated = { id: 7, version: 3 };
+    let result: unknown;
+    service
+      .savePerinatalProfile(7, {
+        expectedVersion: 2,
+        gestationalAgeWeeks: 31,
+        gestationalAgeDays: 4,
+        weightKg: 1.52,
+      })
+      .subscribe((data) => (result = data));
+    const request = http.expectOne((req) => req.url.endsWith('/patients/7/perinatal-profile'));
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      expectedVersion: 2,
+      gestationalAgeWeeks: 31,
+      gestationalAgeDays: 4,
+      weightKg: 1.52,
+    });
+    request.flush(updated);
+    expect(result).toEqual(updated);
+  });
 });

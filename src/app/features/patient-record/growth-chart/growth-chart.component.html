@@ -30,8 +30,18 @@
         </dd>
       </div>
       <div>
-        <dt>Edad en esa consulta</dt>
-        <dd>{{ latestMeasurement()?.ageFormatted ?? '—' }}</dd>
+        <dt>{{ isPreterm() ? (definition().x.variable === 'GESTATIONAL_AGE' ? 'Edad gestacional' : 'EPM / Edad') : 'Edad en esa consulta' }}</dt>
+        <dd>
+          @if (latestMeasurement(); as latest) {
+            @if (isPreterm()) {
+              {{ weeksDaysLabel(latest.x) }} ({{ definition().x.variable === 'GESTATIONAL_AGE' ? 'EG' : 'EPM' }}) · {{ latest.ageFormatted }}
+            } @else {
+              {{ latest.ageFormatted }}
+            }
+          } @else {
+            —
+          }
+        </dd>
       </div>
       <div>
         <dt>Fecha</dt>
@@ -39,7 +49,7 @@
       </div>
       @if (!usesStandardDeviations()) {
         <div>
-          <dt>Percentil OMS / Z</dt>
+          <dt>{{ isPreterm() ? 'Percentil INTERGROWTH-21st / Z' : 'Percentil OMS / Z' }}</dt>
           <dd>
             {{ latestMeasurement() ? percentileLabel(latestMeasurement()!) : '—' }}
             @if (latestMeasurement()?.evaluation) {
@@ -111,7 +121,9 @@
           {{
             usesStandardDeviations()
               ? 'Curvas de −3 a +3 desviaciones estándar, digitalizadas de las láminas del INAN.'
-              : 'Curvas OMS P3, P15, P50, P85 y P97.'
+              : isPreterm()
+                ? 'Curvas INTERGROWTH-21st P3, P10, P50, P90 y P97.'
+                : 'Curvas OMS P3, P15, P50, P85 y P97.'
           }}
           Eje horizontal: {{ xTitle() }}. Eje vertical: {{ yTitle() }}. Las mediciones se
           identifican con {{ markerLabel() }}. Sus valores y fechas están disponibles también en el
@@ -171,6 +183,23 @@
             class="bmi-transition-line"
             [attr.x1]="xScale()(24)"
             [attr.x2]="xScale()(24)"
+            [attr.y1]="plot.top"
+            [attr.y2]="plot.bottom"
+          />
+        }
+        @if (hasTermMarker()) {
+          <text
+            class="bmi-period-label"
+            [attr.x]="xScale()(37)"
+            y="14"
+            text-anchor="middle"
+          >
+            37 sem (Término)
+          </text>
+          <line
+            class="bmi-transition-line"
+            [attr.x1]="xScale()(37)"
+            [attr.x2]="xScale()(37)"
             [attr.y1]="plot.top"
             [attr.y2]="plot.bottom"
           />
@@ -420,7 +449,7 @@
         </li>
       } @else {
         <li><span class="legend-sample median"></span>P50 (mediana)</li>
-        <li><span class="legend-sample middle"></span>P15 y P85</li>
+        <li><span class="legend-sample middle"></span>{{ middlePercentileLabel() }}</li>
         <li><span class="legend-sample outer"></span>P3 y P97</li>
       }
     </ul>
@@ -430,6 +459,12 @@
           >Myrelid et al. (2002)</a
         >
         · INAN, lámina {{ definition().pdfPage }} digitalizada (aprox.)
+      } @else if (isPreterm()) {
+        <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
+          >Consenso SAP · INTERGROWTH-21st · fuente oficial</a
+        >
+        · Referencia para prematuros (P3, P10, P50, P90 y P97). Evalúa por edad gestacional y edad
+        posmenstrual (EPM); no reemplaza el criterio clínico.
       } @else {
         <a [href]="definition().source" target="_blank" rel="noopener noreferrer"
           >{{ definition().reference.replace('WHO', 'OMS') }} · fuente oficial</a

@@ -128,7 +128,10 @@
             [readonly]="editorReadonly()" (definitionChange)="onPatientDefinitionChange($event)"
             (categorySelected)="onPatientCategorySelected($event)" />
         } @else if (activeStep().kind === 'encounter') {
-          <app-clinical-history-templates-manager [readonly]="editorReadonly()" />
+          <app-clinical-history-templates-manager
+            [readonly]="editorReadonly()"
+            [warnChartFields]="current.modulesConfig.GROWTH_CHARTS === true"
+          />
         } @else {
           <p>Tu especialidad seleccionada es {{ workspace()?.specialty?.name }}.</p>
           <button type="button" class="dc-button secondary-button" [disabled]="editorReadonly()" (click)="goToStep(0)">Revisar la selección de especialidad</button>

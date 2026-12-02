@@ -284,4 +284,63 @@ describe('GrowthChartComponent — all twenty official references', () => {
  expect(component.xScale()(component.axes().x.max)).toBe(310);expect(component.yScale()(component.axes().y.min)).toBe(255);
  expect(fixture.nativeElement.querySelectorAll('.reference-curve').length).toBe(5);expect(component.chart().points).toEqual(points);saveVisual(fixture.nativeElement, chart.definition.id + '-compact');fixture.destroy(); }
  });
+  it('renders INTERGROWTH-21st preterm charts with week axes, P10/P90 legend and 37w term marker', () => {
+    const pretermChart = {
+      definition: {
+        id: 'preterm_png_weight_boys',
+        pdfNumber: 7,
+        pdfPage: 0,
+        indicator: 'WEIGHT' as const,
+        title: 'Crecimiento posnatal prematuros · Peso · Niños',
+        sex: 'MALE' as const,
+        ageMinMonths: 27,
+        ageMaxMonths: 64,
+        reference: 'INTERGROWTH-21st' as const,
+        dataset: 'preterm_png_weight_boys',
+        measurementMode: 'RECUMBENT',
+        x: { variable: 'POSTMENSTRUAL_AGE' as const, unit: 'semanas', min: 27, max: 64, step: 4, minorStep: 1 },
+        y: { variable: 'WEIGHT' as const, unit: 'kg', min: 0, max: 11, step: 1, minorStep: 0.5 },
+        percentiles: [3, 10, 50, 90, 97],
+        source: 'https://www.sap.org.ar/',
+      },
+      curves: [
+        { x: 27, values: [0.45, 0.51, 0.67, 0.88, 0.99] },
+        { x: 37, values: [2.1, 2.35, 2.8, 3.3, 3.6] },
+        { x: 64, values: [5.5, 6.0, 7.1, 8.3, 8.9] },
+      ],
+      provenance: {},
+      applicable: true,
+      points: [
+        {
+          source: 'ENCOUNTER' as const,
+          encounterId: 42,
+          date: '2026-02-01',
+          ageDays: 35,
+          ageFormatted: '1 mes y 4 días',
+          measurementMode: 'RECUMBENT' as const,
+          weightKg: 2.3,
+          heightCm: null,
+          headCircumferenceCm: null,
+          x: 35,
+          value: 2.3,
+          evaluation: { zScore: -0.4, percentile: 34.46 },
+        },
+      ],
+      omitted: 0,
+    };
+
+    const fixture = TestBed.createComponent(GrowthChartComponent);
+    fixture.componentRef.setInput('chart', pretermChart);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(fixture.componentInstance.isPreterm()).toBe(true);
+    expect(fixture.componentInstance.hasTermMarker()).toBe(true);
+    expect(text).toContain('27 a 64 semanas EPM');
+    expect(text).toContain('P10 y P90');
+    expect(text).toContain('37 sem (Término)');
+    expect(text).toContain('Edad posmenstrual (semanas)');
+    expect(text).toContain('Consenso SAP · INTERGROWTH-21st');
+    fixture.destroy();
+  });
 });

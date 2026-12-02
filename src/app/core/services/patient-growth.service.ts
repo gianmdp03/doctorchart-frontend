@@ -8,6 +8,17 @@ import {
   MeasurementMode,
   PatientGrowthResponse,
 } from '../models/growth-chart.model';
+import { PatientDetailDTO } from '../models/patient.model';
+
+export interface PerinatalProfileUpdateRequest {
+  expectedVersion: number;
+  gestationalAgeWeeks: number | null;
+  gestationalAgeDays: number | null;
+  weightKg?: number | null;
+  heightCm?: number | null;
+  headCircumferenceCm?: number | null;
+  reason?: string;
+}
 
 /** Transport only. Reference selection, LMS and derived measurements belong to the backend. */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +36,15 @@ export class PatientGrowthService {
     return this.http.get<PatientGrowthResponse>(
       `${environment.apiUrl}/patients/${patientId}/growth`,
       { params },
+    );
+  }
+  savePerinatalProfile(
+    patientId: number,
+    payload: PerinatalProfileUpdateRequest,
+  ): Observable<PatientDetailDTO> {
+    return this.http.put<PatientDetailDTO>(
+      `${environment.apiUrl}/patients/${patientId}/perinatal-profile`,
+      payload,
     );
   }
   formatDate(value: string): string {

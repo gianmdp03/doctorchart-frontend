@@ -279,3 +279,24 @@ fieldset {
   line-height: 1.8;
   margin: 16px 0;
 }
+
+.chart-warning-banner {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--dc-danger, #dc2626) 40%, transparent);
+  border-radius: 10px;
+  background: var(--dc-danger-soft, #fef2f2);
+  color: var(--dc-ink, #0f172a);
+}
+
+.chart-warning-banner p {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.chart-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

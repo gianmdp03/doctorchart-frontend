@@ -4,6 +4,11 @@ export interface AnthropometricMeasurements {
   headCircumferenceCm?: number | null;
 }
 
+export interface PerinatalInfo {
+  gestationalAgeWeeks?: number | null;
+  gestationalAgeDays?: number | null;
+}
+
 export interface GuardianInfo {
   fatherFullName?: string;
   motherFullName?: string;
@@ -21,6 +26,7 @@ export interface PersonalHistory {
   allergies?: string[];
   habitualMedication?: string[];
   birthMeasurements?: AnthropometricMeasurements;
+  perinatalInfo?: PerinatalInfo | null;
 }
 
 export interface FamilyHistory {

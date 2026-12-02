@@ -3,7 +3,15 @@ export type MeasurementMode = 'RECUMBENT' | 'STANDING' | 'UNKNOWN';
 export type GrowthMetricType =
   'WEIGHT' | 'LENGTH' | 'HEIGHT' | 'HEAD_CIRCUMFERENCE' | 'WEIGHT_LENGTH' | 'WEIGHT_HEIGHT' | 'BMI';
 export interface GrowthAxis {
-  variable: 'AGE' | 'LENGTH' | 'HEIGHT' | 'WEIGHT' | 'HEAD_CIRCUMFERENCE' | 'BMI';
+  variable:
+    | 'AGE'
+    | 'GESTATIONAL_AGE'
+    | 'POSTMENSTRUAL_AGE'
+    | 'LENGTH'
+    | 'HEIGHT'
+    | 'WEIGHT'
+    | 'HEAD_CIRCUMFERENCE'
+    | 'BMI';
   unit: string;
   min: number;
   max: number;
@@ -19,7 +27,7 @@ export interface GrowthChartDefinition {
   sex: BiologicalSex;
   ageMinMonths: number;
   ageMaxMonths: number;
-  reference: 'WHO 2006' | 'WHO 2007' | 'Myrelid 2002';
+  reference: 'WHO 2006' | 'WHO 2007' | 'Myrelid 2002' | 'INTERGROWTH-21st';
   dataset: string;
   measurementMode: string;
   x: GrowthAxis;
@@ -65,6 +73,16 @@ export interface PatientGrowthChart extends GrowthReferenceChart {
   points: PatientGrowthPoint[];
   omitted: number;
 }
+export interface PatientPerinatalGrowthInfo {
+  gestationalAgeWeeks: number;
+  gestationalAgeDays: number;
+  totalGestationalDays: number;
+  isPreterm: boolean;
+  postmenstrualWeeks: number;
+  correctedAgeDays?: number | null;
+  correctedAgeFormatted?: string | null;
+}
+
 export interface PatientGrowthResponse {
   patientId: number;
   birthDate: string;
@@ -76,4 +94,6 @@ export interface PatientGrowthResponse {
   status: 'READY' | 'INVALID_BIRTH_DATE' | 'REFERENCE_SEX_REQUIRED';
   observations: GrowthObservation[];
   charts: PatientGrowthChart[];
+  perinatal?: PatientPerinatalGrowthInfo | null;
+  pretermCharts?: PatientGrowthChart[];
 }

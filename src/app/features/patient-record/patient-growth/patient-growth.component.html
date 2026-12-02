@@ -40,8 +40,8 @@
           <button
             type="button"
             class="growth-pill-btn"
-            [class.active]="!isDown()"
-            [attr.aria-pressed]="!isDown()"
+            [class.active]="growth.referenceFamily() === 'GENERAL'"
+            [attr.aria-pressed]="growth.referenceFamily() === 'GENERAL'"
             (click)="growth.referenceFamily.set('GENERAL')"
           >
             Curvas generales OMS
@@ -54,6 +54,15 @@
             (click)="growth.referenceFamily.set('DOWN')"
           >
             Síndrome de Down
+          </button>
+          <button
+            type="button"
+            class="growth-pill-btn"
+            [class.active]="isPretermTab()"
+            [attr.aria-pressed]="isPretermTab()"
+            (click)="growth.referenceFamily.set('PRETERM')"
+          >
+            Prematuros (INTERGROWTH-21st)
           </button>
         </div>
       </div>
@@ -91,8 +100,131 @@
       @if (isDown()) {
         <h3 class="down-growth-title">Curvas de crecimiento para síndrome de Down</h3>
       }
+      @if (isPretermTab()) {
+        <section class="preterm-perinatal-card" aria-labelledby="preterm-perinatal-heading">
+          <div class="preterm-perinatal-header">
+            <div>
+              <h3 id="preterm-perinatal-heading" class="down-growth-title">
+                Datos perinatales y curvas INTERGROWTH-21st
+              </h3>
+              @if (growth.perinatal(); as peri) {
+                <p class="preterm-summary">
+                  <strong>EG al nacer:</strong> {{ peri.gestationalAgeWeeks }}+{{
+                    peri.gestationalAgeDays
+                  }}
+                  sem ·
+                  {{ peri.isPreterm ? 'Recién nacido prematuro (<37 sem)' : 'Recién nacido de término (≥37 sem)' }}
+                  @if (peri.isPreterm && pretermPmaSummary()) {
+                    · <strong>Edad posmenstrual actual:</strong> {{ pretermPmaSummary() }}
+                  }
+                  @if (peri.isPreterm && peri.correctedAgeFormatted) {
+                    · <strong>Edad corregida:</strong> {{ peri.correctedAgeFormatted }}
+                  }
+                </p>
+              } @else {
+                <p class="preterm-summary">
+                  Edad gestacional al nacer sin registrar. Estos datos se guardan en el perfil del
+                  paciente y no dependen de la plantilla de historia clínica.
+                </p>
+              }
+            </div>
+            @if (!editingPerinatal()) {
+              <button
+                type="button"
+                class="growth-pill-btn"
+                data-testid="edit-perinatal-profile-btn"
+                (click)="openPerinatalEditor()"
+              >
+                {{ growth.perinatal() ? 'Editar datos perinatales' : 'Registrar edad gestacional' }}
+              </button>
+            }
+          </div>
+          @if (editingPerinatal()) {
+            <form
+              class="preterm-perinatal-form"
+              [formGroup]="perinatalForm"
+              (ngSubmit)="savePerinatalProfile()"
+            >
+              <div class="preterm-form-grid">
+                <label>
+                  Semanas de gestación (opcional)
+                  <input
+                    type="number"
+                    min="22"
+                    max="44"
+                    formControlName="gestationalAgeWeeks"
+                    placeholder="Ej. 32"
+                  />
+                </label>
+                <label>
+                  Días (0–6)
+                  <input
+                    type="number"
+                    min="0"
+                    max="6"
+                    formControlName="gestationalAgeDays"
+                  />
+                </label>
+                <label>
+                  Peso al nacer (kg, opcional)
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    max="10"
+                    formControlName="weightKg"
+                  />
+                </label>
+                <label>
+                  Longitud al nacer (cm, opcional)
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="10"
+                    max="80"
+                    formControlName="heightCm"
+                  />
+                </label>
+                <label>
+                  Perímetro cefálico al nacer (cm, opcional)
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="10"
+                    max="60"
+                    formControlName="headCircumferenceCm"
+                  />
+                </label>
+              </div>
+              @if (perinatalValidationError() || growth.perinatalSaveError()) {
+                <p class="perinatal-error" role="alert">
+                  {{ perinatalValidationError() || growth.perinatalSaveError() }}
+                </p>
+              }
+              <div class="preterm-form-actions">
+                <button
+                  type="submit"
+                  class="growth-pill-btn active"
+                  [disabled]="growth.savingPerinatal()"
+                >
+                  {{ growth.savingPerinatal() ? 'Guardando…' : 'Guardar datos perinatales' }}
+                </button>
+                <button
+                  type="button"
+                  class="growth-pill-btn"
+                  [disabled]="growth.savingPerinatal()"
+                  (click)="cancelPerinatalEditor()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
       @if (
         !isDown() &&
+        !isPretermTab() &&
         response.referenceSex === 'FEMALE' &&
         response.ageDays >= 731 &&
         response.ageDays <= 1856
@@ -105,6 +237,11 @@
       @if (isDown() && response.sexSource !== 'SYSTEM_SEX') {
         <p class="growth-state" role="status">
           Registrá el sexo en la ficha del paciente para seleccionar estas curvas.
+        </p>
+      } @else if (isPretermTab() && !growth.perinatal()) {
+        <p class="growth-state" role="status">
+          Registrá la edad gestacional al nacer en el panel superior para evaluar tamaño al nacer
+          (24 a 42+6 sem EG) y crecimiento posnatal de prematuros (27 a 64 sem EPM).
         </p>
       } @else if (metricOptions().length === 0) {
         <p class="growth-state" role="status">
@@ -156,13 +293,42 @@
             </button>
           </div>
         </div>
-        @for (chart of visibleCharts(); track chart.definition.id) {
-          <app-growth-chart [chart]="chart" [encounters]="encounters()" />
+        @if (isPretermTab()) {
+          @if (visiblePretermBirthCharts().length > 0) {
+            <h4 class="preterm-section-heading">Evaluación al nacer (Edad gestacional)</h4>
+            @for (chart of visiblePretermBirthCharts(); track chart.definition.id) {
+              <app-growth-chart [chart]="chart" [encounters]="encounters()" />
+            }
+          }
+          @if (visiblePretermPostnatalCharts().length > 0) {
+            <h4 class="preterm-section-heading">
+              Seguimiento posnatal longitudinal (27 a 64 sem EPM)
+            </h4>
+            @for (chart of visiblePretermPostnatalCharts(); track chart.definition.id) {
+              <app-growth-chart [chart]="chart" [encounters]="encounters()" />
+            }
+          } @else if (growth.perinatal() && !growth.perinatal()!.isPreterm) {
+            <p class="growth-note">
+              El seguimiento posnatal INTERGROWTH-21st (27 a 64 semanas EPM) se habilita cuando la
+              edad gestacional al nacer es menor a 37 semanas.
+            </p>
+          }
+        } @else {
+          @for (chart of visibleCharts(); track chart.definition.id) {
+            <app-growth-chart [chart]="chart" [encounters]="encounters()" />
+          }
         }
       }
       <p class="growth-note">
-        Edad cronológica calculada con fechas locales de la zona horaria del dispositivo. El sistema
-        no dispone de una política validada de edad corregida por prematuridad.
+        @if (isPretermTab()) {
+          Curvas INTERGROWTH-21st (Consenso SAP 2020) completamente separadas de OMS y Síndrome de
+          Down: evalúan tamaño al nacer por edad gestacional y seguimiento posnatal de prematuros
+          (&lt;37 sem) entre 27 y 64 semanas de edad posmenstrual.
+        } @else {
+          Edad cronológica calculada con fechas locales de la zona horaria del dispositivo. Para
+          recién nacidos prematuros (&lt;37 semanas), utilizá la solapa «Prematuros
+          (INTERGROWTH-21st)».
+        }
       </p>
     }
   }

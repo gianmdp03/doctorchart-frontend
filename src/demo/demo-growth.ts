@@ -7,10 +7,13 @@ import {
   PatientGrowthChart,
   PatientGrowthPoint,
   PatientGrowthResponse,
+  PatientPerinatalGrowthInfo,
 } from '../app/core/models/growth-chart.model';
+import { PerinatalInfo } from '../app/core/models/clinical-records.model';
 
 const DAYS_PER_MONTH = 30.4375;
 const CENTILE_Z = [-1.8807936081512509, -1.0364333894937898, 0, 1.0364333894937898, 1.8807936081512509];
+const PRETERM_CENTILE_Z = [-1.8807936081512509, -1.2815515655446004, 0, 1.2815515655446004, 1.8807936081512509];
 
 let cachedCatalog: GrowthReferenceChart[] | null = null;
 
@@ -66,22 +69,27 @@ function interpolateCurveValues(curves: GrowthReferenceChart['curves'], x: numbe
   });
 }
 
-function evaluateAgainstPercentiles(curves: GrowthReferenceChart['curves'], x: number, value: number): GrowthEvaluation | null {
+function evaluateAgainstPercentiles(
+  curves: GrowthReferenceChart['curves'],
+  x: number,
+  value: number,
+  centiles: readonly number[] = CENTILE_Z,
+): GrowthEvaluation | null {
   const vals = interpolateCurveValues(curves, x);
   if (!vals || vals.length !== 5 || vals.some((v) => v == null)) return null;
   const nums = vals as number[];
   let z: number;
   if (value <= nums[0]) {
-    const slope = (CENTILE_Z[1] - CENTILE_Z[0]) / Math.max(1e-6, nums[1] - nums[0]);
-    z = CENTILE_Z[0] + (value - nums[0]) * slope;
+    const slope = (centiles[1] - centiles[0]) / Math.max(1e-6, nums[1] - nums[0]);
+    z = centiles[0] + (value - nums[0]) * slope;
   } else if (value >= nums[4]) {
-    const slope = (CENTILE_Z[4] - CENTILE_Z[3]) / Math.max(1e-6, nums[4] - nums[3]);
-    z = CENTILE_Z[4] + (value - nums[4]) * slope;
+    const slope = (centiles[4] - centiles[3]) / Math.max(1e-6, nums[4] - nums[3]);
+    z = centiles[4] + (value - nums[4]) * slope;
   } else {
     let idx = 0;
     while (idx < 3 && value > nums[idx + 1]) idx++;
     const f = (value - nums[idx]) / Math.max(1e-6, nums[idx + 1] - nums[idx]);
-    z = CENTILE_Z[idx] + f * (CENTILE_Z[idx + 1] - CENTILE_Z[idx]);
+    z = centiles[idx] + f * (centiles[idx + 1] - centiles[idx]);
   }
   if (!Number.isFinite(z)) return null;
   if (z < -3) return { zScore: z, percentile: null, percentileLimit: '<0.135' };
@@ -198,6 +206,7 @@ export function buildPatientGrowthResponse(
     requestedSex?: BiologicalSex | null;
     observations: GrowthObservation[];
     measurementModes?: Record<string, Exclude<MeasurementMode, 'UNKNOWN'>>;
+    perinatalInfo?: PerinatalInfo | null;
   },
 ): PatientGrowthResponse {
   const ageDays = ageDaysBetween(params.birthDate, params.asOfDate);
@@ -257,6 +266,14 @@ export function buildPatientGrowthResponse(
       return { ...c, applicable, points, omitted };
     });
 
+  const perinatal = buildPerinatalSummary(params.perinatalInfo, ageDays);
+  const pretermCharts = buildDemoPretermCharts(
+    effectiveSex,
+    params.perinatalInfo ?? null,
+    ageDays,
+    overriddenObs,
+  );
+
   return {
     patientId: params.patientId,
     birthDate: params.birthDate,
@@ -268,5 +285,170 @@ export function buildPatientGrowthResponse(
     status: 'READY',
     observations: overriddenObs,
     charts,
+    perinatal,
+    pretermCharts,
   };
+}
+
+function buildPerinatalSummary(
+  info: PerinatalInfo | null | undefined,
+  ageDays: number,
+): PatientPerinatalGrowthInfo | null {
+  if (!info || info.gestationalAgeWeeks == null) return null;
+  const gaWeeks = info.gestationalAgeWeeks;
+  const gaDays = info.gestationalAgeDays ?? 0;
+  const totalGestationalDays = gaWeeks * 7 + gaDays;
+  const isPreterm = totalGestationalDays < 37 * 7;
+  const correctedAgeDays = isPreterm ? ageDays - (280 - totalGestationalDays) : null;
+  return {
+    gestationalAgeWeeks: gaWeeks,
+    gestationalAgeDays: gaDays,
+    totalGestationalDays,
+    isPreterm,
+    postmenstrualWeeks: (totalGestationalDays + Math.max(0, ageDays)) / 7,
+    ...(correctedAgeDays !== null ? { correctedAgeDays } : {}),
+  };
+}
+
+function buildDemoPretermCharts(
+  sex: BiologicalSex,
+  info: PerinatalInfo | null,
+  ageDays: number,
+  observations: GrowthObservation[],
+): PatientGrowthChart[] {
+  const sexNum = sex === 'MALE' ? 1 : 0;
+  const sexKey = sex === 'MALE' ? 'boys' : 'girls';
+  const sexLabel = sex === 'MALE' ? 'Niños' : 'Niñas';
+  const gaDays =
+    info && info.gestationalAgeWeeks != null
+      ? info.gestationalAgeWeeks * 7 + (info.gestationalAgeDays ?? 0)
+      : null;
+  const isPreterm = gaDays !== null && gaDays < 259;
+
+  const evalParam = (mu: number, sigma: number, logNormal: boolean, z: number): number =>
+    logNormal ? Math.exp(mu + z * sigma) : mu + z * sigma;
+
+  const makePNGCurves = (
+    metric: 'WEIGHT' | 'LENGTH' | 'HEAD_CIRCUMFERENCE',
+    x: number,
+  ): [number, number, boolean] => {
+    const x2 = x * x;
+    if (metric === 'WEIGHT') {
+      return [
+        2.591277 - 0.01155 * Math.sqrt(x) - 2201.705 / x2 + 0.0911639 * sexNum,
+        0.1470258 + 505.92394 / x2 - (140.0576 / x2) * Math.log(x),
+        true,
+      ];
+    }
+    if (metric === 'LENGTH') {
+      return [
+        4.136244 - 547.0018 / x2 + 0.0026066 * x + 0.0314961 * sexNum,
+        0.050489 + 310.44761 / x2 - (90.0742 / x2) * Math.log(x),
+        true,
+      ];
+    }
+    return [
+      55.53617 - 852.0059 / x + 0.7957903 * sexNum,
+      3.0582292 + 3910.05 / x2 - 180.5625 / x,
+      false,
+    ];
+  };
+
+  const specs: Array<{
+    id: string;
+    indicator: 'WEIGHT' | 'LENGTH' | 'HEAD_CIRCUMFERENCE';
+    title: string;
+    yMin: number;
+    yMax: number;
+    yStep: number;
+    yMinor: number;
+    unit: string;
+  }> = [
+    {
+      id: `preterm_png_weight_${sexKey}`,
+      indicator: 'WEIGHT',
+      title: `Crecimiento posnatal prematuros · Peso · ${sexLabel}`,
+      yMin: 0,
+      yMax: 11,
+      yStep: 1,
+      yMinor: 0.5,
+      unit: 'kg',
+    },
+    {
+      id: `preterm_png_length_${sexKey}`,
+      indicator: 'LENGTH',
+      title: `Crecimiento posnatal prematuros · Longitud · ${sexLabel}`,
+      yMin: 30,
+      yMax: 80,
+      yStep: 5,
+      yMinor: 1,
+      unit: 'cm',
+    },
+    {
+      id: `preterm_png_head_${sexKey}`,
+      indicator: 'HEAD_CIRCUMFERENCE',
+      title: `Crecimiento posnatal prematuros · Perímetro cefálico · ${sexLabel}`,
+      yMin: 20,
+      yMax: 50,
+      yStep: 5,
+      yMinor: 1,
+      unit: 'cm',
+    },
+  ];
+
+  return specs.map((sp) => {
+    const curves = [];
+    for (let w = 27; w <= 64; w++) {
+      const [mu, sigma, ln] = makePNGCurves(sp.indicator, w);
+      curves.push({ x: w, values: PRETERM_CENTILE_Z.map((z) => evalParam(mu, sigma, ln, z)) });
+    }
+    const pmaNow = gaDays !== null ? gaDays + ageDays : -1;
+    const applicable = isPreterm && pmaNow >= 189 && pmaNow <= 448;
+    const points: PatientGrowthPoint[] = [];
+    if (isPreterm && gaDays !== null) {
+      for (const obs of observations) {
+        if (obs.source === 'BIRTH' || obs.ageDays <= 0) continue;
+        const obsPmaDays = gaDays + obs.ageDays;
+        if (obsPmaDays < 189 || obsPmaDays > 448) continue;
+        const val =
+          sp.indicator === 'WEIGHT'
+            ? obs.weightKg
+            : sp.indicator === 'LENGTH'
+              ? obs.heightCm
+              : obs.headCircumferenceCm;
+        if (!val || val <= 0) continue;
+        const x = obsPmaDays / 7;
+        points.push({
+          ...obs,
+          x,
+          value: val,
+          evaluation: evaluateAgainstPercentiles(curves, x, val, PRETERM_CENTILE_Z),
+        });
+      }
+    }
+    return {
+      definition: {
+        id: sp.id,
+        pdfNumber: 1,
+        pdfPage: 0,
+        indicator: sp.indicator,
+        title: sp.title,
+        sex,
+        ageMinMonths: 27,
+        ageMaxMonths: 64,
+        reference: 'INTERGROWTH-21st',
+        dataset: sp.id,
+        measurementMode: 'RECUMBENT',
+        x: { variable: 'POSTMENSTRUAL_AGE', unit: 'semanas', min: 27, max: 64, step: 4, minorStep: 1 },
+        y: { variable: sp.indicator, unit: sp.unit, min: sp.yMin, max: sp.yMax, step: sp.yStep, minorStep: sp.yMinor },
+        percentiles: [3, 10, 50, 90, 97],
+        source: 'https://www.sap.org.ar/uploads/consensos/consensos_recomendaciones-para-la-evaluacion-del-tamano-al-nacer-y-del-crecimiento-posnatal-de-los-recien-nacidos-prematuros-106.pdf',
+      },
+      curves,
+      provenance: {},
+      applicable,
+      points,
+      omitted: 0,
+    };
+  });
 }

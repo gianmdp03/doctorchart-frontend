@@ -99,6 +99,19 @@
           @if (error() && !fieldDraft()) {
             <p class="error" role="alert">{{ error() }}</p>
           }
+          @if (pendingChartWarning(); as warning) {
+            <div class="chart-warning-banner" role="alert" aria-label="Advertencia sobre gráficos de crecimiento">
+              <p>{{ warning.message }}</p>
+              <div class="chart-warning-actions">
+                <button type="button" class="danger" (click)="confirmChartWarning()">
+                  Quitar igualmente
+                </button>
+                <button type="button" (click)="cancelChartWarning()">
+                  Conservar
+                </button>
+              </div>
+            </div>
+          }
           @if (!category.enabled) {
             <p class="notice">
               Esta categoría está desactivada. Podés editarla y volver a activarla.

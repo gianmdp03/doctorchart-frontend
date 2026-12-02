@@ -6,7 +6,7 @@ import { interval, of, Subscription, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
 import { WorkspaceStore } from '../../../core/services/workspace.store';
-import { PatientGrowthService } from '../../../core/services/patient-growth.service';
+import { PatientGrowthService, PerinatalProfileUpdateRequest } from '../../../core/services/patient-growth.service';
 import {
   BiologicalSex,
   GrowthMetricType,
@@ -14,6 +14,8 @@ import {
   PatientGrowthResponse,
 } from '../../../core/models/growth-chart.model';
 import { DownGrowthMetric, selectDownGrowthCharts } from './down-growth-reference';
+
+export type GrowthReferenceFamily = 'GENERAL' | 'DOWN' | 'PRETERM';
 
 /** Record-scoped state survives tabs; confirmations and responses never cross patients/accounts. */
 @Injectable()
@@ -29,15 +31,30 @@ export class PatientGrowthStore {
   private readSubscription?: Subscription;
   private readonly today = signal(this.userDay());
   readonly selectedGrowthMetric = signal<GrowthMetricType | 'ALL'>('WEIGHT');
-  readonly referenceFamily = signal<'GENERAL' | 'DOWN'>('GENERAL');
+  readonly referenceFamily = signal<GrowthReferenceFamily>('GENERAL');
   readonly selectedDownMetric = signal<DownGrowthMetric | 'ALL'>('ALL');
+  readonly selectedPretermMetric = signal<GrowthMetricType | 'ALL'>('ALL');
   readonly showHistorical = signal(false);
   readonly response = signal<PatientGrowthResponse | null>(null);
   readonly confirmedSex = signal<BiologicalSex | null>(null);
   readonly isLoadingGrowthCurves = signal(false);
   readonly growthError = signal<string | null>(null);
+  readonly savingPerinatal = signal(false);
+  readonly perinatalSaveError = signal<string | null>(null);
   readonly patientSex = computed(() => this.response()?.referenceSex || null);
+  readonly perinatal = computed(() => this.response()?.perinatal ?? null);
   readonly downCharts = computed(() => selectDownGrowthCharts(this.response(), this.showHistorical()));
+  readonly pretermCharts = computed(() =>
+    (this.response()?.pretermCharts ?? []).filter(
+      (c) => c.applicable || (this.showHistorical() && c.points.length > 0),
+    ),
+  );
+  readonly pretermBirthCharts = computed(() =>
+    this.pretermCharts().filter((c) => c.definition.x.variable === 'GESTATIONAL_AGE'),
+  );
+  readonly pretermPostnatalCharts = computed(() =>
+    this.pretermCharts().filter((c) => c.definition.x.variable === 'POSTMENSTRUAL_AGE'),
+  );
   readonly backendGrowthMeasurements = computed(() => this.response()?.observations ?? []);
   readonly availableCharts = computed(() =>
     (this.response()?.charts ?? []).filter(
@@ -46,6 +63,7 @@ export class PatientGrowthStore {
   );
   readonly categories = computed(() => this.categoriesFor(this.availableCharts()));
   readonly downCategories = computed(() => this.categoriesFor(this.downCharts()));
+  readonly pretermCategories = computed(() => this.categoriesFor(this.pretermCharts()));
   readonly effectiveMetric = computed(() => {
     const selected = this.selectedGrowthMetric();
     return selected === 'ALL' || this.categories().some((c) => c.indicator === selected)
@@ -115,6 +133,8 @@ export class PatientGrowthStore {
           this.selectedGrowthMetric.set('WEIGHT');
           this.referenceFamily.set('GENERAL');
           this.selectedDownMetric.set('ALL');
+          this.selectedPretermMetric.set('ALL');
+          this.perinatalSaveError.set(null);
           this.showHistorical.set(false);
         }
         if (patient?.id) this.loadGrowthCurves(patient.id);
@@ -155,6 +175,32 @@ export class PatientGrowthStore {
   reload(): void {
     const id = this.activePatientService.patientId();
     if (id) this.loadGrowthCurves(id);
+  }
+  savePerinatalProfile(
+    payload: PerinatalProfileUpdateRequest,
+    onSuccess?: () => void,
+  ): void {
+    const patientId = this.activePatientService.patientId();
+    if (!patientId || this.savingPerinatal()) return;
+    this.savingPerinatal.set(true);
+    this.perinatalSaveError.set(null);
+    this.growthService
+      .savePerinatalProfile(patientId, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updatedPatient) => {
+          this.savingPerinatal.set(false);
+          this.activePatientService.setActivePatient(updatedPatient);
+          this.loadGrowthCurves(patientId);
+          onSuccess?.();
+        },
+        error: (err) => {
+          this.savingPerinatal.set(false);
+          this.perinatalSaveError.set(
+            err?.error?.message ?? 'No se pudieron guardar los datos perinatales.',
+          );
+        },
+      });
   }
   loadGrowthCurves(patientId: number): void {
     const revision = ++this.growthRead;

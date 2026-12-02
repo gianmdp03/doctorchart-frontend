@@ -187,4 +187,27 @@ describe('PatientBannerComponent', () => {
     unobservedComponent.goToCurves();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/patients', mockPatient.id], { queryParams: { tab: 'growth' } });
   });
+
+  it('shows preterm gestational age badge when premature under 2 years old while keeping chronological age', () => {
+    const today = new Date();
+    const birth = new Date(today.getFullYear(), today.getMonth() - 3, today.getDate());
+    const yyyy = birth.getFullYear();
+    const mm = String(birth.getMonth() + 1).padStart(2, '0');
+    const dd = String(birth.getDate()).padStart(2, '0');
+    const pretermPatient: PatientDetailDTO = {
+      ...mockPatient,
+      birthDate: `${yyyy}-${mm}-${dd}`,
+      personalHistory: {
+        ...mockPatient.personalHistory,
+        perinatalInfo: { gestationalAgeWeeks: 32, gestationalAgeDays: 0 },
+      },
+    };
+    activePatientServiceMock.activePatient.set(pretermPatient);
+    component.patient = pretermPatient;
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector('[data-testid="preterm-banner-badge"]');
+    expect(badge?.textContent).toContain('Prematuro · EG 32 sem · Edad corregida:');
+    expect(fixture.nativeElement.textContent).toContain('Edad: 3 meses');
+  });
 });

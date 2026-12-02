@@ -272,6 +272,16 @@
         </div>
 
         @if (!readonly()) {
+          @if (canResetToDefaults()) {
+            <button
+              type="button"
+              class="tm-btn tm-btn-ghost-danger"
+              [disabled]="saving()"
+              (click)="requestResetEditor()"
+            >
+              Restaurar valores por defecto
+            </button>
+          }
           <button
             type="button"
             class="tm-btn tm-btn-primary"
@@ -282,6 +292,33 @@
           </button>
         }
       </div>
+
+      @if (confirmingResetEditor()) {
+        <div class="tm-inline-confirm" role="region" aria-label="Confirmar restauración de plantilla">
+          <p>
+            ¿Restaurar «{{ editingTemplate()?.name }}» a sus valores por defecto? Se perderán las
+            personalizaciones actuales de este preset (las consultas ya registradas no cambian).
+          </p>
+          <div class="tm-inline-confirm-actions">
+            <button
+              type="button"
+              class="tm-btn tm-btn-danger"
+              [disabled]="saving()"
+              (click)="confirmResetEditor()"
+            >
+              Confirmar restauración
+            </button>
+            <button
+              type="button"
+              class="tm-btn tm-btn-secondary"
+              [disabled]="saving()"
+              (click)="cancelResetEditor()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      }
 
       @if (hasUnsavedChanges() && !confirmingDiscardEditor()) {
         <div class="tm-alert" role="status" aria-live="polite">
@@ -317,6 +354,8 @@
         [standaloneHeading]="true"
         [definition]="formDef"
         section="encounterForm"
+        [warnChartFields]="effectiveWarnChartFields()"
+        [hasSystemDefault]="canResetToDefaults()"
         [readonly]="readonly()"
         (definitionChange)="onEditorDefinitionChange($event)"
       />

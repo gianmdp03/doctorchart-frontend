@@ -632,4 +632,48 @@ describe('FormFieldEditorComponent canonical wizard', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.field-error')).toBeNull();
   });
+
+  it('warns before removing or disabling chart-feeding fields when warnChartFields is enabled', () => {
+    fixture.componentRef.setInput('warnChartFields', true);
+    fixture.componentRef.setInput('hasSystemDefault', true);
+    load({
+      categories: [
+        {
+          key: 'measurements',
+          title: 'Antropometría',
+          enabled: true,
+          fields: [
+            { key: 'weightKg', label: 'Peso', type: 'NUMBER', required: false },
+            { key: 'heightCm', label: 'Talla', type: 'NUMBER', required: false },
+          ],
+        },
+      ],
+    });
+    component.deleteField('measurements', 'weightKg');
+    fixture.detectChanges();
+
+    const banner = fixture.nativeElement.querySelector('.chart-warning-banner');
+    expect(banner?.textContent).toContain('Peso');
+    expect(banner?.textContent).toContain('restaurar este preset');
+    expect(component.allFields().some((f) => f.key === 'weightKg')).toBe(true);
+
+    component.cancelChartWarning();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chart-warning-banner')).toBeNull();
+    expect(component.allFields().some((f) => f.key === 'weightKg')).toBe(true);
+
+    component.deleteField('measurements', 'weightKg');
+    fixture.detectChanges();
+    component.confirmChartWarning();
+    fixture.detectChanges();
+    expect(component.allFields().some((f) => f.key === 'weightKg')).toBe(false);
+
+    component.toggleCategory('measurements');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chart-warning-banner')?.textContent).toContain('Talla');
+    expect(component.categories()[0].enabled).toBe(true);
+    component.confirmChartWarning();
+    fixture.detectChanges();
+    expect(component.categories()[0].enabled).toBe(false);
+  });
 });

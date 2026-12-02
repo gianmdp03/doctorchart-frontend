@@ -208,6 +208,64 @@
   outline-offset: 3px;
 }
 .down-growth-title { margin: 0; font-size: 1rem; font-weight: 700; }
+.preterm-perinatal-card {
+  padding: 16px;
+  border: 1px solid var(--dc-outline, #e2e8f0);
+  border-radius: 10px;
+  background: var(--dc-surface-low, #f8fafc);
+  display: grid;
+  gap: 12px;
+}
+.preterm-perinatal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.preterm-summary {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--dc-ink-secondary, #475569);
+}
+.preterm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+.preterm-form-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--dc-ink, #0f172a);
+}
+.preterm-form-grid input {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--dc-outline, #cbd5e1);
+  border-radius: 8px;
+  background: var(--dc-surface, #fff);
+  color: var(--dc-ink, #0f172a);
+}
+.preterm-form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.perinatal-error {
+  margin: 6px 0 0;
+  color: var(--dc-danger, #b91c1c);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.preterm-section-heading {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--dc-ink, #0f172a);
+}
 .growth-context:has(+ .down-growth-title) { margin-bottom: 0; }
 @media(max-width:640px) {
   .reference-options .growth-pill-btn:last-child { grid-column: auto; }

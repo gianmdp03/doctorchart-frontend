@@ -27,4 +27,12 @@ describe('EncounterTemplateService', () => {
     expect(req.request.body).toEqual({});
     req.flush({ id: 42, selected: true });
   });
+
+  it('posts reset-to-defaults with expectedVersion', () => {
+    service.resetToDefaults(42, 3).subscribe((tpl) => expect(tpl.version).toBe(4));
+    const req = http.expectOne(`${baseUrl}/42/reset-to-defaults`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ expectedVersion: 3 });
+    req.flush({ id: 42, version: 4 });
+  });
 });

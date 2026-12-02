@@ -1,4 +1,9 @@
 <div class="dynamic-form" [class.is-readonly]="readonly()">
+  @if (!readonly() && enabledCategories().length > 0) {
+    <p class="form-requirements-legend">
+      Los campos con <span class="required-mark" aria-hidden="true">*</span> son obligatorios; los demás son opcionales.
+    </p>
+  }
   @for (category of enabledCategories(); track category.key) {
     @if (category.key === 'sys_clinical_history' && category.system) {
       <app-clinical-history-fields
@@ -36,8 +41,12 @@
                 } @else {
                 <label [attr.for]="'field-' + field.key"
                   >{{ field.label }}
-                  @if (isFieldRequired(field) && field.type !== 'FORMULA' && !readonly()) {
-                    <span aria-hidden="true">*</span>
+                  @if (field.type !== 'FORMULA' && !readonly()) {
+                    @if (isFieldRequired(field)) {
+                      <span class="required-mark" aria-hidden="true">*</span>
+                    } @else {
+                      <span class="optional-mark">(opcional)</span>
+                    }
                   }
                 </label>
                 }
