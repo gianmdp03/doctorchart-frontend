@@ -704,11 +704,39 @@ describe('FormFieldEditorComponent canonical wizard', () => {
     fixture.detectChanges();
 
     const banner = fixture.nativeElement.querySelector('.chart-warning-banner');
-    expect(banner?.textContent).toContain('no tiene botón de restauración');
-    expect(banner?.textContent).toContain('Agregar campo');
-    expect(banner?.textContent).toContain('Volver a plantillas');
-    expect(banner?.textContent).toContain('Predeterminada');
+    expect(banner?.textContent).toContain('Campos para curvas de crecimiento');
     expect(banner?.textContent).not.toContain('Restablecer valores iniciales');
+    expect(banner?.textContent).not.toContain('Restaurar valores por defecto');
+  });
+
+  it('shows chart badge, trims trailing underscores in uniqueKey, and restores missing chart fields in 1 click', () => {
+    fixture.componentRef.setInput('section', 'encounterForm');
+    fixture.componentRef.setInput('warnChartFields', true);
+    fixture.componentRef.setInput('hasSystemDefault', false);
+    load({
+      categories: [
+        {
+          key: 'measurements',
+          title: 'Antropometría',
+          enabled: true,
+          fields: [{ key: 'weightKg', label: 'Peso', type: 'NUMBER', required: false }],
+        },
+      ],
+    });
+
+    expect(fixture.nativeElement.textContent).toContain('Alimenta curvas');
+    expect(component.missingEncounterChartFields().map((item) => item.slot)).toEqual(['height', 'head']);
+
+    component.addCanonicalChartField('height');
+    fixture.detectChanges();
+    expect(component.allFields().some((f) => f.key === 'heightCm' && f.type === 'NUMBER')).toBe(true);
+    expect(component.missingEncounterChartFields().map((item) => item.slot)).toEqual(['head']);
+
+    component.openField('measurements', null);
+    component.updateDraft({ label: 'Peso (kg)' });
+    component.setType('NUMBER');
+    component.saveField();
+    expect(component.allFields().some((f) => f.key === 'Peso_kg')).toBe(true);
   });
 
   it('warns with exact patientForm reset buttons for perinatal and birth growth fields', () => {

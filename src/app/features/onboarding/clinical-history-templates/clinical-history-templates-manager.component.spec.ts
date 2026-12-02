@@ -87,7 +87,7 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
     addBtn.click();
     fixture.detectChanges();
 
-    expect(el.querySelector('fieldset.tm-base-fieldset')).toBeNull();
+    expect(el.querySelectorAll('input[name="baseTemplate"]').length).toBe(0);
     expect(el.textContent).toContain('Se creará una copia independiente a partir de «Recién nacidos»');
   });
 
@@ -100,8 +100,27 @@ describe('ClinicalHistoryTemplatesManagerComponent', () => {
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('fieldset.tm-base-fieldset')).not.toBeNull();
-    expect(el.textContent).toContain('¿Qué plantilla querés utilizar como base para la nueva?');
+    expect(el.querySelectorAll('input[name="baseTemplate"]').length).toBe(2);
+    expect(el.textContent).toContain('¿Qué plantilla querés utilizar como base?');
+  });
+
+  it('creates a template from scratch when blank origin is selected', async () => {
+    const created = {
+      ...mockResponse(1).templates[0],
+      id: 99,
+      name: 'Control escolar',
+      sourceDefaultCode: null,
+    };
+    serviceMock.create.mockReturnValue(of(created));
+    serviceMock.list.mockReturnValue(of(mockResponse(2)));
+
+    fixture.componentInstance.openCreateFlow();
+    fixture.componentInstance.newTemplateName.set('Control escolar');
+    fixture.componentInstance.createOrigin.set('blank');
+    await fixture.componentInstance.submitCreate();
+
+    expect(serviceMock.create).toHaveBeenCalledWith({ name: 'Control escolar', fromScratch: true });
+    expect(fixture.componentInstance.mode()).toBe('editor');
   });
 
   it('asks for confirmation before discarding unsaved changes when closing the editor', () => {

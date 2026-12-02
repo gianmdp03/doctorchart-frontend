@@ -55,6 +55,8 @@ const CHART_FEEDING_KEYS = new Set([
   'pesoKg',
   'Peso_kg',
   'peso_kg',
+  'peso_actual',
+  'peso_corporal',
   'heightCm',
   'height',
   'encounter.heightCm',
@@ -68,6 +70,10 @@ const CHART_FEEDING_KEYS = new Set([
   'Longitud_cm',
   'Longitud_talla',
   'longitud_talla',
+  'estatura',
+  'estatura_cm',
+  'altura',
+  'altura_cm',
   'headCircumferenceCm',
   'headCircumference',
   'encounter.headCircumferenceCm',
@@ -75,6 +81,7 @@ const CHART_FEEDING_KEYS = new Set([
   'perimetro_cefalico',
   'perimetroCefalico',
   'PerimetroCefalico',
+  'perimetro_craneal',
   'gestationalAgeWeeks',
   'patient.perinatalInfo.gestationalAgeWeeks',
   'gestationalAgeDays',
@@ -88,6 +95,99 @@ const CHART_FEEDING_KEYS = new Set([
   'birthHeadCircumferenceCm',
   'patient.birthMeasurements.headCircumferenceCm',
 ]);
+
+type ChartSlot = 'weight' | 'height' | 'head';
+
+const ENCOUNTER_CHART_SLOTS: ReadonlyArray<{
+  slot: ChartSlot;
+  buttonLabel: string;
+  aliases: ReadonlySet<string>;
+  field: WizardFieldDefinition;
+}> = [
+  {
+    slot: 'weight',
+    buttonLabel: 'Peso (kg)',
+    aliases: new Set([
+      'weightkg',
+      'weight',
+      'encounter.weightkg',
+      'peso',
+      'pesokg',
+      'peso_kg',
+      'peso_actual',
+      'peso_corporal',
+    ]),
+    field: {
+      key: 'weightKg',
+      label: 'Peso',
+      type: 'NUMBER',
+      unit: 'kg',
+      minimum: 0,
+      required: false,
+    },
+  },
+  {
+    slot: 'height',
+    buttonLabel: 'Talla / longitud (cm)',
+    aliases: new Set([
+      'heightcm',
+      'height',
+      'encounter.heightcm',
+      'talla',
+      'tallacm',
+      'talla_cm',
+      'longitud',
+      'longitudcm',
+      'longitud_cm',
+      'longitud_talla',
+      'longitud_talla_cm',
+      'talla_longitud',
+      'talla_longitud_cm',
+      'estatura',
+      'estaturacm',
+      'estatura_cm',
+      'altura',
+      'alturacm',
+      'altura_cm',
+    ]),
+    field: {
+      key: 'heightCm',
+      label: 'Longitud / talla',
+      type: 'NUMBER',
+      unit: 'cm',
+      minimum: 0,
+      required: false,
+    },
+  },
+  {
+    slot: 'head',
+    buttonLabel: 'Perímetro cefálico (cm)',
+    aliases: new Set([
+      'headcircumferencecm',
+      'headcircumference',
+      'encounter.headcircumferencecm',
+      'perimetro_cefalico',
+      'perimetro_cefalico_cm',
+      'perimetrocefalico',
+      'perimetrocefalicocm',
+      'perimetro_craneal',
+      'pc',
+      'pc_cm',
+    ]),
+    field: {
+      key: 'headCircumferenceCm',
+      label: 'Perímetro cefálico',
+      type: 'NUMBER',
+      unit: 'cm',
+      minimum: 0,
+      required: false,
+    },
+  },
+];
+
+function normalizeKeyForChartMatch(key: string): string {
+  return key.trim().toLowerCase().replace(/__+/g, '_').replace(/^_+|_+$/g, '');
+}
 
 type ChartWarningAction = 'deleteField' | 'toggleCategory' | 'deleteCategory' | 'changeFieldType';
 
@@ -143,6 +243,22 @@ export class FormFieldEditorComponent {
     () => this.categories().find((c) => c.key === this.selectedKey()) ?? null,
   );
   readonly allFields = computed(() => this.categories().flatMap((c) => c.fields));
+  readonly missingEncounterChartFields = computed(() => {
+    if (!this.warnChartFields() || this.section() !== 'encounterForm') return [];
+    const activeNormalizedKeys = new Set(
+      this.categories()
+        .filter((c) => c.enabled)
+        .flatMap((c) => c.fields)
+        .filter((f) => f.type === 'NUMBER')
+        .map((f) => normalizeKeyForChartMatch(f.key)),
+    );
+    const allKeys = new Set(this.allFields().map((f) => normalizeKeyForChartMatch(f.key)));
+    return ENCOUNTER_CHART_SLOTS.filter(
+      (spec) =>
+        !Array.from(spec.aliases).some((alias) => activeNormalizedKeys.has(alias)) &&
+        !Array.from(spec.aliases).some((alias) => allKeys.has(alias)),
+    );
+  });
   readonly canAddClinicalHistory = computed(() =>
     this.offerClinicalHistory() && this.section() === 'patientForm' && !this.readonly() &&
     !this.categories().some(category => category.key === 'sys_clinical_history'),
@@ -302,9 +418,54 @@ export class FormFieldEditorComponent {
   categoryHasSystemFields(category: WizardFormDefinition['categories'][number] | null | undefined): boolean {
     return Boolean(category?.fields?.some((f) => f.system));
   }
+  isChartFeedingField(field: WizardFieldDefinition): boolean {
+    if (field.type !== 'NUMBER') return false;
+    if (this.section() === 'encounterForm') {
+      const normalized = normalizeKeyForChartMatch(field.key);
+      return ENCOUNTER_CHART_SLOTS.some((spec) => spec.aliases.has(normalized));
+    }
+    return CHART_FEEDING_KEYS.has(field.key);
+  }
+
+  addCanonicalChartField(slot: ChartSlot): void {
+    if (this.readonly() || this.section() !== 'encounterForm') return;
+    const spec = ENCOUNTER_CHART_SLOTS.find((item) => item.slot === slot);
+    if (!spec) return;
+    let targetCategoryKey = this.selectedKey();
+    const committed = this.commit((form) => {
+      const existingAllKeys = new Set(
+        form.categories.flatMap((c) => c.fields).map((f) => normalizeKeyForChartMatch(f.key)),
+      );
+      if (Array.from(spec.aliases).some((alias) => existingAllKeys.has(alias))) {
+        return;
+      }
+      let targetCat =
+        form.categories.find(
+          (c) =>
+            c.key === 'measurements' ||
+            c.key.toLowerCase().includes('measure') ||
+            c.key.toLowerCase().includes('antropo'),
+        ) ??
+        form.categories.find((c) => c.key === this.selectedKey() && c.enabled) ??
+        form.categories.find((c) => c.enabled);
+      if (!targetCat) {
+        targetCat = { key: 'measurements', title: 'Antropometría', enabled: true, fields: [] };
+        const insertAt = form.categories.length > 0 ? 1 : 0;
+        form.categories.splice(insertAt, 0, targetCat);
+      } else {
+        targetCat.enabled = true;
+      }
+      targetCat.fields.push(clone(spec.field));
+      targetCategoryKey = targetCat.key;
+    });
+    if (committed && targetCategoryKey) {
+      this.selectedKey.set(targetCategoryKey);
+    }
+  }
+
   private chartFieldLabelsInCategory(categoryKey: string): string[] {
     const c = this.categories().find((cat) => cat.key === categoryKey);
-    return (c?.fields ?? []).filter((f) => CHART_FEEDING_KEYS.has(f.key)).map((f) => f.label);
+    return (c?.fields ?? []).filter((f) => CHART_FEEDING_KEYS.has(f.key) || this.isChartFeedingField(f)).map((f) => f.label);
   }
   private buildChartWarningMessage(
     kind: ChartWarningAction,
@@ -334,8 +495,8 @@ export class FormFieldEditorComponent {
         ? 'Si le cambiás el tipo por uno distinto de número'
         : `Si ${isCategory ? 'la' : 'lo'} eliminás`;
     const recovery = this.hasSystemDefault()
-      ? 'Para recuperarlo después a su configuración original, pulsá «Restaurar valores por defecto» y confirmá «Confirmar restauración».'
-      : 'Como esta plantilla fue creada manualmente, no tiene botón de restauración: para recuperarlo después vas a tener que volver a crearlo con «Agregar campo» (como campo numérico, p. ej. «Peso», «Talla», «Longitud» o «Perímetro cefálico») o tocar «Volver a plantillas» para usar una plantilla «Predeterminada».';
+      ? 'Podrás volver a agregarlo en un clic desde «Campos para curvas de crecimiento» sin perder tus cambios, o usar «Restaurar valores por defecto» y confirmar «Confirmar restauración» para revertir toda la plantilla.'
+      : 'Podrás volver a agregarlo en un clic desde la barra «Campos para curvas de crecimiento» de este editor sin perder el resto de la plantilla.';
     return `${subject} alimenta los gráficos de crecimiento de Pediatría. ${actionClause}, las próximas consultas con esta plantilla no registrarán este dato (las consultas ya guardadas no cambian). ${recovery}`;
   }
   confirmChartWarning(): void {
@@ -431,7 +592,7 @@ export class FormFieldEditorComponent {
   deleteField(categoryKey: string, fieldKey: string): void {
     const field = this.allFields().find((f) => f.key === fieldKey);
     if (field?.system) return;
-    if (this.warnChartFields() && CHART_FEEDING_KEYS.has(fieldKey)) {
+    if (this.warnChartFields() && (CHART_FEEDING_KEYS.has(fieldKey) || (field && this.isChartFeedingField(field)))) {
       this.pendingChartWarning.set({
         kind: 'deleteField',
         categoryKey,
@@ -651,7 +812,7 @@ export class FormFieldEditorComponent {
       this.warnChartFields() &&
       old &&
       replaced &&
-      CHART_FEEDING_KEYS.has(old.key) &&
+      (CHART_FEEDING_KEYS.has(old.key) || this.isChartFeedingField(old)) &&
       field.type !== 'NUMBER'
     ) {
       this.pendingChartWarning.set({
@@ -810,6 +971,7 @@ export class FormFieldEditorComponent {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^A-Za-z0-9_-]/g, '_')
       .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '')
       .slice(0, 70);
     if (!/^[A-Za-z]/.test(base)) base = fallback + '_' + base;
     base = base.slice(0, 70);

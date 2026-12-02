@@ -315,4 +315,22 @@ describe('PatientGrowthComponent (Preterm INTERGROWTH-21st isolation & categorie
     expect(text).toContain('edad gestacional menor a 37 semanas');
     expect(text).toContain('menores de 2 años');
   });
+
+  it('explains WHO 2007 scope for children over 10 years old in general curves', () => {
+    growthServiceMock.getPatientGrowthCurves.mockReturnValue(
+      of({
+        ...growthPayload,
+        ageDays: 4500,
+        ageFormatted: '12 años, 4 meses',
+      }),
+    );
+
+    const comp = fixture.componentInstance;
+    comp.growth.reload();
+    comp.growth.referenceFamily.set('GENERAL');
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Para mayores de 10 años, las referencias OMS 2007 evalúan Estatura para la edad e IMC para la edad');
+  });
 });

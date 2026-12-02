@@ -327,6 +327,12 @@
             20 láminas.
           </p>
         }
+        @if (isOverTenYearsWhoRange()) {
+          <p class="growth-note">
+            Para mayores de 10 años, las referencias OMS 2007 evalúan <strong>Estatura para la edad</strong> e
+            <strong>IMC para la edad</strong> (la curva de Peso para la edad cubre hasta los 10 años).
+          </p>
+        }
         @if (isDown() && response.sexSource !== 'SYSTEM_SEX') {
           <p class="growth-state" role="status">
             Registrá el sexo en la ficha del paciente para seleccionar estas curvas.

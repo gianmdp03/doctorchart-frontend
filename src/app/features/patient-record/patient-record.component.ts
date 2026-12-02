@@ -262,8 +262,10 @@ export class PatientRecordComponent implements OnInit {
     if (isPlatformBrowser(this.platformId)) {
       const patientId = this.activePatientService.patientId();
       const eventPatientId = (event as CustomEvent | undefined)?.detail?.patientId;
-      if (patientId && eventPatientId === patientId)
+      if (patientId && eventPatientId === patientId) {
         this.activePatientService.loadPatient(patientId);
+        this.growth.reload();
+      }
     }
   }
   openSummary(fragment?: string): void {

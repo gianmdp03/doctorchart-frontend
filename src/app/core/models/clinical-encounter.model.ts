@@ -50,6 +50,7 @@ export interface ClinicalEncounterRequest {
   workspaceVersion: number;
   consultationType: ConsultationType;
   templateId?: number;
+  templateVersion?: number;
   values: WizardFormValues;
 }
 export interface ClinicalEncounterUpdateRequest {

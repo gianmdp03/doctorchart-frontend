@@ -449,8 +449,119 @@ describe('EncounterFormComponent inline clinical creation', () => {
     draftFixture.componentInstance.selectTemplate(newborn);
     expect(draftStore.encounterDraftTemplateId()).toBe(10);
     expect(draftStore.encounterDraftValues()).toEqual({});
+  });
 
-    draftFixture.componentInstance.confirmDiscardAndSwitch();
-    expect(draftStore.encounterDraftTemplateId()).toBeNull();
+  it('preselects the template used in the patient last encounter and switches tiles preserving compatible values', async () => {
+    const newborn = buildTemplate({ id: 10, name: 'Recién nacido', selected: true, displayOrder: 0 });
+    const olderChild = buildTemplate({
+      id: 20,
+      name: 'Niños mayores',
+      sourceDefaultCode: 'pediatrics_older_children',
+      selected: false,
+      displayOrder: 1,
+      formDefinition: {
+        categories: [
+          {
+            key: 'general',
+            title: 'Antropometría',
+            enabled: true,
+            fields: [
+              { key: 'readingA', label: 'Lectura A', type: 'NUMBER', required: true },
+              { key: 'notes', label: 'Notas', type: 'TEXTAREA', required: false },
+              { key: 'habits', label: 'Hábitos', type: 'TEXT', required: false },
+            ],
+          },
+        ],
+      },
+    });
+    templateService.list.mockReturnValue(of(buildTemplatesResponse([newborn, olderChild])));
+
+    const encountersStore = {
+      encounters: signal([{ id: 101, encounterTemplateId: 20 }]),
+      isLoadingEncounters: signal(false),
+      encounterDraftTemplateId: signal<number | null>(null),
+      encounterDraftValues: signal<WizardFormValues>({}),
+      encounterDraftConsultationType: signal<ConsultationType | null>(null),
+      encounterDraftInstant: signal<string | null>(null),
+      setEncounterDraftTemplate: vi.fn(),
+      setEncounterDraft: vi.fn(),
+      clearEncounterDraft: vi.fn(),
+    };
+
+    const tplFixture = TestBed.createComponent(EncounterFormComponent);
+    (tplFixture.componentInstance as any).historyStore = encountersStore;
+    tplFixture.componentRef.setInput('patientId', 55);
+    tplFixture.componentRef.setInput('previousEncountersCount', 1);
+    tplFixture.detectChanges();
+    await vi.waitFor(() => expect(tplFixture.componentInstance.selectedTemplate()?.id).toBe(20));
+
+    expect(tplFixture.componentInstance.templateSelectionHint()).toContain('última consulta');
+    tplFixture.detectChanges();
+    expect(tplFixture.nativeElement.querySelectorAll('.template-tile').length).toBe(2);
+
+    // Switching when all entered values are compatible happens in 1 click without losing data
+    tplFixture.componentInstance.onDynamicDataChange({ readingA: 15, notes: 'Compatible' });
+    tplFixture.componentInstance.onTemplateTileClick(newborn);
+    expect(tplFixture.componentInstance.selectedTemplate()?.id).toBe(10);
+    expect(tplFixture.componentInstance.dynamicFormData()).toEqual({ readingA: 15, notes: 'Compatible' });
+    expect(tplFixture.componentInstance.pendingTemplateSwitch()).toBeNull();
+
+    // Switching when an exclusive field would be lost asks inline confirmation without hiding the form
+    tplFixture.componentInstance.onTemplateTileClick(olderChild);
+    tplFixture.componentInstance.onDynamicDataChange({ readingA: 15, habits: 'Deporte' });
+    tplFixture.componentInstance.onTemplateTileClick(newborn);
+    expect(tplFixture.componentInstance.pendingTemplateSwitch()?.id).toBe(10);
+    expect(tplFixture.componentInstance.selectedTemplate()?.id).toBe(20);
+
+    tplFixture.componentInstance.confirmTemplateSwitch();
+    expect(tplFixture.componentInstance.selectedTemplate()?.id).toBe(10);
+    expect(tplFixture.componentInstance.dynamicFormData()).toEqual({ readingA: 15 });
+  });
+
+  it('suggests age-appropriate pediatric template when patient has no encounters and sends templateVersion on submit', async () => {
+    const newborn = buildTemplate({ id: 10, name: 'Recién nacido', selected: true, displayOrder: 0, version: 1 });
+    const olderChild = buildTemplate({
+      id: 30,
+      name: 'Niños mayores y adolescentes',
+      sourceDefaultCode: 'pediatrics_older_children',
+      selected: false,
+      displayOrder: 2,
+      version: 4,
+    });
+    templateService.list.mockReturnValue(of(buildTemplatesResponse([newborn, olderChild])));
+
+    const ageFixture = TestBed.createComponent(EncounterFormComponent);
+    const comp = ageFixture.componentInstance as any;
+    comp.activePatient = {
+      activePatient: signal({ id: 55, birthDate: '2009-01-15' }),
+    };
+    comp.historyStore = {
+      encounters: signal([]),
+      isLoadingEncounters: signal(false),
+      encounterDraftTemplateId: signal<number | null>(null),
+      encounterDraftValues: signal<WizardFormValues>({}),
+      encounterDraftConsultationType: signal<ConsultationType | null>(null),
+      encounterDraftInstant: signal<string | null>(null),
+      setEncounterDraftTemplate: vi.fn(),
+      setEncounterDraft: vi.fn(),
+      clearEncounterDraft: vi.fn(),
+    };
+    ageFixture.componentRef.setInput('patientId', 55);
+    ageFixture.componentRef.setInput('previousEncountersCount', 0);
+    ageFixture.detectChanges();
+    await vi.waitFor(() => expect(ageFixture.componentInstance.selectedTemplate()?.id).toBe(30));
+
+    expect(ageFixture.componentInstance.templateSelectionHint()).toContain('edad del paciente');
+
+    service.create.mockReturnValue(of({ ...dialogEncounter(), id: 900, patientId: 55 }));
+    ageFixture.componentInstance.onDynamicDataChange({ readingA: 25 });
+    await ageFixture.componentInstance.submitEncounter();
+    expect(service.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        patientId: 55,
+        templateId: 30,
+        templateVersion: 4,
+      }),
+    );
   });
 });

@@ -27,6 +27,12 @@ export class PatientGrowthComponent {
   readonly isDown = computed(() => this.growth.referenceFamily() === 'DOWN');
   readonly isPretermTab = computed(() => this.growth.referenceFamily() === 'PRETERM');
   readonly pretermStage = computed(() => this.growth.selectedPretermStage());
+  readonly isOverTenYearsWhoRange = computed(() => {
+    const resp = this.growth.response();
+    if (!resp || this.isDown() || this.isPretermTab()) return false;
+    const months = resp.ageDays / 30.4375;
+    return months > 120 && months <= 228;
+  });
 
   readonly canEditPatient = computed(() => {
     const canEdit =

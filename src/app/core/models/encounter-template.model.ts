@@ -35,6 +35,7 @@ export interface CreateEncounterTemplateRequest {
   name: string;
   sourceTemplateId?: number;
   formDefinition?: WizardFormDefinition;
+  fromScratch?: boolean;
 }
 
 export interface UpdateEncounterTemplateRequest {

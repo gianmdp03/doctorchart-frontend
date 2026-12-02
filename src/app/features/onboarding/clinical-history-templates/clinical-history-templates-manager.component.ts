@@ -14,7 +14,10 @@ import {
   DefaultEncounterTemplateInfo,
   EncounterTemplate,
 } from '../../../core/models/encounter-template.model';
-import { WizardFormDefinition } from '../../../core/models/wizard-definition.model';
+import {
+  visibleEncounterForm,
+  WizardFormDefinition,
+} from '../../../core/models/wizard-definition.model';
 import { DoctorSpecialtyService } from '../../../core/services/doctor-specialty.service';
 import { EncounterTemplateService } from '../../../core/services/encounter-template.service';
 import { FormFieldEditorComponent } from '../../form-field-editor/form-field-editor.component';
@@ -55,6 +58,7 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
 
   // Create form state
   readonly newTemplateName = signal('');
+  readonly createOrigin = signal<'copy' | 'blank'>('copy');
   readonly selectedBaseTemplateId = signal<number | null>(null);
 
   // Inline archive confirmation
@@ -104,6 +108,7 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
     this.errorMessage.set(null);
     this.statusMessage.set(null);
     this.newTemplateName.set('');
+    this.createOrigin.set('copy');
     this.selectedBaseTemplateId.set(active.length === 1 ? active[0].id : null);
     this.mode.set('create');
     this.editingStateChange.emit(true);
@@ -122,9 +127,10 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
       this.errorMessage.set('Ingresá un nombre para la nueva plantilla.');
       return;
     }
+    const isBlank = this.createOrigin() === 'blank';
     const active = this.templates();
-    const baseId = active.length === 1 ? active[0].id : this.selectedBaseTemplateId();
-    if (!baseId) {
+    const baseId = isBlank ? null : active.length === 1 ? active[0].id : this.selectedBaseTemplateId();
+    if (!isBlank && !baseId) {
       this.errorMessage.set('Seleccioná qué plantilla querés utilizar como base.');
       return;
     }
@@ -133,7 +139,9 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
     this.errorMessage.set(null);
     try {
       const created = await firstValueFrom(
-        this.service.create({ name, sourceTemplateId: baseId }),
+        this.service.create(
+          isBlank ? { name, fromScratch: true } : { name, sourceTemplateId: baseId! },
+        ),
       );
       await this.loadTemplates();
       this.openEditor(created);
@@ -156,7 +164,7 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
         list.map((item) => ({ ...item, selected: item.id === template.id })),
       );
       this.templatesChanged.emit(this.templates());
-      this.statusMessage.set(`«${template.name}» es ahora tu plantilla seleccionada.`);
+      this.statusMessage.set(`«${template.name}» quedó marcada como predeterminada del consultorio.`);
     } catch (err) {
       this.errorMessage.set(this.extractError(err, 'No pudimos seleccionar la plantilla.'));
     } finally {
@@ -342,12 +350,12 @@ export class ClinicalHistoryTemplatesManagerComponent implements OnInit {
   }
 
   countEnabledCategories(template: EncounterTemplate): number {
-    return template.formDefinition.categories.filter((c) => c.enabled).length;
+    return visibleEncounterForm(template.formDefinition).categories.filter((c) => c.enabled).length;
   }
 
   countActiveFields(template: EncounterTemplate): number {
-    return template.formDefinition.categories
-      .filter((c) => c.enabled)
+    return visibleEncounterForm(template.formDefinition)
+      .categories.filter((c) => c.enabled)
       .reduce((sum, c) => sum + c.fields.length, 0);
   }
 

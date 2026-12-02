@@ -1223,5 +1223,15 @@ describe('PatientRecordComponent', () => {
     expect(rx.draftPrescriptions().length).toBe(1); expect(rx.medicationAttempted()).toBe(false);
     expect(fixture.nativeElement.querySelector('.field-error')).toBeNull();
     rx.clearRxForm(); expect(rx.documentAttempted()).toBe(false); expect(rx.studyAttempted()).toBe(false);
+    const callsBefore = growthReadSpy.mock.calls.length;
+    window.dispatchEvent(new CustomEvent('encounter-created', { detail: { patientId: mockPatient.id } }));
+    expect(growthReadSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+
+    const callsAfterCreate = growthReadSpy.mock.calls.length;
+    window.dispatchEvent(new CustomEvent('encounter-updated', { detail: { patientId: 99 } }));
+    expect(growthReadSpy.mock.calls.length).toBe(callsAfterCreate);
+
+    window.dispatchEvent(new CustomEvent('encounter-deleted', { detail: { patientId: mockPatient.id } }));
+    expect(growthReadSpy.mock.calls.length).toBeGreaterThan(callsAfterCreate);
   });
 });

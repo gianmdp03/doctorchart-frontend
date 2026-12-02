@@ -134,6 +134,25 @@
               <strong>edad gestacional menor a 37 semanas</strong> (Consenso SAP / OMS).
             </p>
           }
+          @if (!readonly() && warnChartFields() && section() === 'encounterForm' && missingEncounterChartFields().length > 0) {
+            <div class="chart-recovery-bar" role="region" aria-label="Campos para curvas de crecimiento">
+              <div class="chart-recovery-copy">
+                <strong>Campos para curvas de crecimiento</strong>
+                <span>Faltan campos numéricos conectados a las curvas. Agregalos en un clic sin perder tus cambios:</span>
+              </div>
+              <div class="chart-recovery-actions">
+                @for (item of missingEncounterChartFields(); track item.slot) {
+                  <button
+                    type="button"
+                    class="chart-recovery-btn"
+                    (click)="addCanonicalChartField(item.slot)"
+                  >
+                    + {{ item.buttonLabel }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
           <div class="fields-list">
             @for (field of category.fields; track field.key; let fi = $index) {
               <article class="field-card" [attr.data-field-key]="field.key">
@@ -145,6 +164,14 @@
                   >
                   @if (field.system) {
                     <span class="binding">Dato del sistema</span>
+                  }
+                  @if (warnChartFields() && isChartFeedingField(field)) {
+                    <span class="chart-binding-badge">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                      </svg>
+                      Alimenta curvas
+                    </span>
                   }
                   @if (field.visibleWhen) {
                     <span class="hint">Se muestra según otra respuesta</span>

@@ -162,67 +162,91 @@
       </div>
     </fieldset>
 
-    @if (!isLoading() && !errorMessage() && templates().length >= 2 && !selectedTemplate()) {
+    @if (!isLoading() && !errorMessage() && templates().length >= 2) {
       <fieldset class="consultation-metadata-card template-selector-card" [disabled]="readonly()">
-        <legend class="metadata-legend">¿Qué plantilla de historia clínica querés utilizar?</legend>
-        <p class="template-selector-hint">
-          Elegí manualmente la plantilla para esta consulta. Esta elección aplica solo a este
-          registro y no queda fija para el paciente.
-        </p>
-        <div class="template-radio-grid">
+        <legend class="metadata-legend" id="template-selector-legend">Plantilla de historia clínica</legend>
+        <div
+          class="template-tiles-grid"
+          role="radiogroup"
+          aria-labelledby="template-selector-legend"
+        >
           @for (tpl of templates(); track tpl.id) {
-            <button
-              type="button"
-              class="template-radio-card"
-              (click)="selectTemplate(tpl)"
-            >
-              <strong>{{ tpl.name }}</strong>
-              <span>
-                {{ countTemplateCategories(tpl) }} secciones ·
-                {{ countTemplateFields(tpl) }} campos
+            <label class="template-tile-choice">
+              <input
+                type="radio"
+                class="sr-only"
+                [name]="templateRadioName"
+                [value]="tpl.id"
+                [checked]="selectedTemplate()?.id === tpl.id"
+                [disabled]="readonly()"
+                (change)="onTemplateTileClick(tpl)"
+              />
+              <span class="template-tile" [class.active]="selectedTemplate()?.id === tpl.id">
+                <span class="template-tile-top">
+                  @if (selectedTemplate()?.id === tpl.id) {
+                    <svg
+                      class="template-tile-icon active"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="8.5 12.5 11 15 16 9.5" />
+                    </svg>
+                  } @else {
+                    <svg
+                      class="template-tile-icon"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9.5" />
+                    </svg>
+                  }
+                  <strong class="template-tile-name">{{ tpl.name }}</strong>
+                </span>
+                <span class="template-tile-meta">
+                  {{ countTemplateCategories(tpl) }} secciones · {{ countTemplateFields(tpl) }} campos
+                </span>
               </span>
-            </button>
+            </label>
           }
         </div>
-      </fieldset>
-    }
-
-    @if (templates().length >= 2 && selectedTemplate(); as activeTpl) {
-      <div class="selected-template-bar">
-        <div class="selected-template-info">
-          <span class="selected-template-label">Plantilla seleccionada:</span>
-          <strong>{{ activeTpl.name }}</strong>
-        </div>
-        @if (!readonly()) {
-          <button
-            type="button"
-            class="dc-button dc-button--quiet btn-change-template"
-            (click)="requestChangeTemplate()"
-          >
-            Cambiar plantilla
-          </button>
+        @if (templateSelectionHint(); as hint) {
+          <p class="template-selection-hint">{{ hint }}</p>
         }
-      </div>
+      </fieldset>
 
-      @if (confirmingSwitchBack()) {
+      @if (pendingTemplateSwitch(); as targetTpl) {
         <div class="template-switch-confirm" role="region" aria-label="Confirmar cambio de plantilla">
           <p>
-            Si cambiás de plantilla, se descartarán los datos ingresados en esta consulta.
+            Al cambiar a <strong>{{ targetTpl.name }}</strong> se conservarán los datos compatibles y
+            se descartarán los campos exclusivos de la plantilla actual.
           </p>
           <div class="template-switch-actions">
             <button
               type="button"
               class="dc-button dc-button--primary"
-              (click)="confirmDiscardAndSwitch()"
+              (click)="confirmTemplateSwitch()"
             >
-              Descartar y cambiar
+              Cambiar plantilla
             </button>
             <button
               type="button"
               class="dc-button dc-button--quiet"
-              (click)="cancelSwitch()"
+              (click)="cancelTemplateSwitch()"
             >
-              Seguir editando
+              Seguir en la actual
             </button>
           </div>
         </div>
@@ -246,7 +270,7 @@
           (validityChange)="onDynamicFormValidityChange($event)"
         />
       </div>
-    } @else if (!isLoading()) {
+    } @else if (!isLoading() && !errorMessage() && !(templates().length >= 2 && !selectedTemplate())) {
       <div class="empty-definition-notice">
         <p>El formulario de historia clínica no está disponible.</p>
         <button type="button" class="btn-retry" (click)="loadForm()">Volver a cargar</button>

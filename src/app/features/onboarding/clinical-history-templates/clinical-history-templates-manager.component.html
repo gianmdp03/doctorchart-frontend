@@ -18,11 +18,11 @@
   } @else if (mode() === 'list') {
     <div class="tm-intro">
       <p class="tm-intro-text">
-        Podés crear distintas plantillas de historia clínica para adaptar el registro de información a
-        diferentes tipos de pacientes, consultas o necesidades médicas. Al crear una nueva historia
-        clínica, podrás elegir cuál utilizar. Cada plantilla es independiente y podés personalizarla
-        según tus necesidades. Tocá Seleccionar para elegir la plantilla que querés usar y Ver para
-        revisarla y personalizarla.
+        Podés crear distintas plantillas de historia clínica para adaptar el registro a diferentes
+        tipos de pacientes o consultas. Al abrir una nueva consulta se preselecciona la última
+        plantilla usada en ese paciente (y podés cambiarla en un clic). La plantilla marcada como
+        <strong>Predeterminada</strong> se usa como respaldo cuando el paciente todavía no tiene
+        historial.
       </p>
       @if (!readonly()) {
         <button type="button" class="tm-btn tm-btn-primary" (click)="openCreateFlow()">
@@ -59,10 +59,10 @@
             <div class="tm-card-title-row">
               <h2 class="tm-card-title">{{ tpl.name }}</h2>
               @if (tpl.selected) {
-                <span class="tm-badge tm-badge-selected">Seleccionada</span>
+                <span class="tm-badge tm-badge-selected">Predeterminada del consultorio</span>
               }
               @if (tpl.sourceDefaultCode) {
-                <span class="tm-badge">Predeterminada</span>
+                <span class="tm-badge">De fábrica</span>
               }
             </div>
             <p class="tm-card-meta">
@@ -81,11 +81,20 @@
                 [class.tm-btn-primary]="!tpl.selected"
                 [class.tm-btn-selected]="tpl.selected"
                 [attr.aria-pressed]="tpl.selected"
-                [attr.aria-label]="(tpl.selected ? 'Plantilla seleccionada: ' : 'Seleccionar plantilla ') + tpl.name"
+                [attr.aria-label]="(tpl.selected ? 'Plantilla predeterminada: ' : 'Marcar como predeterminada ') + tpl.name"
                 [disabled]="selectingId() !== null"
                 (click)="selectTemplate(tpl)"
               >
-                {{ tpl.selected ? '✓ Seleccionada' : selectingId() === tpl.id ? 'Seleccionando…' : 'Seleccionar' }}
+                @if (tpl.selected) {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>Predeterminada</span>
+                } @else if (selectingId() === tpl.id) {
+                  <span>Guardando…</span>
+                } @else {
+                  <span>Marcar como predeterminada</span>
+                }
               </button>
             }
 
@@ -204,37 +213,78 @@
         />
       </div>
 
-      @if (templates().length === 1) {
+      <fieldset class="tm-base-fieldset">
+        <legend class="tm-label">¿Cómo querés crear la plantilla?</legend>
+        <div class="tm-radio-grid">
+          <label class="tm-radio-card" [class.selected]="createOrigin() === 'copy'">
+            <input
+              type="radio"
+              name="createOrigin"
+              value="copy"
+              [checked]="createOrigin() === 'copy'"
+              (change)="createOrigin.set('copy')"
+            />
+            <span class="tm-radio-content">
+              <strong>A partir de una plantilla existente</strong>
+              <span>Copia secciones y campos de una plantilla activa para ajustarla rápido.</span>
+            </span>
+          </label>
+          <label class="tm-radio-card" [class.selected]="createOrigin() === 'blank'">
+            <input
+              type="radio"
+              name="createOrigin"
+              value="blank"
+              [checked]="createOrigin() === 'blank'"
+              (change)="createOrigin.set('blank')"
+            />
+            <span class="tm-radio-content">
+              <strong>Empezar desde cero</strong>
+              <span>Estructura base limpia lista para armar a tu medida.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      @if (effectiveWarnChartFields()) {
         <p class="tm-base-note">
-          Se creará una copia independiente a partir de «{{ templates()[0].name }}». Luego podrás
-          editar sus campos y secciones sin afectar la original.
+          Esta plantilla incluirá por defecto los campos numéricos necesarios para las curvas de
+          crecimiento (Peso y Talla). Podrás editarlos o quitarlos luego si no los necesitás.
         </p>
-      } @else {
-        <fieldset class="tm-base-fieldset">
-          <legend class="tm-label">¿Qué plantilla querés utilizar como base para la nueva?</legend>
-          <div class="tm-radio-grid">
-            @for (tpl of templates(); track tpl.id) {
-              <label
-                class="tm-radio-card"
-                [class.selected]="selectedBaseTemplateId() === tpl.id"
-              >
-                <input
-                  type="radio"
-                  name="baseTemplate"
-                  [value]="tpl.id"
-                  [checked]="selectedBaseTemplateId() === tpl.id"
-                  (change)="selectedBaseTemplateId.set(tpl.id)"
-                />
-                <span class="tm-radio-content">
-                  <strong>{{ tpl.name }}</strong>
-                  <span>
-                    {{ countEnabledCategories(tpl) }} secciones · {{ countActiveFields(tpl) }} campos
+      }
+
+      @if (createOrigin() === 'copy') {
+        @if (templates().length === 1) {
+          <p class="tm-base-note">
+            Se creará una copia independiente a partir de «{{ templates()[0].name }}». Luego podrás
+            editar sus campos y secciones sin afectar la original.
+          </p>
+        } @else {
+          <fieldset class="tm-base-fieldset">
+            <legend class="tm-label">¿Qué plantilla querés utilizar como base?</legend>
+            <div class="tm-radio-grid">
+              @for (tpl of templates(); track tpl.id) {
+                <label
+                  class="tm-radio-card"
+                  [class.selected]="selectedBaseTemplateId() === tpl.id"
+                >
+                  <input
+                    type="radio"
+                    name="baseTemplate"
+                    [value]="tpl.id"
+                    [checked]="selectedBaseTemplateId() === tpl.id"
+                    (change)="selectedBaseTemplateId.set(tpl.id)"
+                  />
+                  <span class="tm-radio-content">
+                    <strong>{{ tpl.name }}</strong>
+                    <span>
+                      {{ countEnabledCategories(tpl) }} secciones · {{ countActiveFields(tpl) }} campos
+                    </span>
                   </span>
-                </span>
-              </label>
-            }
-          </div>
-        </fieldset>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
       }
 
       <div class="tm-subpanel-actions">

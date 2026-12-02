@@ -300,3 +300,59 @@ fieldset {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.chart-binding-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--dc-radius-pill, 999px);
+  background: var(--dc-brand-soft, #e5f4f1);
+  color: var(--dc-brand-ink, #08666a);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.chart-recovery-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--dc-brand, #08767b) 30%, var(--dc-line, #dce5ea));
+  border-radius: var(--dc-radius-control, 10px);
+  background: var(--dc-brand-soft, #e5f4f1);
+  color: var(--dc-text, #19313f);
+}
+
+.chart-recovery-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.chart-recovery-copy strong {
+  color: var(--dc-brand-ink, #08666a);
+}
+
+.chart-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chart-recovery-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--dc-brand, #08767b);
+  border-radius: var(--dc-radius-control, 10px);
+  background: var(--dc-paper, #ffffff);
+  color: var(--dc-brand-ink, #08666a);
+  font-weight: 600;
+}
+
+.chart-recovery-btn:hover {
+  background: var(--dc-subtle, #f7f9fa);
+}
