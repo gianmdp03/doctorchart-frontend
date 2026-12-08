@@ -118,7 +118,15 @@ export class LoginPageComponent {
 
   private loginDestination(): string {
     const requested = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
-    if (typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') && !['/', '/login'].includes(requested.split(/[?#]/)[0])) return requested;
+    if (
+      typeof requested === 'string' &&
+      requested.startsWith('/') &&
+      !requested.startsWith('//') &&
+      !/[\\\u0000-\u001f\u007f]/.test(requested) &&
+      !['/', '/login'].includes(requested.split(/[?#]/)[0])
+    ) {
+      return requested;
+    }
     return '/dashboard';
   }
 

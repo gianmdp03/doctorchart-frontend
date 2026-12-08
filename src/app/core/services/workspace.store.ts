@@ -18,13 +18,19 @@ export class WorkspaceStore {
   private requestedContext:number|null=null;
   private accountEpoch=0;
   private sessionKey: string | null = null;
+  private currentIdentity: string | null = null;
 
   /** Guards and the lazy session coordinator can initialize the same account concurrently. */
   bindSession(identity: string | null, admin: boolean, planActive: boolean): void {
     const key = JSON.stringify([identity, admin, planActive]);
+    this.currentIdentity = identity;
     if (this.sessionKey === key) return;
     this.sessionKey = key;
     this.clearSetup();
+  }
+
+  private contextStorageKey(workspaceId: number): string | null {
+    return this.currentIdentity ? `doctorchart_context:${this.currentIdentity}:${workspaceId}` : null;
   }
 
   async loadContexts(force=false):Promise<SpecialtyContextSummary[]>{
@@ -57,7 +63,11 @@ export class WorkspaceStore {
         this.loaded.set(false);
         this.specialtyService.clearSpecialty();
         if (removedWorkspaceId !== undefined) {
-          try { sessionStorage.removeItem('doctorchart_context:' + removedWorkspaceId); } catch {}
+          try {
+            const scopedKey = this.contextStorageKey(removedWorkspaceId);
+            if (scopedKey) sessionStorage.removeItem(scopedKey);
+            sessionStorage.removeItem('doctorchart_context:' + removedWorkspaceId);
+          } catch {}
         }
       }
     });
@@ -131,7 +141,9 @@ export class WorkspaceStore {
       const linkedId = duplicate === undefined && /^[1-9]\d*$/.test(explicit ?? '') ? Number(explicit) : null;
       let preferredId: number | null = null;
       try {
-        preferredId = Number(sessionStorage.getItem('doctorchart_context:' + contexts[0].workspaceId)) || null;
+        sessionStorage.removeItem('doctorchart_context:' + contexts[0].workspaceId);
+        const scopedKey = this.contextStorageKey(contexts[0].workspaceId);
+        preferredId = scopedKey ? Number(sessionStorage.getItem(scopedKey)) || null : null;
       } catch { /* The default also works without browser storage. */ }
       const target = contexts.find(context => context.id === linkedId)
         ?? contexts.find(context => context.id === preferredId)
@@ -234,6 +246,14 @@ export class WorkspaceStore {
     this.preferencesError.set(null);
     this.isMutating.set(false);
     this.specialtyService.clearSpecialty();
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && (key.startsWith('doctorchart_context:') || key.startsWith('dc_summary_last_location:'))) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch {}
   }
   setSetup(setup: WorkspaceSetup): void {
     this.invalidateReads();
@@ -281,7 +301,7 @@ export class WorkspaceStore {
     }
     this.clinicalContext.bind(current?.specialtyContextId ?? null);
     this.currentSetup.set(current);
-    if(current){this.requestedContext=current.specialtyContextId;this.recordContext(current);try{sessionStorage.setItem('doctorchart_context:'+current.id,String(current.specialtyContextId));}catch{}}
+    if(current){this.requestedContext=current.specialtyContextId;this.recordContext(current);try{sessionStorage.removeItem('doctorchart_context:'+current.id);const scopedKey=this.contextStorageKey(current.id);if(scopedKey)sessionStorage.setItem(scopedKey,String(current.specialtyContextId));}catch{}}
     this.loaded.set(true);
     this.specialtyService.setSpecialty(current?.specialty ?? null);
     this.specialtyService.setDefinition(current?.definition ?? null);

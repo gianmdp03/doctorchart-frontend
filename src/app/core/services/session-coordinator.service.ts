@@ -69,8 +69,18 @@ export class SessionCoordinatorService {
       && !this.router.lastSuccessfulNavigation();
     if ((path === '/login' || restoringPrivateEntry) && !this.router.currentNavigation()) {
       const requested = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
-      const target = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') && !['/', '/login'].includes(requested.split(/[?#]/)[0])
-        ? requested : !['/', '/login'].includes(this.entryPath) ? this.entryPath : '/dashboard';
+      const validRequested =
+        typeof requested === 'string' &&
+        requested.startsWith('/') &&
+        !requested.startsWith('//') &&
+        !/[\\\u0000-\u001f\u007f]/.test(requested) &&
+        !['/', '/login'].includes(requested.split(/[?#]/)[0]);
+      const safeEntry =
+        this.entryPath.startsWith('/') &&
+        !this.entryPath.startsWith('//') &&
+        !/[\\\u0000-\u001f\u007f]/.test(this.entryPath) &&
+        !['/', '/login'].includes(this.entryPath);
+      const target = validRequested ? requested : safeEntry ? this.entryPath : '/dashboard';
       await this.router.navigateByUrl(target).catch(() => undefined);
     }
   }

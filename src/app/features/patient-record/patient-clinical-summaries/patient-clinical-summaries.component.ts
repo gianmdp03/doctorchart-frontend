@@ -24,6 +24,7 @@ import { formatInstant } from '../../../core/date/user-time-zone';
 import { PatientClinicalSummary } from '../../../core/models/patient-clinical-summary.model';
 import { PatientRecordActionsService } from '../../../core/experience/patient-record-actions.service';
 import { ActivePatientService } from '../../../core/services/active-patient.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ClinicalDocumentPrintService } from '../../../core/services/clinical-document-print.service';
 import { DoctorSignaturesService } from '../../../core/services/doctor-signatures.service';
 import { DoctorSpecialtyService } from '../../../core/services/doctor-specialty.service';
@@ -59,6 +60,7 @@ export class PatientClinicalSummariesComponent {
   private readonly printService = inject(ClinicalDocumentPrintService);
   private readonly signaturesService = inject(DoctorSignaturesService);
   private readonly clock = inject(UserClockService);
+  private readonly auth = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly patientId = input.required<number>();
@@ -270,7 +272,10 @@ export class PatientClinicalSummariesComponent {
   private readLastLocation(): string {
     if (!isPlatformBrowser(this.platformId)) return '';
     try {
-      return localStorage.getItem(LAST_LOCATION_STORAGE_KEY) || '';
+      localStorage.removeItem(LAST_LOCATION_STORAGE_KEY);
+      const ownerId = this.auth.currentUser()?.id;
+      if (!ownerId) return '';
+      return sessionStorage.getItem(`${LAST_LOCATION_STORAGE_KEY}:${ownerId}`) || '';
     } catch {
       return '';
     }
@@ -279,8 +284,10 @@ export class PatientClinicalSummariesComponent {
   private persistLastLocation(loc: string): void {
     if (!isPlatformBrowser(this.platformId)) return;
     try {
-      if (loc.trim()) {
-        localStorage.setItem(LAST_LOCATION_STORAGE_KEY, loc.trim());
+      localStorage.removeItem(LAST_LOCATION_STORAGE_KEY);
+      const ownerId = this.auth.currentUser()?.id;
+      if (ownerId && loc.trim()) {
+        sessionStorage.setItem(`${LAST_LOCATION_STORAGE_KEY}:${ownerId}`, loc.trim());
       }
     } catch {}
   }

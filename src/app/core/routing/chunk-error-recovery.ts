@@ -24,12 +24,21 @@ export function isChunkLoadError(error: unknown): boolean {
   return false;
 }
 
+export function isSafeRelativeUrl(url: string | null | undefined): url is string {
+  return (
+    typeof url === 'string' &&
+    url.startsWith('/') &&
+    !url.startsWith('//') &&
+    !/[\\\u0000-\u001f\u007f]/.test(url)
+  );
+}
+
 export function recoverFromChunkNavigationError(
   event: Pick<NavigationError, 'error' | 'url'>,
   storage: Pick<Storage, 'getItem' | 'setItem'> | null | undefined,
   locationTarget: ChunkNavigationTarget | null | undefined,
 ): boolean {
-  if (!event.url || !isChunkLoadError(event.error) || !storage || !locationTarget) {
+  if (!isSafeRelativeUrl(event.url) || !isChunkLoadError(event.error) || !storage || !locationTarget) {
     return false;
   }
 

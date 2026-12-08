@@ -296,13 +296,21 @@ export class PatientStudiesComponent {
     this.studyService.getStudyFileBlob(this.patientId(), study.id).pipe(takeUntil(this.changed), takeUntil(this.previewClosed), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (blob) => {
         if (!this.current(revision) || previewRevision !== this.previewRevision) return;
-        const url = window.URL.createObjectURL(blob);
-        this.previewUrls.add(url);
         if (image) {
+          const url = window.URL.createObjectURL(blob);
+          this.previewUrls.add(url);
           this.previewUrl.set(url);
           this.previewLoading.set(false);
-        } else {
+        } else if (
+          blob.type.toLowerCase() === 'application/pdf' ||
+          (!blob.type && study.contentType.toLowerCase() === 'application/pdf' && /\.pdf$/i.test(study.originalFileName))
+        ) {
+          const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(pdfBlob);
+          this.previewUrls.add(url);
           window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+          downloadBlob(blob, study.originalFileName);
         }
       },
       error: () => {

@@ -38,12 +38,14 @@ export class DoctorPrintIdentityService {
 
   private loadedOwner: string | null = null;
   private loadedLogoSha: string | null = null;
+  private ownerEpoch = 0;
 
   constructor() {
     effect(() => {
       const owner = this.auth.currentUser()?.id ?? null;
       if (owner !== this.loadedOwner) {
         this.loadedOwner = owner;
+        this.ownerEpoch++;
         this.identity.set(null);
         this.error.set(null);
         this.replaceLogoUrl(null);
@@ -68,25 +70,31 @@ export class DoctorPrintIdentityService {
     if (!force && this.identity()) {
       return this.identity();
     }
+    const epoch = this.ownerEpoch;
     this.loading.set(true);
     this.error.set(null);
     try {
       const result = await firstValueFrom(
         this.http.get<PrintIdentity>(`${environment.apiUrl}/workspace/print-identity`),
       );
+      if (epoch !== this.ownerEpoch) return null;
       this.identity.set(result);
-      await this.syncLogoPreview(result);
-      return result;
+      await this.syncLogoPreview(result, epoch);
+      return epoch === this.ownerEpoch ? result : null;
     } catch (err: unknown) {
+      if (epoch !== this.ownerEpoch) return null;
       const msg = (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cargar la configuración de impresión.';
       this.error.set(msg);
       return null;
     } finally {
-      this.loading.set(false);
+      if (epoch === this.ownerEpoch) {
+        this.loading.set(false);
+      }
     }
   }
 
   async saveLicense(professionalLicense: string): Promise<PrintIdentity> {
+    const epoch = this.ownerEpoch;
     this.savingLicense.set(true);
     this.error.set(null);
     try {
@@ -95,14 +103,19 @@ export class DoctorPrintIdentityService {
           professionalLicense: professionalLicense.trim(),
         }),
       );
-      this.identity.set(updated);
+      if (epoch === this.ownerEpoch) {
+        this.identity.set(updated);
+      }
       return updated;
     } finally {
-      this.savingLicense.set(false);
+      if (epoch === this.ownerEpoch) {
+        this.savingLicense.set(false);
+      }
     }
   }
 
   async uploadLogo(blob: Blob): Promise<PrintIdentity> {
+    const epoch = this.ownerEpoch;
     this.savingLogo.set(true);
     this.error.set(null);
     try {
@@ -111,20 +124,25 @@ export class DoctorPrintIdentityService {
       const updated = await firstValueFrom(
         this.http.post<PrintIdentity>(`${environment.apiUrl}/workspace/logo`, formData),
       );
+      if (epoch !== this.ownerEpoch) return updated;
       this.identity.set(updated);
       this.loadedLogoSha = null;
-      await this.syncLogoPreview(updated);
+      await this.syncLogoPreview(updated, epoch);
       return updated;
     } finally {
-      this.savingLogo.set(false);
+      if (epoch === this.ownerEpoch) {
+        this.savingLogo.set(false);
+      }
     }
   }
 
   async deleteLogo(): Promise<void> {
+    const epoch = this.ownerEpoch;
     this.savingLogo.set(true);
     this.error.set(null);
     try {
       await firstValueFrom(this.http.delete<void>(`${environment.apiUrl}/workspace/logo`));
+      if (epoch !== this.ownerEpoch) return;
       const current = this.identity();
       if (current) {
         this.identity.set({
@@ -138,11 +156,14 @@ export class DoctorPrintIdentityService {
       this.loadedLogoSha = null;
       this.replaceLogoUrl(null);
     } finally {
-      this.savingLogo.set(false);
+      if (epoch === this.ownerEpoch) {
+        this.savingLogo.set(false);
+      }
     }
   }
 
-  private async syncLogoPreview(identity: PrintIdentity): Promise<void> {
+  private async syncLogoPreview(identity: PrintIdentity, epoch = this.ownerEpoch): Promise<void> {
+    if (epoch !== this.ownerEpoch) return;
     if (!identity.hasLogo || !identity.logoSha256) {
       this.loadedLogoSha = null;
       this.replaceLogoUrl(null);
@@ -158,11 +179,19 @@ export class DoctorPrintIdentityService {
           responseType: 'blob',
         }),
       );
+      if (epoch !== this.ownerEpoch) return;
+      const nextUrl = URL.createObjectURL(blob);
+      if (epoch !== this.ownerEpoch) {
+        URL.revokeObjectURL(nextUrl);
+        return;
+      }
       this.loadedLogoSha = identity.logoSha256;
-      this.replaceLogoUrl(URL.createObjectURL(blob));
+      this.replaceLogoUrl(nextUrl);
     } catch {
-      this.loadedLogoSha = null;
-      this.replaceLogoUrl(null);
+      if (epoch === this.ownerEpoch) {
+        this.loadedLogoSha = null;
+        this.replaceLogoUrl(null);
+      }
     }
   }
 }

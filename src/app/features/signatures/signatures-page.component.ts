@@ -25,7 +25,7 @@ export class SignaturesPageComponent implements OnInit {
 
   readonly returnUrl = computed<string | null>(() => {
     const raw = this.route.snapshot.queryParamMap.get('returnUrl');
-    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(raw)) return null;
     return raw;
   });
 
