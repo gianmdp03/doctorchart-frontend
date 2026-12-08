@@ -6,7 +6,7 @@ import { provideRouter, withNavigationErrorHandler, withPreloading, RouteReuseSt
 import { ClinicalReuseStrategy } from './core/routing/clinical-reuse.strategy';
 import { handleChunkNavigationError, registerChunkRetryReset } from './core/routing/chunk-error-recovery';
 import { routes } from './app.routes';
-import { provideClientHydration } from '@angular/platform-browser';
+import { provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideIcons } from '@ng-icons/core';
@@ -41,7 +41,7 @@ export const appConfig: ApplicationConfig = {
       withPreloading(SelectivePreloadingStrategy),
       withNavigationErrorHandler(handleChunkNavigationError),
     ),
-    provideClientHydration(),
+    provideClientHydration(withNoIncrementalHydration()),
     provideAnimationsAsync(),
     provideHttpClient(withFetch(), withInterceptors([interactionInterceptor, clinicalContextInterceptor, authInterceptor, timeZoneInterceptor])),
     provideIcons({

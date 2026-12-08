@@ -17,7 +17,8 @@ test('static hosting serves public pages, client routes, aliases, assets and rea
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer', path);
       assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow', path);
       const csp = response.headers.get('content-security-policy') ?? '';
-      assert.match(csp, /(?:^|; )script-src 'self';/);
+      assert.match(csp, /(?:^|; )script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+      assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
       assert.match(csp, /(?:^|; )frame-src 'self' blob:;/);
       assert.match(csp, /(?:^|; )frame-ancestors 'none';/);
       assert.match(csp, /(?:^|; )connect-src 'self' https?:\/\//);
