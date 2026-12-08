@@ -1242,7 +1242,6 @@ export class DemoHttpBackend implements HttpBackend {
         }));
       const result: PatientRevisions = {
         patient: { id: pId, fullName: patient?.fullName ?? 'Paciente', annulledAt: null },
-        calculationsEnabled: false,
         items,
         nextBefore: null,
       };

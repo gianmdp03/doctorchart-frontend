@@ -5,7 +5,6 @@ export const environment = {
   production: true,
   appUrl: 'https://demochart.invalid',
   apiUrl: 'https://demochart.invalid/api/doctorchart',
-  aiGatewayUrl: 'https://demochart.invalid',
   supabase: {
     url: 'https://demochart.invalid',
     publishableKey: 'demochart-local-only',

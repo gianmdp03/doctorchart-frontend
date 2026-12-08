@@ -7,9 +7,9 @@
   "privateClientPattern": "^/(account(/security|/backup|/plan)?|support(/new|/tickets/[^/]+)?|forgot-password|reset-password|email-change-success)$",
   "clientPatterns": [
     "^/(pricing|register|register/confirmed|terms|privacy|withdrawal)$",
-    "^/(login|sin-plan|perfil|asistente|dashboard|consultas|calendario-vacunacion|calculadoras|pacientes|pacientes/nuevo|ficha|admin/especialidades|onboarding/select-specialty|onboarding/setup)$",
+    "^/(login|sin-plan|perfil|dashboard|consultas|calendario-vacunacion|pacientes|pacientes/nuevo|ficha|admin/especialidades|onboarding/select-specialty|onboarding/setup)$",
     "^/(pacientes|ficha|consultas)/[^/]+(/editar)?$",
-    "^/(login|plan-required|profile|signatures|assistant|dashboard|encounters|vaccination-calendar|calculators|patients|patients/new|clinics|clinics/new|schedules|specialties|records|admin/specialties|onboarding/select-specialty|onboarding/setup)$",
+    "^/(login|plan-required|profile|signatures|dashboard|encounters|vaccination-calendar|patients|patients/new|clinics|clinics/new|schedules|specialties|records|admin/specialties|onboarding/select-specialty|onboarding/setup)$",
     "^/(patients|records|encounters|clinics)/[^/]+(/edit)?$",
     "^/calendar$",
     "^/help(?:/(appointments|secretaries|clinical|account))?$",
@@ -27,10 +27,8 @@
     "/pacientes": "/patients",
     "/pacientes/nuevo": "/patients/new",
     "/ficha": "/records",
-    "/asistente": "/assistant",
     "/perfil": "/profile",
-    "/consultas": "/encounters",
-    "/calculadoras": "/calculators"
+    "/consultas": "/encounters"
   },
   "apiGatewayOrigin": "https://api.bycode.com.ar",
   "applicationUrls": {

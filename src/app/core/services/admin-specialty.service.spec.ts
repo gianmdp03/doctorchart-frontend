@@ -11,7 +11,7 @@ describe('AdminSpecialtyService HTTP contract', () => {
   const base = environment.apiUrl + '/admin/specialties';
   const incompleteDraft: WizardDefinition = {
     schemaVersion: 1, patientForm: { categories: [] }, encounterForm: { categories: [] },
-    modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: false },
+    modulesConfig: { MEDICATION_CATALOG: false, GROWTH_CHARTS: false },
   };
   const detail = { id: 10, code: 'new_xyz', name: 'Nueva', description: null, active: false, version: 3 };
   const wizard = { specialtyId: 10, version: 8, publishedVersion: 2, draftDefinition: incompleteDraft, publishedDefinition: null };

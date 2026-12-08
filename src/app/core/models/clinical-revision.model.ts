@@ -26,18 +26,6 @@ export interface RevisionPage<T> {
 
 export interface PatientRevisions extends RevisionPage<ClinicalRevision> {
   patient: ArchivedPatient;
-  calculationsEnabled?: boolean;
-}
-
-export interface ArchivedCalculation {
-  id: number;
-  encounterId: number | null;
-  calculationName: string;
-  inputSnapshot: unknown;
-  formattedResult: string;
-  resultInterpretation: string | null;
-  plainTextEvolution: string | null;
-  createdAt: string;
 }
 
 export interface ClinicalAccessEvent {

@@ -7,7 +7,6 @@
     "navigation": [
       "DASHBOARD",
       "PATIENTS",
-      "CALCULATORS",
       "VACCINATION",
       "WIZARD"
     ],
@@ -507,7 +506,6 @@
         ]
       },
       "modulesConfig": {
-        "AI_ASSISTANT": true,
         "GROWTH_CHARTS": true,
         "MEDICATION_CATALOG": true
       },
@@ -976,7 +974,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": true,
         "GROWTH_CHARTS": false
       }
     }
@@ -1550,7 +1547,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": true,
         "GROWTH_CHARTS": false
       }
     }
@@ -2071,7 +2067,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -2662,7 +2657,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -3166,7 +3160,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -3661,7 +3654,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -4204,7 +4196,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -4723,7 +4714,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -5302,7 +5292,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -5809,7 +5798,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -6316,7 +6304,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -6868,7 +6855,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -7379,7 +7365,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -7855,7 +7840,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -8345,7 +8329,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -8859,7 +8842,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -9388,7 +9370,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }
@@ -9877,7 +9858,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": false,
         "GROWTH_CHARTS": false
       }
     }

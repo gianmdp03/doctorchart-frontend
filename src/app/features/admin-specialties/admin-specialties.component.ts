@@ -59,7 +59,6 @@ export class AdminSpecialtiesComponent implements OnInit, OnDestroy {
   readonly codeError = computed(() => this.creating() && !/^[a-z][a-z0-9_-]{0,79}$/.test(this.code().trim()) ? 'Usá una letra minúscula inicial, letras, números y guiones; máximo 80 caracteres.' : null);
   readonly capabilities: { key: keyof WizardModulesConfig; label: string }[] = [
     { key: 'MEDICATION_CATALOG', label: 'Catálogo de medicamentos' },
-    { key: 'AI_ASSISTANT', label: 'Asistente de IA' },
     { key: 'GROWTH_CHARTS', label: 'Gráficos de crecimiento' },
   ];
   readonly metadataDirty = computed(() => {

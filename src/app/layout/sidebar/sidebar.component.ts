@@ -13,7 +13,6 @@ import {
   lucideChevronLeft,
   lucideChevronRight,
   lucideSliders,
-  lucideCalculator,
   lucideStethoscope,
   lucideContact,
   lucideGlobe,
@@ -39,7 +38,6 @@ import { AuthService } from '../../core/services/auth.service';
       lucideChevronLeft,
       lucideChevronRight,
       lucideSliders,
-      lucideCalculator,
       lucideStethoscope,
       lucideContact,
       lucideGlobe,
@@ -68,7 +66,7 @@ export class SidebarComponent {
     source.value = previous;
     if (!context || id === previous) return;
     const tree = this.router.parseUrl(this.router.url);
-    const clinical = /^\/(dashboard|patients|records|encounters|assistant|calculators|vaccination-calendar|onboarding)(\/|$)/.test(this.router.url.split(/[?#]/)[0]);
+    const clinical = /^\/(dashboard|patients|records|encounters|vaccination-calendar|onboarding)(\/|$)/.test(this.router.url.split(/[?#]/)[0]);
     const target = !context.ready ? this.router.createUrlTree(['/onboarding/setup']) : clinical ? this.router.createUrlTree(['/dashboard']) : tree;
     target.queryParams = { ...target.queryParams, specialtyContextId: id };
     if (!clinical && !await this.clinicalNavigation.canLeaveEditing()) return;

@@ -73,9 +73,9 @@ describe('SidebarComponent', () => {
     expect(profileRow).toBeNull();
   });
 
-  it('should render all nav icons including calculator and sliders', () => {
+  it('should render all nav icons including sliders', () => {
     const icons = fixture.nativeElement.querySelectorAll('.sidebar-nav ng-icon');
-    expect(icons.length).toBe(7);
+    expect(icons.length).toBe(6);
     icons.forEach((ic: HTMLElement) => {
       const svg = ic.querySelector('svg');
       expect(svg).toBeTruthy();

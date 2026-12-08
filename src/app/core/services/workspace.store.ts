@@ -90,12 +90,9 @@ export class WorkspaceStore {
   readonly definition = computed(() => this.currentSetup()?.definition ?? null);
   readonly draftDefinition = computed(() => this.currentSetup()?.draftDefinition ?? null);
   readonly experience = computed(() => this.currentSetup()?.experience ?? null);
-  readonly calculatorsEnabled = signal(FEATURE_FLAGS.CALCULATORS_ENABLED);
   readonly clinicsEnabled = signal(FEATURE_FLAGS.CLINICS_ENABLED);
   readonly navigation = computed(() =>
-    (this.experience()?.navigation ?? [])
-      .filter(id => id !== 'CALCULATORS' || this.calculatorsEnabled())
-      .map(id => CLINICAL_NAVIGATION[id])
+    (this.experience()?.navigation ?? []).map(id => CLINICAL_NAVIGATION[id])
   );
   readonly patientRecordTabs = computed(() => this.experience()?.patientRecordTabs ?? []);
   hasRecordTab(id: PatientRecordModuleId): boolean { return this.patientRecordTabs().includes(id); }
@@ -116,9 +113,6 @@ export class WorkspaceStore {
     return modules !== null && Object.hasOwn(modules, code) && modules[code as keyof typeof modules] === true;
   }
   hasNavigation(id: ClinicalNavigationId): boolean {
-    if (id === 'CALCULATORS' && !this.calculatorsEnabled()) {
-      return false;
-    }
     return this.experience()?.navigation.includes(id) ?? false;
   }
   isColumnVisible(key: string): boolean { return this.patientVisibleColumns()[key] !== false; }
@@ -284,6 +278,9 @@ export class WorkspaceStore {
     const current = this.clone(setup);
     if (current) {
       const experience = current.experience;
+      if (experience && Array.isArray(experience.navigation)) {
+        experience.navigation = experience.navigation.filter(id => (id as string) !== 'CALCULATORS');
+      }
       if (!experience || experience.specialtyId !== current.specialty.id || !Number.isSafeInteger(experience.specialtyVersion)
           || experience.specialtyVersion < 0 || !Array.isArray(experience.navigation)
           || experience.navigation.some(id => !Object.hasOwn(CLINICAL_NAVIGATION, id))

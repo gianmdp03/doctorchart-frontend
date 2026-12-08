@@ -13,7 +13,6 @@ import { provideIcons } from '@ng-icons/core';
 import {
   lucideLayoutDashboard,
   lucideUsers,
-  lucideCalculator,
   lucideCalendarDays,
   lucideSliders,
   lucideSlidersHorizontal,
@@ -47,7 +46,6 @@ export const appConfig: ApplicationConfig = {
     provideIcons({
       lucideLayoutDashboard,
       lucideUsers,
-      lucideCalculator,
       lucideCalendarDays,
       lucideSliders,
       lucideSlidersHorizontal,

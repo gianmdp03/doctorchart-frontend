@@ -445,7 +445,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": true,
         "GROWTH_CHARTS": false
       }
     }
@@ -1003,7 +1002,6 @@
       },
       "modulesConfig": {
         "MEDICATION_CATALOG": true,
-        "AI_ASSISTANT": true,
         "GROWTH_CHARTS": false
       }
     }

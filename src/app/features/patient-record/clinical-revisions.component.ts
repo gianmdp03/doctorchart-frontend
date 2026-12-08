@@ -1,7 +1,7 @@
 import { DatePipe, DOCUMENT, JsonPipe } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntil } from 'rxjs';
-import { ArchivedCalculation, ArchivedPatient, ClinicalRevision } from '../../core/models/clinical-revision.model';
+import { ArchivedPatient, ClinicalRevision } from '../../core/models/clinical-revision.model';
 import { WizardFormDefinition, WizardFormValues, WizardFormulaResults } from '../../core/models/wizard-definition.model';
 import { wizardRecordEntries } from '../../core/models/wizard-record-display';
 import { ClinicalAccessComponent } from './clinical-access.component';
@@ -131,9 +131,6 @@ export class ClinicalRevisionsComponent {
   readonly selected = signal<ArchivedPatient | null>(null);
   readonly revisions = signal<ClinicalRevision[]>([]);
   readonly nextBefore = signal<number | null>(null);
-  readonly calculationsEnabled = signal(false);
-  readonly calculations = signal<ArchivedCalculation[] | null>(null);
-  readonly nextCalculation = signal<number | null>(null);
   readonly entityLabels = {
     PATIENT: 'Ficha clínica', ENCOUNTER: 'Consulta', PRESCRIPTION: 'Receta u orden',
     STUDY: 'Estudio', VACCINATION: 'Vacunación', WHATSAPP_CONSULTATION: 'Consulta por WhatsApp', CLINICAL_SUMMARY: 'Resumen de historia clínica',
@@ -171,14 +168,12 @@ export class ClinicalRevisionsComponent {
     this.revisions.set([]);
     this.archived.set([]);
     this.nextBefore.set(null);
-    this.clearCalculations();
   }
 
   loadArchived(before?: number): void {
     const current = this.scope.begin();
     this.selected.set(null);
     this.revisions.set([]);
-    this.clearCalculations();
     if (!before) {
       this.archived.set([]);
       this.nextBefore.set(null);
@@ -201,7 +196,6 @@ export class ClinicalRevisionsComponent {
     if (!before) {
       this.revisions.set([]);
       this.nextBefore.set(null);
-      this.clearCalculations();
     }
     this.loading.set(true);
     this.error.set('');
@@ -209,36 +203,12 @@ export class ClinicalRevisionsComponent {
       next: (page) => {
         if (!current()) return;
         this.selected.set(page.patient);
-        this.calculationsEnabled.set(page.calculationsEnabled === true && !this.encounterId());
         this.revisions.update((items) => [...items, ...page.items]);
         this.nextBefore.set(page.nextBefore);
         this.loading.set(false);
       },
       error: () => this.fail(current, 'No se pudo consultar el historial.'),
     });
-  }
-
-  loadCalculations(before?: number): void {
-    const patient = this.selected();
-    if (!patient || !this.calculationsEnabled() || this.loading()) return;
-    const current = this.scope.begin();
-    this.loading.set(true);
-    this.error.set('');
-    this.patients.getArchivedCalculations(patient.id, before).pipe(takeUntil(this.scope.canceled)).subscribe({
-      next: (page) => {
-        if (!current()) return;
-        this.calculations.update(items => before ? [...(items ?? []), ...page.items] : page.items);
-        this.nextCalculation.set(page.nextBefore);
-        this.loading.set(false);
-      },
-      error: () => this.fail(current, 'No se pudieron consultar los cálculos archivados.'),
-    });
-  }
-
-  private clearCalculations(): void {
-    this.calculationsEnabled.set(false);
-    this.calculations.set(null);
-    this.nextCalculation.set(null);
   }
 
   fields(revision: ClinicalRevision): { label: string; value: unknown }[] {

@@ -275,7 +275,7 @@ describe('ClinicalOverviewComponent automatic history', () => {
       schemaVersion: 1,
       patientForm: snapshot,
       encounterForm: { categories: [] },
-      modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: false },
+      modulesConfig: { MEDICATION_CATALOG: false, GROWTH_CHARTS: false },
     });
     api.get.mockReturnValue(
       of(

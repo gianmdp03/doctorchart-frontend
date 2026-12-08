@@ -102,7 +102,6 @@ export const customSpecialtyFixture = {
     },
     "modulesConfig": {
       "MEDICATION_CATALOG": false,
-      "AI_ASSISTANT": false,
       "GROWTH_CHARTS": false
     }
   }

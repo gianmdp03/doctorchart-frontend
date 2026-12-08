@@ -56,10 +56,8 @@ const baseRoutes: Routes = [
   { path: 'ficha/:id/editar', redirectTo: 'records/:id/edit', pathMatch: 'full' },
   { path: 'ficha/:id', redirectTo: 'records/:id', pathMatch: 'full' },
   { path: 'consultas/:id', redirectTo: 'encounters/:id', pathMatch: 'full' },
-  { path: 'asistente', redirectTo: 'assistant', pathMatch: 'full' },
   { path: 'perfil', redirectTo: 'profile', pathMatch: 'full' },
   { path: 'consultas', redirectTo: 'encounters', pathMatch: 'full' },
-  { path: 'calculadoras', redirectTo: 'calculators', pathMatch: 'full' },
   {
     path: 'plan-required',
     canActivate: [lazyGuard(() => import('./core/guards/doctorchart-plan.guard').then(m => m.doctorchartNoPlanGuard))],
@@ -198,12 +196,6 @@ const baseRoutes: Routes = [
     loadComponent: () => import('./features/encounter-detail/encounter-detail-page.component').then(m => m.EncounterDetailPageComponent),
   },
   {
-    path: 'assistant',
-    runGuardsAndResolvers: 'always',
-    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, lazyGuard(() => import('./core/guards/ai-assistant.guard').then(m => m.aiAssistantGuard))],
-    loadComponent: () => import('./features/ai-assistant/ai-assistant-page.component').then(m => m.AiAssistantPageComponent),
-  },
-  {
     path: 'profile',
     runGuardsAndResolvers: 'always',
     canActivate: [doctorchartPlanGuard, doctorOnboardingGuard],
@@ -223,15 +215,6 @@ const baseRoutes: Routes = [
     loadComponent: () =>
       import('./features/consultas/consultas.component').then(
         (m) => m.ConsultasComponent
-      ),
-  },
-  {
-    path: 'calculators',
-    runGuardsAndResolvers: 'always',
-    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicalNavigationGuard('CALCULATORS')],
-    loadComponent: () =>
-      import('./features/medical-calculators/medical-calculators.component').then(
-        (m) => m.MedicalCalculatorsComponent
       ),
   },
   {
@@ -348,8 +331,6 @@ const pageTitles: Record<string, string> = {
   encounters: 'Historial de consultas',
   'encounters/:id': 'Detalle de la consulta',
   'vaccination-calendar': 'Calendario de vacunación',
-  calculators: 'Calculadoras médicas',
-  assistant: 'Asistente clínico',
   profile: 'Perfil profesional',
   signatures: 'Mis firmas',
   'admin/specialties': 'Administración de especialidades',
@@ -371,7 +352,7 @@ const pageTitles: Record<string, string> = {
   '**': 'Página no encontrada',
 };
 
-const clinicalPaths=new Set(['dashboard','patients','patients/new','patients/access-audit','patients/archived','patients/:id/edit','patients/:id','records','records/:id/edit','records/:id','encounters','encounters/:id','assistant','calculators','vaccination-calendar','onboarding/setup']);
+const clinicalPaths=new Set(['dashboard','patients','patients/new','patients/access-audit','patients/archived','patients/:id/edit','patients/:id','records','records/:id/edit','records/:id','encounters','encounters/:id','vaccination-calendar','onboarding/setup']);
 export const routes:Routes=baseRoutes.map(route=>{
   const pageTitle = pageTitles[route.path ?? ''];
   if (pageTitle) route.title ??= pageTitle + ' | DoctorChart';

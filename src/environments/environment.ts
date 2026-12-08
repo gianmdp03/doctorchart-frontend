@@ -4,7 +4,6 @@ export const environment = { ...baseEnvironment, ...{
   "production": false,
   "appUrl": "",
   "apiUrl": "",
-  "aiGatewayUrl": "",
   "supabase": {
     "url": "",
     "publishableKey": ""

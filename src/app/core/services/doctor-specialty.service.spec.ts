@@ -26,7 +26,7 @@ describe('DoctorSpecialtyService metadata and capabilities', () => {
           key: 'relative', label: 'Responsable', type: 'TEXT', required: false,
         }],
       }] }, encounterForm: { categories: [] },
-      modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: true },
+      modulesConfig: { MEDICATION_CATALOG: false, GROWTH_CHARTS: true },
     });
     expect(service.hasFamilyInformation()).toBe(true);
     expect(service.supportsGrowthCharts()).toBe(true);

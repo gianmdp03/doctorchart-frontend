@@ -10,7 +10,7 @@ import {
   PatientUpdateRequestDTO,
 } from '../models/patient.model';
 import { PagedResponse } from '../models/api-response.model';
-import { ArchivedCalculation, ArchivedPatient, ClinicalAccessEvent, PatientRevisions, RevisionPage } from '../models/clinical-revision.model';
+import { ArchivedPatient, ClinicalAccessEvent, PatientRevisions, RevisionPage } from '../models/clinical-revision.model';
 
 @Injectable({
   providedIn: 'root',
@@ -81,11 +81,6 @@ export class PatientService {
     return this.http.get(`${this.baseUrl}/${patientId}/revisions/studies/${studyId}/file`, { responseType: 'blob' });
   }
 
-  getArchivedCalculations(patientId: number, before?: number): Observable<RevisionPage<ArchivedCalculation>> {
-    return this.http.get<RevisionPage<ArchivedCalculation>>(`${this.baseUrl}/${patientId}/revisions/calculations`, {
-      params: before ? { before } : {},
-    });
-  }
   listClinicalAccess(patientId?: number, before?: number): Observable<RevisionPage<ClinicalAccessEvent>> {
     let params = new HttpParams();
     if (patientId !== undefined) params = params.set('patientId', patientId);

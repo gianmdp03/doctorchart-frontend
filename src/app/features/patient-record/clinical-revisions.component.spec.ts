@@ -19,12 +19,12 @@ const history: PatientRevisions = {
   nextBefore: null,
 };
 
-function setup(api: ReturnType<typeof vi.fn>, calculations = vi.fn()) {
+function setup(api: ReturnType<typeof vi.fn>) {
   const context = signal(7);
   TestBed.configureTestingModule({
     imports: [ClinicalRevisionsComponent],
     providers: [
-      { provide: PatientService, useValue: { getRevisions: api, getArchivedCalculations: calculations } },
+      { provide: PatientService, useValue: { getRevisions: api } },
       { provide: AuthService, useValue: { currentUser: signal({ id: 'medico-prueba' }) } },
       { provide: ClinicalContextService, useValue: { id: context } },
     ],
@@ -159,26 +159,5 @@ describe('Historial de revisiones clínicas', () => {
     expect(pending.observed).toBe(false);
     expect(fixture.componentInstance.opened()).toBe(false);
     expect(fixture.componentInstance.revisions()).toEqual([]);
-  });
-
-  it('carga cálculos solo bajo la autorización del historial de ficha', () => {
-    const pending = new Subject<never>();
-    const api = vi.fn().mockReturnValue(pending);
-    const historyApi = vi.fn().mockReturnValue(of({ ...history, calculationsEnabled: false }));
-    const { fixture, context } = setup(historyApi, api);
-    fixture.componentRef.setInput('encounterId', undefined);
-    fixture.detectChanges();
-    fixture.componentInstance.show();
-    fixture.componentInstance.loadCalculations();
-    expect(api).not.toHaveBeenCalled();
-    fixture.componentInstance.close();
-    historyApi.mockReturnValue(of({ ...history, calculationsEnabled: true }));
-    fixture.componentInstance.show();
-    fixture.componentInstance.loadCalculations();
-    expect(api).toHaveBeenCalledWith(42, undefined);
-    context.set(9);
-    fixture.detectChanges();
-    expect(pending.observed).toBe(false);
-    expect(fixture.componentInstance.calculations()).toBeNull();
   });
 });

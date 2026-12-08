@@ -19,7 +19,7 @@ describe('authInterceptor gateway boundary', () => {
   it('removes forged internal headers even with a valid session', () => {
     const names = ['X-Dev-Bypass', 'X-Gateway-Secret', 'X-Internal-Secret', 'X-User-Id', 'X-User-Role', 'X-User-Plan', 'X-User-Plan-Expires-At'];
     const headers = new HttpHeaders(Object.fromEntries(names.map(name => [name, 'forged'])));
-    const request = intercept(environment.aiGatewayUrl, 'test-session-token', headers);
+    const request = intercept(`${environment.apiUrl}/patients`, 'test-session-token', headers);
     for (const name of names) expect(request.headers.has(name)).toBe(false);
     expect(request.headers.get('Authorization')).toBe('Bearer test-session-token');
   });
@@ -41,17 +41,11 @@ describe('authInterceptor gateway boundary', () => {
     expect(request.headers.has('Authorization')).toBe(false);
   });
 
-  it('excludes clinical and assistant responses from hydration storage even without a token', () => {
+  it('excludes clinical responses from hydration storage even without a token', () => {
     for (const token of [null, 'test-session-token']) {
       expect(intercept(`${environment.apiUrl}/patients/10`, token).transferCache).toBe(false);
-      expect(intercept(environment.aiGatewayUrl, token).transferCache).toBe(false);
     }
     expect(intercept('https://example.test/data', null).transferCache).toBeUndefined();
-  });
-
-  it('authenticates the explicitly configured assistant gateway too', () => {
-    expect(intercept(environment.aiGatewayUrl, 'test-session-token').headers.get('Authorization')).toBe('Bearer test-session-token');
-    expect(intercept(`${environment.aiGatewayUrl}-untrusted`, 'test-session-token').headers.has('Authorization')).toBe(false);
   });
 
   it('does not leak the token to external endpoints or a similarly named URL', () => {

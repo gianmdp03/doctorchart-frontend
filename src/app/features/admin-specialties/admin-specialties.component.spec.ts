@@ -109,7 +109,7 @@ describe('AdminSpecialtiesComponent', () => {
 
   it('saves wizard and metadata with their independent pinned versions', async () => {
     await select(); const local = changeDefinition();
-    component.setCapability('AI_ASSISTANT', true); local.modulesConfig.AI_ASSISTANT = true;
+    component.setCapability('MEDICATION_CATALOG', true); local.modulesConfig.MEDICATION_CATALOG = true;
     await component.saveDraft();
     expect(service.saveWizardDraft).toHaveBeenCalledWith(81, { expectedVersion: 12, definition: local });
     expect(component.wizard()?.publishedDefinition).toBeNull();

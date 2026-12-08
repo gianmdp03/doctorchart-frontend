@@ -18,7 +18,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     isAccountRead = req.method === 'GET' && target.origin === accountBase.origin && !target.username && !target.password &&
       (target.pathname === accountBase.pathname + '/profile' || target.pathname === accountBase.pathname + '/avatar');
   } catch { /* Unrecognized destinations never receive a session token. */ }
-  if (!isClinicalApi && !isAccountRead && req.url !== environment.aiGatewayUrl) {
+  if (!isClinicalApi && !isAccountRead) {
     return next(req);
   }
   const token = inject(AuthService).getAccessToken();

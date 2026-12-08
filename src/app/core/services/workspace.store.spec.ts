@@ -13,7 +13,7 @@ describe('WorkspaceStore canonical lifecycle', () => {
     schemaVersion: 1,
     patientForm: { categories: [] },
     encounterForm: { categories: [] },
-    modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: true },
+    modulesConfig: { MEDICATION_CATALOG: false, GROWTH_CHARTS: true },
   };
   const setup: WorkspaceSetup = {
     id: 1, specialtyContextId: 101, version: 3, specialty: { id: 10, code: 'unseen_xyz', name: 'Especialidad nueva', description: null },
@@ -104,16 +104,10 @@ describe('WorkspaceStore canonical lifecycle', () => {
   it('composes navigation without changing the personal wizard and clears it with the session', async () => {
     await store.loadSetup();
     expect(store.navigation().map(item => item.path)).toEqual(['/dashboard', '/patients', '/onboarding/setup']);
-    expect(store.hasNavigation('CALCULATORS')).toBe(false);
     store.setSetup({ ...setup, experience: { ...setup.experience, specialtyVersion: 5,
-      navigation: ['DASHBOARD', 'CALCULATORS', 'PATIENTS', 'WIZARD'] } });
-    expect(store.navigation().map(item => item.path)).toEqual(['/dashboard', '/patients', '/onboarding/setup']);
-    expect(store.hasNavigation('CALCULATORS')).toBe(false);
-
-    store.calculatorsEnabled.set(true);
-    expect(store.navigation()[1].path).toBe('/calculators');
-    expect(store.hasNavigation('CALCULATORS')).toBe(true);
-    store.calculatorsEnabled.set(false);
+      navigation: ['DASHBOARD', 'VACCINATION', 'PATIENTS', 'WIZARD'] } });
+    expect(store.navigation().map(item => item.path)).toEqual(['/dashboard', '/vaccination-calendar', '/patients', '/onboarding/setup']);
+    expect(store.hasNavigation('VACCINATION')).toBe(true);
 
     expect(store.definition()).toEqual(definition);
     expect(store.currentSetup()?.version).toBe(setup.version);

@@ -53,7 +53,7 @@ describe('Administrative wizard editor and HTTP contract', () => {
 
   it('allows an empty administrative wizard to be incrementally authored and created without doctor onboarding', () => {
     definition = { schemaVersion: 1, patientForm: { categories: [] }, encounterForm: { categories: [] },
-      modulesConfig: { MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: false } };
+      modulesConfig: { MEDICATION_CATALOG: false, GROWTH_CHARTS: false } };
     loadEditor('patientForm');
     editor.newCategoryTitle.set('Categoría inédita'); editor.addCategory();
     const key = editor.categories()[0].key;
@@ -68,7 +68,7 @@ describe('Administrative wizard editor and HTTP contract', () => {
     expect(Object.keys(request.request.body).sort()).toEqual(['code', 'definition', 'description', 'name']);
     expect(request.request.body.definition).toEqual(definition);
     expect(request.request.body.definition.encounterForm).toEqual({ categories: [] });
-    expect(request.request.body.definition.modulesConfig).toEqual({ MEDICATION_CATALOG: false, AI_ASSISTANT: false, GROWTH_CHARTS: false });
+    expect(request.request.body.definition.modulesConfig).toEqual({ MEDICATION_CATALOG: false, GROWTH_CHARTS: false });
     expect(request.request.headers.get('Authorization')).toBe('Bearer isolated-test-bearer');
     expect(request.request.headers.has('X-Gateway-Secret')).toBe(false);
     expect(request.request.headers.has('X-User-Id')).toBe(false);

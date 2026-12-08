@@ -58,7 +58,6 @@ export function visibleEncounterForm(form: WizardFormDefinition): WizardFormDefi
 }
 export interface WizardModulesConfig {
   MEDICATION_CATALOG: boolean;
-  AI_ASSISTANT: boolean;
   GROWTH_CHARTS: boolean;
 }
 export interface WizardDefinition {
@@ -355,7 +354,6 @@ export const createDefaultWizardDefinition = (): WizardDefinition => ({
   },
   modulesConfig: {
     MEDICATION_CATALOG: false,
-    AI_ASSISTANT: false,
     GROWTH_CHARTS: false,
   },
 });
