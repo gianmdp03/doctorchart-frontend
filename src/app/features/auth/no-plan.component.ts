@@ -14,13 +14,16 @@ import { AuthService } from '../../core/services/auth.service';
         <h1 id="plan-title">{{ hasPlan() ? 'Tu acceso ya está disponible' : 'Necesitás un plan para continuar' }}</h1>
         @if (!hasPlan()) {
         <p>Iniciaste sesión correctamente. Tu cuenta no tiene un plan activo de DoctorChart o el anterior ya venció.</p>
-        <p>Para usar las historias clínicas y las demás herramientas, elegí un plan de DoctorChart.</p>
+        <p>Tus historias clínicas y datos siguen guardados. Elegí un plan para seguir operando o exportá una copia de seguridad cuando quieras.</p>
         <a class="dc-button dc-button--primary primary" href="/pricing">Ver planes de DoctorChart</a>
         }
         <button class="dc-button secondary" type="button" (click)="checkPlan()" [disabled]="busy()">
           {{ busy() ? 'Verificando plan…' : hasPlan() ? 'Continuar a DoctorChart' : 'Ya contraté un plan: verificar acceso' }}
         </button>
         @if (message()) { <p class="feedback" role="status">{{ message() }}</p> }
+        @if (!hasPlan()) {
+        <a class="dc-button secondary" routerLink="/account/backup">Exportar copia de seguridad</a>
+        }
         <a class="dc-button secondary" routerLink="/account">Mi cuenta</a>
         <button class="logout" type="button" (click)="signOut()" [disabled]="busy()">Cerrar sesión</button>
       </section>

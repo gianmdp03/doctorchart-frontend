@@ -20,6 +20,9 @@ describe('No plan account screen', () => {
   expect(fixture.nativeElement.textContent).toContain('Iniciaste sesión correctamente');
   expect(fixture.nativeElement.querySelector('a').textContent).toContain('Ver planes de DoctorChart');
   expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/pricing');
+  const backupLink = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>)
+    .find(link => link.textContent?.includes('Exportar copia de seguridad'));
+  expect(backupLink?.getAttribute('href')).toBe('/account/backup');
   expect(navigate).not.toHaveBeenCalled();
   expect(auth.refreshPlan).not.toHaveBeenCalled();
  });
