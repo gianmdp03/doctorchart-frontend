@@ -163,6 +163,10 @@
   Cache-Control: no-cache
 /clinics/*
   X-Robots-Tag: noindex, nofollow
+/clinics/google-callback
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
 
 /appointments
   X-Robots-Tag: noindex, nofollow

@@ -60,6 +60,7 @@
 /calendar /index.csr 200
 /clinics /index.csr 200
 /clinics/new /index.csr 200
+/clinics/google-callback /index.csr 200
 /clinics/:id/edit /index.csr 200
 /clinics/:id/schedule /index.csr 200
 /schedules /index.csr 200

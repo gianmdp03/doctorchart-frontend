@@ -350,6 +350,7 @@ const pageTitles: Record<string, string> = {
   'booking-publication': 'Reservas online',
   calendar: 'Agenda de turnos',
   clinics: 'Consultorios y teleconsulta',
+  'clinics/google-callback': 'Vinculación con Google Meet',
   'clinics/new': 'Nuevo consultorio',
   'clinics/:id/edit': 'Editar consultorio',
   'clinics/:id/schedule': 'Horarios del consultorio',
