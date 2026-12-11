@@ -1,12 +1,34 @@
 <div class="clinics-page">
+  <app-turnos-subnav active="clinics" />
+
   <header class="page-header">
     <div class="section-copy">
-      <h1>Consultorios y teleconsulta</h1>
-      @if (activeSpecialty(); as specialty) { <p class="section-detail">{{ specialty }}</p> }
+      <h1>Consultorios y horarios</h1>
+      <p class="section-detail">
+        Administrá tus sedes presenciales, activá la teleconsulta y visualizá toda tu disponibilidad semanal en un solo lugar.
+        @if (activeSpecialty(); as specialty) {
+          <strong class="specialty-highlight">· {{ specialty }}</strong>
+        }
+      </p>
     </div>
-    @if (schedulesEnabled) {
-      <a class="dc-button btn-secondary" routerLink="/schedules">Mis horarios</a>
-    }
+    <div class="header-actions">
+      @if (schedulesEnabled) {
+        <a class="dc-button btn-secondary" routerLink="/schedules" [queryParams]="{ overview: '1' }">
+          <ng-icon name="lucideCalendarRange" size="16" aria-hidden="true" />
+          <span>Mapa semanal</span>
+        </a>
+      }
+      <button
+        type="button"
+        class="dc-button dc-button--primary btn-primary"
+        data-testid="create-clinic-btn"
+        (click)="navigateToCreate()"
+        [disabled]="!canCreate() || isLoading()"
+      >
+        <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
+        <span>Nuevo consultorio</span>
+      </button>
+    </div>
   </header>
 
   @if (capabilityBanner(); as banner) {
@@ -19,7 +41,7 @@
       data-testid="capability-banner"
     >
       <div class="banner-icon">
-        <ng-icon name="lucideShieldAlert" size="20" aria-hidden="true"></ng-icon>
+        <ng-icon name="lucideShieldAlert" size="20" aria-hidden="true" />
       </div>
       <div class="banner-body">
         <h2 class="banner-title">{{ banner.title }}</h2>
@@ -37,12 +59,9 @@
           </button>
         }
         @if (banner.showUpgradeLink) {
-          <a
-            class="btn-banner"
-            routerLink="/pricing"
-          >
+          <a class="btn-banner" routerLink="/pricing">
             <span>Ver planes</span>
-            <ng-icon name="lucideExternalLink" size="14" aria-hidden="true"></ng-icon>
+            <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />
           </a>
         }
       </div>
@@ -51,7 +70,7 @@
 
   @if (loadError()) {
     <div class="alert-box alert-danger" role="alert" data-testid="load-error-alert">
-      <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true"></ng-icon>
+      <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
       <span>{{ loadError() }}</span>
       <button type="button" class="btn-banner" (click)="reloadAll()" [disabled]="isLoading()">Reintentar</button>
     </div>
@@ -59,50 +78,86 @@
 
   @if (actionError()) {
     <div class="alert-box alert-danger" role="alert" data-testid="action-error-alert">
-      <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true"></ng-icon>
+      <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
       <span>{{ actionError() }}</span>
     </div>
   }
 
   @if (schedulesEnabled) {
     <section class="teleconsultation" aria-labelledby="teleconsultation-heading">
-      <div class="section-copy">
-        <h2 id="teleconsultation-heading"><ng-icon name="lucideVideo" aria-hidden="true" /> Teleconsulta</h2>
-        @if (activeSpecialty(); as specialty) {
-          <p class="section-detail">Teleconsulta de {{ specialty }}. Podés desactivarla y conservar los horarios y turnos reservados.</p>
-        }
+      <div class="teleconsultation-main">
+        <span class="modality-avatar modality-avatar--tele" aria-hidden="true">
+          <ng-icon name="lucideVideo" size="22" />
+        </span>
+        <div class="section-copy">
+          <div class="title-with-badge">
+            <h2 id="teleconsultation-heading">Teleconsulta</h2>
+            @if (selectedTeleconsultation(); as item) {
+              <span class="status-badge" [class.status-active]="item.enabled" [class.status-inactive]="!item.enabled">
+                {{ item.enabled ? 'Activada' : 'Desactivada' }}
+              </span>
+            }
+          </div>
+          @if (activeSpecialty(); as specialty) {
+            <p class="section-detail">
+              Atención por videollamada para <strong>{{ specialty }}</strong>. Podés desactivarla cuando quieras y conservar tus horarios y turnos ya reservados.
+            </p>
+          }
+          @if (selectedTeleconsultation(); as item) {
+            @if (item.clinicId) {
+              @let tcHours = clinicScheduleSummary(item.clinicId, item.specialtyContextId);
+              @if (tcHours.summary) {
+                <p class="hours-pill" [class.hours-pill--missing]="tcHours.blockCount === 0">
+                  <ng-icon [name]="tcHours.blockCount > 0 ? 'lucideClock' : 'lucideAlertCircle'" size="14" aria-hidden="true" />
+                  <span>{{ tcHours.summary }}</span>
+                </p>
+              }
+            }
+          }
+        </div>
       </div>
+
       @if (teleconsultationError(); as message) {
         <div class="alert-box alert-danger" role="alert">
           <span>{{ message }}</span>
           <button type="button" class="btn-banner" (click)="reloadAll()" [disabled]="isLoading()">Reintentar carga</button>
         </div>
       }
+
       @if (isLoading() && !teleconsultations().length) {
-        <p role="status" class="section-detail">Cargando especialidades…</p>
+        <p role="status" class="section-detail">Cargando teleconsulta…</p>
       } @else if (selectedTeleconsultation(); as item) {
-            <div class="teleconsultation-row">
-              <div class="row-actions">
-                <button type="button" class="btn-row teleconsultation-switch" role="switch"
-                  [attr.aria-label]="'Teleconsulta de ' + item.specialty"
-                  [attr.aria-checked]="item.enabled"
-                  [disabled]="!canManageTeleconsultation()"
-                  (click)="toggleTeleconsultation(item)">
-                  <span class="switch-track" aria-hidden="true"></span>
-                  {{ pendingTeleconsultation() === item.specialtyContextId ? 'Guardando…' : item.enabled ? 'Activada' : 'Desactivada' }}
-                </button>
-                @if (item.clinicId) {
-                  <a class="btn-row" [routerLink]="['/clinics', item.clinicId, 'schedule']"
-                    [queryParams]="{ specialtyContextId: item.specialtyContextId }"
-                    [attr.aria-label]="'Horarios de teleconsulta de ' + item.specialty">
-                    <ng-icon name="lucideClock" size="14" aria-hidden="true" />
-                    Horarios
-                  </a>
-                }
-              </div>
-            </div>
+        <div class="teleconsultation-row">
+          <div class="row-actions">
+            <button
+              type="button"
+              class="btn-row teleconsultation-switch"
+              role="switch"
+              [attr.aria-label]="'Teleconsulta de ' + item.specialty"
+              [attr.aria-checked]="item.enabled"
+              [disabled]="!canManageTeleconsultation()"
+              (click)="toggleTeleconsultation(item)"
+            >
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>{{ pendingTeleconsultation() === item.specialtyContextId ? 'Guardando…' : item.enabled ? 'Activada' : 'Desactivada' }}</span>
+            </button>
+            @if (item.clinicId) {
+              <a
+                class="btn-row btn-row-accent"
+                [routerLink]="['/clinics', item.clinicId, 'schedule']"
+                [queryParams]="{ specialtyContextId: item.specialtyContextId, teleconsultationContextId: item.specialtyContextId, returnTo: '/clinics' }"
+                [attr.aria-label]="'Horarios de teleconsulta de ' + item.specialty"
+              >
+                <ng-icon name="lucideClock" size="15" aria-hidden="true" />
+                <span>Configurar horarios</span>
+              </a>
+            }
+          </div>
+        </div>
       } @else if (!teleconsultationError()) {
-        <p class="section-detail">{{ activeContextId() ? 'Completá la configuración de esta especialidad para habilitar su teleconsulta.' : 'Elegí una especialidad en el menú lateral para gestionar su teleconsulta.' }}</p>
+        <p class="section-detail">
+          {{ activeContextId() ? 'Completá la configuración de esta especialidad para habilitar su teleconsulta.' : 'Elegí una especialidad en el menú lateral para gestionar su teleconsulta.' }}
+        </p>
       }
     </section>
   }
@@ -111,18 +166,18 @@
     <div class="in-person-heading">
       <div class="section-copy">
         <h2 id="clinics-table-heading">Consultorios presenciales</h2>
-        <p class="section-detail">Cupo total · {{ quotaSummary() }}</p>
+        <p class="section-detail">Cupo del plan · {{ quotaSummary() }}</p>
       </div>
-      <button
-        type="button"
-        class="dc-button dc-button--primary btn-primary"
-        data-testid="create-clinic-btn"
-        (click)="navigateToCreate()"
-        [disabled]="!canCreate() || isLoading()"
-      >
-        <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
-        Nuevo consultorio
-      </button>
+      @if (readySpecialties().length > 1 && activeContextId()) {
+        <button
+          type="button"
+          class="scope-toggle"
+          [attr.aria-pressed]="showAllSpecialties()"
+          (click)="toggleAllSpecialties()"
+        >
+          {{ showAllSpecialties() ? 'Mostrando todas mis especialidades' : 'Ver también otras especialidades' }}
+        </button>
+      }
     </div>
 
     <div class="toolbar-card">
@@ -135,24 +190,22 @@
             [attr.aria-pressed]="statusFilter() === opt.value"
             (click)="selectStatusFilter(opt.value)"
           >
-            {{ opt.label }}
+            <span>{{ opt.label }}</span>
+            <span class="filter-count tabular-nums">{{ statusCounts()[opt.value] }}</span>
           </button>
         }
       </div>
 
-      <div class="results-meta" aria-live="polite">
+      <div class="results-meta tabular-nums" aria-live="polite">
         @if (totalPages() > 1) {
           <span>Mostrando {{ rangeStart() }}–{{ rangeEnd() }} de {{ totalElements() }}</span>
+        } @else if (hasLoadedClinics()) {
+          <span>{{ totalElements() }} {{ totalElements() === 1 ? 'consultorio' : 'consultorios' }}</span>
         }
       </div>
     </div>
 
-    <div
-      class="table-wrapper"
-      role="region"
-      aria-labelledby="clinics-table-heading"
-      tabindex="0"
-    >
+    <div class="clinics-list-region" role="region" aria-labelledby="clinics-table-heading">
       @if (isLoading() && clinics().length === 0) {
         <div class="empty-state" role="status" aria-live="polite">
           <p class="empty-title">Cargando consultorios…</p>
@@ -160,59 +213,84 @@
       } @else if (hasLoadedClinics() && clinics().length === 0) {
         <div class="empty-state" data-testid="empty-clinics-state">
           <div class="empty-icon">
-            <ng-icon name="lucideBuilding2" size="28" aria-hidden="true"></ng-icon>
+            <ng-icon name="lucideBuilding2" size="28" aria-hidden="true" />
           </div>
           <p class="empty-title">
             @if (statusFilter() === 'ALL') {
-              {{ activeContextId() ? 'Todavía no hay consultorios para esta especialidad' : 'Todavía no registraste consultorios' }}
+              {{ activeContextId() && !showAllSpecialties() ? 'Todavía no hay consultorios para esta especialidad' : 'Todavía no registraste consultorios' }}
             } @else {
               No hay consultorios con el filtro seleccionado
             }
           </p>
+          <p class="empty-description">
+            @if (statusFilter() === 'ALL') {
+              Creá una sede presencial para cargar sus horarios de atención y empezar a recibir turnos.
+            } @else {
+              Probá viendo todos los estados para encontrar consultorios desactivados o fuera del cupo.
+            }
+          </p>
+          <div class="empty-actions">
+            @if (statusFilter() !== 'ALL') {
+              <button type="button" class="dc-button btn-secondary" (click)="selectStatusFilter('ALL')">
+                Ver todos los consultorios
+              </button>
+            } @else if (canCreate()) {
+              <button type="button" class="dc-button dc-button--primary btn-primary" (click)="navigateToCreate()">
+                <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
+                <span>Crear primer consultorio</span>
+              </button>
+            }
+          </div>
         </div>
       } @else if (clinics().length) {
-        <table class="clinics-table" data-testid="clinics-table">
-          <thead>
-            <tr>
-              <th scope="col">Consultorio</th>
-              <th scope="col">Ubicación</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Actualizado</th>
-              <th scope="col" class="col-actions">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (clinic of clinics(); track clinic.id) {
-              <tr [attr.data-testid]="'clinic-row-' + clinic.id">
-                <td data-label="Consultorio" class="cell-name">
-                  <div class="clinic-name">{{ clinic.name }}</div>
-                </td>
-                <td data-label="Ubicación" class="cell-location">
-                  <div class="location-address">{{ clinic.address }}</div>
-                  <div class="location-region">
-                    {{ clinic.city }}, {{ clinic.province }} · {{ clinic.country }}
+        <div class="clinics-cards" data-testid="clinics-table">
+          @for (clinic of clinics(); track clinic.id) {
+            @let hours = clinicScheduleSummary(clinic.id);
+            @let specLabels = clinicSpecialtyLabels(clinic);
+            <article class="clinic-card" [class.is-archived]="clinic.status === 'ARCHIVED'" [attr.data-testid]="'clinic-row-' + clinic.id">
+              <div class="clinic-card-main">
+                <span class="modality-avatar modality-avatar--office" aria-hidden="true">
+                  <ng-icon name="lucideBuilding2" size="20" />
+                </span>
+                <div class="clinic-card-body">
+                  <div class="title-with-badge">
+                    <h3 class="clinic-name">{{ clinic.name }}</h3>
+                    <span
+                      class="status-badge"
+                      [class.status-active]="clinic.status === 'ACTIVE'"
+                      [class.status-inactive]="clinic.status === 'INACTIVE'"
+                      [class.status-archived]="clinic.status === 'ARCHIVED'"
+                    >
+                      {{ clinic.status === 'ARCHIVED' ? 'Fuera del cupo' : statusLabel(clinic.status) }}
+                    </span>
                   </div>
-                </td>
-                <td data-label="Estado" class="cell-status">
-                  <span
-                    class="status-badge"
-                    [class.status-active]="clinic.status === 'ACTIVE'"
-                    [class.status-inactive]="clinic.status === 'INACTIVE'"
-                    [class.status-archived]="clinic.status === 'ARCHIVED'"
-                  >
-                    {{ statusLabel(clinic.status) }}
-                  </span>
-                </td>
-                <td data-label="Actualizado" class="cell-date">
-                  {{ formatDate(clinic.updatedAt) }}
-                </td>
-                <td data-label="Acciones" class="cell-actions">
-                  <ng-container *ngTemplateOutlet="clinicActions; context: { $implicit: clinic }" />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+
+                  <p class="clinic-location">
+                    <ng-icon name="lucideMapPin" size="14" aria-hidden="true" />
+                    <span>{{ clinic.address }} · {{ clinic.city }}, {{ clinic.province }}</span>
+                  </p>
+
+                  <div class="clinic-meta-row">
+                    @if (schedulesEnabled && clinic.status !== 'ARCHIVED' && hours.summary) {
+                      <span class="hours-pill" [class.hours-pill--missing]="hours.blockCount === 0">
+                        <ng-icon [name]="hours.blockCount > 0 ? 'lucideClock' : 'lucideAlertCircle'" size="14" aria-hidden="true" />
+                        <span>{{ hours.summary }}</span>
+                      </span>
+                    }
+                    @for (label of specLabels; track label) {
+                      <span class="specialty-chip">{{ label }}</span>
+                    }
+                    <span class="updated-meta tabular-nums">Actualizado {{ formatDate(clinic.updatedAt) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="clinic-card-actions">
+                <ng-container *ngTemplateOutlet="clinicActions; context: { $implicit: clinic }" />
+              </div>
+            </article>
+          }
+        </div>
       }
     </div>
 
@@ -224,10 +302,10 @@
           [disabled]="currentPage() <= 0 || isLoading()"
           (click)="goToPage(currentPage() - 1)"
         >
-          <ng-icon name="lucideChevronLeft" size="16" aria-hidden="true"></ng-icon>
+          <ng-icon name="lucideChevronLeft" size="16" aria-hidden="true" />
           <span>Anterior</span>
         </button>
-        <span class="pagination-status">
+        <span class="pagination-status tabular-nums">
           Página {{ currentPage() + 1 }} de {{ totalPages() }}
         </span>
         <button
@@ -237,27 +315,64 @@
           (click)="goToPage(currentPage() + 1)"
         >
           <span>Siguiente</span>
-          <ng-icon name="lucideChevronRight" size="16" aria-hidden="true"></ng-icon>
+          <ng-icon name="lucideChevronRight" size="16" aria-hidden="true" />
         </button>
       </nav>
     }
   </section>
+
+  @if (schedulesEnabled && hasLoadedClinics() && allClinics().length > 0) {
+    <div class="unified-map-wrapper">
+      <button
+        type="button"
+        class="map-disclosure-btn"
+        [attr.aria-expanded]="weeklyMapExpanded()"
+        aria-controls="clinics-weekly-map"
+        (click)="weeklyMapExpanded.set(!weeklyMapExpanded())"
+      >
+        <span class="map-disclosure-label">
+          <ng-icon name="lucideCalendarRange" size="18" aria-hidden="true" />
+          <span>Resumen semanal completo (presencial y teleconsulta)</span>
+        </span>
+        <ng-icon [name]="weeklyMapExpanded() ? 'lucideChevronUp' : 'lucideChevronDown'" size="18" aria-hidden="true" />
+      </button>
+
+      @if (weeklyMapExpanded()) {
+        <div id="clinics-weekly-map">
+          <app-weekly-schedule-overview
+            [clinics]="allClinics()"
+            [teleconsultations]="teleconsultations()"
+            [schedulesByClinic]="schedulesByClinic()"
+            [specialties]="readySpecialties()"
+            [loading]="loadingSchedules()"
+            returnTo="/clinics"
+            [compact]="true"
+          />
+        </div>
+      }
+    </div>
+  }
 </div>
 
 <ng-template #clinicActions let-clinic>
   <div class="row-actions">
-    @if (schedulesEnabled) {
-      <a class="btn-row" [routerLink]="['/clinics', clinic.id, 'schedule']">
-        <ng-icon name="lucideClock" size="14" aria-hidden="true" />
-        <span>Ver horarios y agenda</span>
+    @if (schedulesEnabled && clinic.status !== 'ARCHIVED') {
+      <a
+        class="btn-row btn-row-accent"
+        [routerLink]="['/clinics', clinic.id, 'schedule']"
+        [queryParams]="{ returnTo: '/clinics' }"
+      >
+        <ng-icon name="lucideClock" size="15" aria-hidden="true" />
+        <span>Horarios</span>
       </a>
     }
     <a
       class="btn-row"
       [routerLink]="['/clinics', clinic.id, 'edit']"
+      [queryParams]="{ returnTo: '/clinics' }"
       [attr.data-testid]="'edit-link-' + clinic.id"
     >
-      <ng-icon name="lucidePencil" size="14" aria-hidden="true"></ng-icon>
+      <ng-icon name="lucidePencil" size="15" aria-hidden="true" />
       <span>{{ canEdit(clinic) ? 'Editar' : 'Ver detalle' }}</span>
     </a>
 
@@ -269,7 +384,7 @@
         [disabled]="!canTransition(clinic, 'INACTIVE')"
         (click)="changeStatus(clinic, 'INACTIVE')"
       >
-        <ng-icon name="lucidePauseCircle" size="14" aria-hidden="true"></ng-icon>
+        <ng-icon name="lucidePauseCircle" size="15" aria-hidden="true" />
         <span>Desactivar</span>
       </button>
     }
@@ -282,20 +397,20 @@
         [disabled]="!canTransition(clinic, 'ACTIVE')"
         (click)="changeStatus(clinic, 'ACTIVE')"
       >
-        <ng-icon name="lucidePlayCircle" size="14" aria-hidden="true"></ng-icon>
+        <ng-icon name="lucidePlayCircle" size="15" aria-hidden="true" />
         <span>Activar</span>
       </button>
       @if (clinic.modality !== 'TELECONSULTATION') {
-      <button
-        type="button"
-        class="btn-row btn-row-danger"
-        [attr.data-testid]="'archive-btn-' + clinic.id"
-        [disabled]="!canTransition(clinic, 'ARCHIVED')"
-        (click)="changeStatus(clinic, 'ARCHIVED')"
-      >
-        <ng-icon name="lucideArchive" size="14" aria-hidden="true"></ng-icon>
-        <span>Retirar del cupo</span>
-      </button>
+        <button
+          type="button"
+          class="btn-row btn-row-danger"
+          [attr.data-testid]="'archive-btn-' + clinic.id"
+          [disabled]="!canTransition(clinic, 'ARCHIVED')"
+          (click)="changeStatus(clinic, 'ARCHIVED')"
+        >
+          <ng-icon name="lucideArchive" size="15" aria-hidden="true" />
+          <span>Retirar del cupo</span>
+        </button>
       }
     }
 
@@ -307,7 +422,7 @@
         [disabled]="!canTransition(clinic, 'INACTIVE')"
         (click)="changeStatus(clinic, 'INACTIVE')"
       >
-        <ng-icon name="lucideArchiveRestore" size="14" aria-hidden="true"></ng-icon>
+        <ng-icon name="lucideArchiveRestore" size="15" aria-hidden="true" />
         <span>Incorporar al cupo</span>
       </button>
     }

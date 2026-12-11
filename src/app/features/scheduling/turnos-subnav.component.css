@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.turnos-chrome {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.turnos-return-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.turnos-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px 6px 8px;
+  border-radius: var(--dc-radius-control);
+  border: 1px solid var(--dc-line);
+  background: var(--dc-paper);
+  color: var(--dc-text);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease), color var(--dc-motion) var(--dc-ease);
+}
+
+.turnos-back-link:hover {
+  border-color: var(--dc-brand);
+  background: var(--dc-brand-soft);
+  color: var(--dc-brand-ink);
+}
+
+.turnos-back-link:focus-visible,
+.turnos-tab:focus-visible {
+  outline: 2px solid var(--dc-focus);
+  outline-offset: 2px;
+}
+
+.trail-sep {
+  display: inline-flex;
+  color: var(--dc-text-muted);
+}
+
+.trail-current {
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--dc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.turnos-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  border: 1px solid var(--dc-line);
+  border-radius: 12px;
+  background: var(--dc-subtle);
+  scrollbar-width: thin;
+}
+
+.turnos-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  color: var(--dc-text-secondary);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dc-motion) var(--dc-ease), color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease);
+}
+
+.turnos-tab:hover {
+  background: var(--dc-paper);
+  color: var(--dc-text);
+}
+
+.turnos-tab.is-active {
+  background: var(--dc-paper);
+  border-color: var(--dc-line);
+  color: var(--dc-brand-ink);
+  box-shadow: var(--dc-shadow-sm);
+}
+
+.turnos-tab ng-icon {
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .turnos-chrome {
+    margin-bottom: 14px;
+  }
+  .turnos-tab {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: .8125rem;
+  }
+  .turnos-back-link {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turnos-back-link,
+  .turnos-tab {
+    transition: none;
+  }
+}

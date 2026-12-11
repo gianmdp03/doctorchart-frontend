@@ -87,6 +87,11 @@ export class SidebarComponent {
   narrowViewport = false;
   private desktopCollapsed = false;
 
+  isSchedulesRoute(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === '/schedules' || path.startsWith('/schedules/');
+  }
+
   constructor() {
     afterNextRender(() => this.syncViewport());
   }

@@ -1,56 +1,152 @@
 <div class="publication-page">
+  <app-turnos-subnav active="publication" />
+
   <header class="page-heading">
     <h1 #pageTitle tabindex="-1">Reservas online</h1>
-    <p class="muted">Elegí qué pueden reservar tus pacientes y compartí tu página de turnos.</p>
+    <p class="muted">Elegí qué agendas y especialidades pueden reservar tus pacientes por internet y compartí tu enlace público.</p>
   </header>
-  @if (feedback()) { <p class="dc-feedback dc-feedback--success" role="status">{{ feedback() }}</p> }
-  @if (error()) {
-    <p class="dc-feedback dc-feedback--error" role="alert">{{ error() }}</p>
-    @if (!loaded() || conflict()) { <button class="dc-button dc-button--secondary" type="button" (click)="load()">{{ conflict() ? 'Cargar configuración guardada' : 'Reintentar' }}</button> }
+
+  @if (feedback()) {
+    <p class="dc-feedback dc-feedback--success" role="status">{{ feedback() }}</p>
   }
+  @if (error()) {
+    <div class="dc-feedback dc-feedback--error error-banner" role="alert">
+      <span>{{ error() }}</span>
+      @if (!loaded() || conflict()) {
+        <button class="dc-button dc-button--secondary" type="button" (click)="load()">
+          {{ conflict() ? 'Cargar configuración guardada' : 'Reintentar' }}
+        </button>
+      }
+    </div>
+  }
+
   @if (busy()) {
-    <p role="status">Cargando reservas online…</p>
+    <p class="loading-box" role="status">Cargando reservas online…</p>
   } @else if (loaded()) {
     @if (stage() === 'overview') {
-      <section class="publication-overview" aria-labelledby="publication-share">
-        <div>
-          <span class="state" [class.active]="published()">{{ published() ? 'Reservas activas' : hasPublication() ? 'Reservas pausadas' : 'Sin publicar' }}</span>
+      <section class="publication-overview" [class.is-live]="published()" aria-labelledby="publication-share">
+        <div class="overview-copy">
+          <span class="state" [class.active]="published()">
+            {{ published() ? 'Reservas activas' : hasPublication() ? 'Reservas pausadas' : 'Sin publicar' }}
+          </span>
           <h2 id="publication-share">Tu página de turnos</h2>
-          <p class="muted">{{ published() ? 'Compartí el enlace para que tus pacientes puedan reservar.' : 'Revisá qué querés ofrecer antes de publicar tu página.' }}</p>
+          <p class="muted">
+            {{
+              published()
+                ? 'Tus pacientes ya pueden reservar turnos online con este enlace.'
+                : 'Revisá qué agendas querés ofrecer y publicá tu página cuando esté lista.'
+            }}
+          </p>
         </div>
+
         <div class="actions">
           @if (publicLinkId(); as publicId) {
-            <button type="button" class="dc-button dc-button--primary" (click)="copyLink(publicId)">Copiar enlace</button>
-            <a id="publication-link" class="dc-button dc-button--secondary" [routerLink]="['/appointments', publicId]" target="_blank" rel="noopener">Ver como paciente</a>
-            <button type="button" class="dc-button dc-button--quiet" (click)="setStage('pause')">Pausar reservas</button>
+            <button type="button" class="dc-button dc-button--primary" (click)="copyLink(publicId)">
+              <ng-icon [name]="copiedTarget() === 'main' ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+              <span>{{ copiedTarget() === 'main' ? 'Enlace copiado' : 'Copiar enlace' }}</span>
+            </button>
+            <a id="publication-link" class="dc-button dc-button--secondary" [routerLink]="['/appointments', publicId]" target="_blank" rel="noopener">
+              <ng-icon name="lucideExternalLink" aria-hidden="true" />
+              <span>Ver como paciente</span>
+            </a>
+            <button type="button" class="dc-button dc-button--quiet" (click)="setStage('pause')">
+              <ng-icon name="lucidePauseCircle" aria-hidden="true" />
+              <span>Pausar reservas</span>
+            </button>
           } @else {
-            <button type="button" class="dc-button dc-button--primary" (click)="setStage('offer')">Preparar publicación</button>
+            <button type="button" class="dc-button dc-button--primary" (click)="setStage('offer')">
+              <ng-icon name="lucideGlobe" aria-hidden="true" />
+              <span>{{ hasPublication() ? 'Activar y revisar publicación' : 'Preparar publicación' }}</span>
+            </button>
           }
         </div>
+
         @if (publicLinkId(); as publicId) {
+          <div class="link-preview-box">
+            <label class="sr-only" for="public-url-preview">Enlace público de reservas</label>
+            <input id="public-url-preview" readonly [value]="publicLinkHref(publicId)" (click)="$any($event.target).select()" />
+          </div>
+
           <details class="specialty-links">
-            <summary>Compartir por especialidad</summary>
+            <summary>Compartir enlace directo por especialidad</summary>
             @for (row of offer(); track row.id) {
               @if (row.ready.length) {
-                <div><span>{{ row.name }}</span><button class="dc-button dc-button--quiet" type="button" [attr.aria-label]="'Copiar enlace de ' + row.name" (click)="copyLink(publicId, row.id)">Copiar enlace</button></div>
+                <div class="specialty-link-row">
+                  <span>{{ row.name }}</span>
+                  <button
+                    class="dc-button dc-button--quiet"
+                    type="button"
+                    [attr.aria-label]="'Copiar enlace de ' + row.name"
+                    (click)="copyLink(publicId, row.id)"
+                  >
+                    <ng-icon [name]="copiedTarget() === row.id ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+                    <span>{{ copiedTarget() === row.id ? 'Copiado' : 'Copiar enlace' }}</span>
+                  </button>
+                </div>
               }
-            } @empty { <p class="muted">Todavía no hay especialidades seleccionadas.</p> }
+            } @empty {
+              <p class="muted">Todavía no hay especialidades seleccionadas.</p>
+            }
           </details>
+        } @else {
+          @let checks = readinessChecks();
+          <ul class="readiness-list" aria-label="Requisitos para publicar">
+            <li [class.is-done]="checks.hasSpecialties">
+              <ng-icon [name]="checks.hasSpecialties ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ checks.hasSpecialties ? 'Especialidades elegidas' : 'Elegí al menos una especialidad' }}</span>
+            </li>
+            <li [class.is-done]="checks.hasReadyAgenda">
+              <ng-icon [name]="checks.hasReadyAgenda ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ checks.hasReadyAgenda ? 'Agenda activa con horarios listos' : 'Seleccioná una agenda con horarios cargados' }}</span>
+            </li>
+            <li [class.is-done]="checks.hasProfile">
+              <ng-icon [name]="checks.hasProfile ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ checks.hasProfile ? 'Nombre y direcciones completos' : 'Completá el nombre visible y la dirección' }}</span>
+            </li>
+          </ul>
         }
       </section>
 
       <section class="publication-panel" aria-labelledby="offer-title">
         <div class="panel-header">
-          <div><h2 id="offer-title">Qué pueden reservar</h2><p class="muted">La disponibilidad se toma de los horarios que ya configuraste.</p></div>
-          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('offer')">Editar qué se puede reservar</button>
+          <div>
+            <h2 id="offer-title">Qué pueden reservar</h2>
+            <p class="muted">La disponibilidad se toma automáticamente de los horarios que configuraste.</p>
+          </div>
+          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('offer')">
+            <ng-icon name="lucidePencil" aria-hidden="true" />
+            <span>Editar agendas y especialidades</span>
+          </button>
         </div>
-        <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{rows: offer()}" />
+        <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{ rows: offer() }" />
+      </section>
+
+      <section class="publication-panel" aria-labelledby="public-profile-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="public-profile-title">Página pública</h2>
+            <p class="muted">
+              <strong>{{ draft.name || 'Falta completar el nombre visible' }}</strong>
+              @if (draft.description) { · {{ draft.description }} }
+            </p>
+          </div>
+          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('profile')">
+            <ng-icon name="lucidePencil" aria-hidden="true" />
+            <span>Editar página pública</span>
+          </button>
+        </div>
       </section>
 
       <section class="publication-panel" aria-labelledby="patient-questions-title">
         <div class="panel-header">
-          <div><h2 id="patient-questions-title">Preguntas al paciente</h2><p class="muted">Lo que se pide al reservar un turno online.</p></div>
-          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('questions')">{{ draft.questions.length ? 'Editar preguntas adicionales' : 'Agregar preguntas' }}</button>
+          <div>
+            <h2 id="patient-questions-title">Preguntas al paciente</h2>
+            <p class="muted">Datos que completa la persona al reservar un turno online.</p>
+          </div>
+          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('questions')">
+            <ng-icon [name]="draft.questions.length ? 'lucidePencil' : 'lucidePlus'" aria-hidden="true" />
+            <span>{{ draft.questions.length ? 'Editar preguntas adicionales' : 'Agregar preguntas' }}</span>
+          </button>
         </div>
         <ng-container [ngTemplateOutlet]="standardFields" />
         @if (draft.questions.length) {
@@ -64,135 +160,221 @@
           </div>
         }
       </section>
+    } @else {
+      <div class="editor-top-bar">
+        <button type="button" class="back-to-overview-btn" (click)="cancelEdit()" [disabled]="saving()">
+          <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+          <span>Volver a Reservas online</span>
+        </button>
 
-      <section class="publication-panel panel-header" aria-labelledby="public-profile-title">
-        <div><h2 id="public-profile-title">Página pública</h2><p class="muted">Nombre visible, dirección y presentación.</p></div>
-        <button type="button" class="dc-button dc-button--secondary" (click)="setStage('profile')">Editar página pública</button>
-      </section>
-    } @else if (stage() === 'pause') {
-      <section class="publication-panel editor" aria-labelledby="pause-title">
-        <h2 #editorTitle id="pause-title" tabindex="-1">¿Pausar las reservas online?</h2>
-        <p class="muted">Los pacientes dejarán de poder reservar por la web. Los turnos ya tomados se conservan.</p>
-        <div class="actions editor-actions">
-          <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Volver</button>
-          <button type="button" class="dc-button dc-button--primary" (click)="save(false)" [disabled]="saving() || conflict()">Pausar reservas</button>
-        </div>
-      </section>
-    } @else if (stage() === 'offer') {
-      <section class="publication-panel editor" aria-labelledby="publication-clinics">
-        <h2 #editorTitle id="publication-clinics" tabindex="-1">Qué se puede reservar</h2>
-        <p class="muted">Elegí las agendas y especialidades. Se ofrecen las combinaciones que tengan horarios configurados.</p>
-        <fieldset [disabled]="saving()">
-          <legend>Agendas activas</legend>
-          <div class="choice-grid">
-            @for (entry of activeClinics(); track entry.clinicId) {
-              @if (clinic(entry.clinicId); as item) {
-                <label class="choice"><input type="checkbox" [(ngModel)]="entry.enabled" />
-                  <span><strong>{{ clinicName(item.id) }}</strong>@if (!isVirtual(item.id)) { <small>{{ modalityLabel(item.modality) }} · {{ item.city }}</small> }</span>
+        @if (stage() !== 'pause') {
+          <nav class="stage-stepper" aria-label="Secciones de configuración">
+            <button type="button" [class.is-current]="stage() === 'offer'" (click)="setStage('offer')" [disabled]="saving()">
+              1. Agendas
+            </button>
+            <button type="button" [class.is-current]="stage() === 'profile'" (click)="setStage('profile')" [disabled]="saving()">
+              2. Página pública
+            </button>
+            <button type="button" [class.is-current]="stage() === 'questions'" (click)="setStage('questions')" [disabled]="saving()">
+              3. Preguntas
+            </button>
+            <button type="button" [class.is-current]="stage() === 'review'" (click)="setStage('review')" [disabled]="saving()">
+              4. Revisar
+            </button>
+          </nav>
+        }
+      </div>
+
+      @if (stage() === 'pause') {
+        <section class="publication-panel editor" aria-labelledby="pause-title">
+          <h2 #editorTitle id="pause-title" tabindex="-1">¿Pausar las reservas online?</h2>
+          <p class="muted">Los pacientes dejarán de poder reservar por la web. Los turnos ya tomados se conservan intactos en tu agenda.</p>
+          <div class="actions editor-actions">
+            <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Volver</button>
+            <button type="button" class="dc-button dc-button--primary" (click)="save(false)" [disabled]="saving() || conflict()">
+              {{ saving() ? 'Pausando…' : 'Pausar reservas' }}
+            </button>
+          </div>
+        </section>
+      } @else if (stage() === 'offer') {
+        <section class="publication-panel editor" aria-labelledby="publication-clinics">
+          <h2 #editorTitle id="publication-clinics" tabindex="-1">Qué se puede reservar</h2>
+          <p class="muted">Elegí las agendas y especialidades. Se ofrecerán las combinaciones que tengan horarios configurados.</p>
+          <fieldset [disabled]="saving()">
+            <legend>Agendas activas</legend>
+            <div class="choice-grid">
+              @for (entry of activeClinics(); track entry.clinicId) {
+                @if (clinic(entry.clinicId); as item) {
+                  <label class="choice">
+                    <input type="checkbox" [(ngModel)]="entry.enabled" />
+                    <ng-icon [name]="isVirtual(item.id) ? 'lucideVideo' : 'lucideBuilding2'" aria-hidden="true" />
+                    <span>
+                      <strong>{{ clinicName(item.id) }}</strong>
+                      @if (!isVirtual(item.id)) {
+                        <small>{{ modalityLabel(item.modality) }} · {{ item.city }}</small>
+                      }
+                    </span>
+                  </label>
+                }
+              } @empty {
+                <p class="muted">Todavía no hay agendas configuradas.</p>
+              }
+            </div>
+            <a class="inline-link" routerLink="/clinics" [queryParams]="{ returnTo: '/booking-publication' }">
+              Gestionar consultorios y horarios
+            </a>
+          </fieldset>
+          <fieldset [disabled]="saving()">
+            <legend>Especialidades</legend>
+            <div class="choice-grid">
+              @for (context of workspace.contexts(); track context.id) {
+                @if (context.ready) {
+                  <label class="choice">
+                    <input
+                      type="checkbox"
+                      [ngModel]="draft.specialtyContextIds?.includes('' + context.id) ?? false"
+                      (ngModelChange)="toggleContext('' + context.id, $event)"
+                    />
+                    <span>{{ context.specialty.name }}</span>
+                  </label>
+                }
+              }
+            </div>
+          </fieldset>
+          <div class="actions editor-actions">
+            <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
+            @if (published()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="setStage('review')" [disabled]="saving()">Revisar resumen</button>
+              <button type="button" class="dc-button dc-button--primary" (click)="save(true)" [disabled]="saving() || conflict()">
+                {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            } @else {
+              <button type="button" class="dc-button dc-button--primary" (click)="setStage('review')" [disabled]="saving()">Revisar</button>
+            }
+          </div>
+        </section>
+      } @else if (stage() === 'profile') {
+        <form class="publication-panel editor" (ngSubmit)="published() ? save(true) : setStage('review')" #profileForm="ngForm">
+          <h2 #editorTitle tabindex="-1">Editar página pública</h2>
+          <fieldset [disabled]="saving()">
+            <label class="field">
+              <span>Nombre que verán tus pacientes</span>
+              <input id="publication-name" name="name" [(ngModel)]="draft.name" required maxlength="160" />
+            </label>
+            <label class="field">
+              <span>Presentación breve (opcional)</span>
+              <textarea id="publication-description" name="description" [(ngModel)]="draft.description" maxlength="1200" rows="3"></textarea>
+            </label>
+            @for (entry of draft.clinics; track entry.clinicId) {
+              @if (entry.enabled && !isVirtual(entry.clinicId)) {
+                <label class="field">
+                  <span>Dirección pública de {{ clinicName(entry.clinicId) }}</span>
+                  <input [name]="'address-' + entry.clinicId" [(ngModel)]="entry.address" required maxlength="255" />
                 </label>
               }
-            } @empty { <p class="muted">Todavía no hay agendas configuradas.</p> }
-          </div>
-          <a class="inline-link" routerLink="/clinics">Gestionar consultorios y teleconsulta</a>
-        </fieldset>
-        <fieldset [disabled]="saving()">
-          <legend>Especialidades</legend>
-          <div class="choice-grid">
-            @for (context of workspace.contexts(); track context.id) {
-              @if (context.ready) {
-                <label class="choice"><input type="checkbox"
-                  [ngModel]="draft.specialtyContextIds?.includes('' + context.id) ?? false"
-                  (ngModelChange)="toggleContext('' + context.id, $event)" /> <span>{{ context.specialty.name }}</span></label>
-              }
             }
-          </div>
-        </fieldset>
-        <div class="actions editor-actions">
-          <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
-          <button type="button" class="dc-button dc-button--primary" (click)="setStage('review')" [disabled]="saving()">Revisar</button>
-        </div>
-      </section>
-    } @else if (stage() === 'profile') {
-      <form class="publication-panel editor" (ngSubmit)="setStage('review')" #profileForm="ngForm">
-        <h2 #editorTitle tabindex="-1">Editar página pública</h2>
-        <fieldset [disabled]="saving()">
-          <label class="field">Nombre que verán tus pacientes
-            <input id="publication-name" name="name" [(ngModel)]="draft.name" required maxlength="160" />
-          </label>
-          <label class="field">Presentación breve (opcional)
-            <textarea id="publication-description" name="description" [(ngModel)]="draft.description" maxlength="1200" rows="3"></textarea>
-          </label>
-          @for (entry of draft.clinics; track entry.clinicId) {
-            @if (entry.enabled && !isVirtual(entry.clinicId)) {
-              <label class="field">Dirección pública de {{ clinicName(entry.clinicId) }}
-                <input [name]="'address-' + entry.clinicId" [(ngModel)]="entry.address" required maxlength="255" />
-              </label>
-            }
-          }
-        </fieldset>
-        <div class="actions editor-actions">
-          <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()">Cancelar</button>
-          <button type="submit" class="dc-button dc-button--primary" [disabled]="profileForm.invalid">Revisar</button>
-        </div>
-      </form>
-    } @else if (stage() === 'questions') {
-      <form class="publication-panel editor" (ngSubmit)="setStage('review')" #questionsForm="ngForm">
-        <h2 #editorTitle tabindex="-1">Preguntas al paciente</h2>
-        <ng-container [ngTemplateOutlet]="standardFields" />
-        <fieldset [disabled]="saving()">
-          <legend>Preguntas adicionales</legend>
-          <p class="muted">Agregá preguntas administrativas, por ejemplo, sobre la obra social. Evitá pedir síntomas o información de salud.</p>
-          @for (question of draft.questions; track question.key; let i = $index) {
-            <div class="question">
-              <label class="field">Pregunta {{ i + 1 }}
-                <input [id]="'publication-question-' + i" [name]="question.key" [(ngModel)]="question.label" required maxlength="120" />
-              </label>
-              <label class="choice"><input type="checkbox" [name]="question.key + '-required'" [(ngModel)]="question.required" /> Respuesta obligatoria</label>
-              <button type="button" class="dc-button dc-button--quiet" (click)="draft.questions.splice(i, 1)">Quitar pregunta</button>
-            </div>
-          }
-          <button type="button" id="publication-add-question" class="dc-button dc-button--secondary" (click)="addQuestion()" [disabled]="draft.questions.length >= 8">Agregar pregunta</button>
-        </fieldset>
-        <div class="actions editor-actions">
-          <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()">Cancelar</button>
-          <button type="submit" class="dc-button dc-button--primary" [disabled]="questionsForm.invalid">Revisar</button>
-        </div>
-      </form>
-    } @else {
-      <section class="publication-panel editor" aria-labelledby="review-title">
-        <h2 #editorTitle id="review-title" tabindex="-1">Revisá tu página de turnos</h2>
-        <p class="muted">Si tenés una foto de perfil en Bycode, se muestra junto a tu nombre mientras las reservas estén publicadas.</p>
-        <div class="review-profile">
-          <div><strong>{{ draft.name || 'Falta el nombre público' }}</strong>@if (draft.description) { <p class="muted">{{ draft.description }}</p> }</div>
-          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('profile')" [disabled]="saving()">Editar página pública</button>
-        </div>
-        <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{rows: offer(draft)}" />
-        <div class="review-profile">
-          <div class="question-summary">
-            <h3>Preguntas adicionales</h3>
-            @if (draft.questions.length) {
-              <ul>
-                @for (question of draft.questions; track question.key) {
-                  <li>{{ question.label }} <span class="muted">· {{ question.required ? 'Obligatoria' : 'Opcional' }}</span></li>
-                }
-              </ul>
+          </fieldset>
+          <div class="actions editor-actions">
+            <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
+            @if (published()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="setStage('review')" [disabled]="saving()">Revisar resumen</button>
+              <button type="submit" class="dc-button dc-button--primary" [disabled]="profileForm.invalid || saving() || conflict()">
+                {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
             } @else {
-              <p class="muted">Sin preguntas adicionales.</p>
+              <button type="submit" class="dc-button dc-button--primary" [disabled]="profileForm.invalid">Revisar</button>
             }
           </div>
-          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('questions')" [disabled]="saving()">Editar preguntas adicionales</button>
-        </div>
-        <div class="actions editor-actions">
-          <button type="button" class="dc-button dc-button--quiet" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
-          <button type="button" class="dc-button dc-button--secondary" (click)="setStage('offer')" [disabled]="saving()">Editar agendas</button>
-          @if (!published()) {
-            <button type="button" class="dc-button dc-button--secondary" (click)="save(false)" [disabled]="saving() || conflict()">Guardar sin publicar</button>
-          }
-          <button type="button" id="publication-save" class="dc-button dc-button--primary" (click)="save(true)" [disabled]="saving() || conflict()">
-            {{ saving() ? 'Guardando…' : published() ? 'Guardar cambios' : 'Publicar reservas' }}
-          </button>
-        </div>
-      </section>
+        </form>
+      } @else if (stage() === 'questions') {
+        <form class="publication-panel editor" (ngSubmit)="published() ? save(true) : setStage('review')" #questionsForm="ngForm">
+          <h2 #editorTitle tabindex="-1">Preguntas al paciente</h2>
+          <ng-container [ngTemplateOutlet]="standardFields" />
+          <fieldset [disabled]="saving()">
+            <legend>Preguntas adicionales</legend>
+            <p class="muted">Agregá preguntas administrativas, por ejemplo sobre la obra social. Evitá pedir síntomas o información de salud.</p>
+            @for (question of draft.questions; track question.key; let i = $index) {
+              <div class="question">
+                <label class="field">
+                  <span>Pregunta {{ i + 1 }}</span>
+                  <input [id]="'publication-question-' + i" [name]="question.key" [(ngModel)]="question.label" required maxlength="120" placeholder="Ej.: Obra social o prepaga…" />
+                </label>
+                <div class="question-controls">
+                  <label class="choice">
+                    <input type="checkbox" [name]="question.key + '-required'" [(ngModel)]="question.required" />
+                    <span>Respuesta obligatoria</span>
+                  </label>
+                  <button type="button" class="dc-button dc-button--quiet remove-question-btn" (click)="draft.questions.splice(i, 1)">
+                    <ng-icon name="lucideTrash2" aria-hidden="true" />
+                    <span>Quitar pregunta</span>
+                  </button>
+                </div>
+              </div>
+            }
+            <button type="button" id="publication-add-question" class="dc-button dc-button--secondary" (click)="addQuestion()" [disabled]="draft.questions.length >= 8">
+              <ng-icon name="lucidePlus" aria-hidden="true" />
+              <span>Agregar pregunta</span>
+            </button>
+          </fieldset>
+          <div class="actions editor-actions">
+            <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
+            @if (published()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="setStage('review')" [disabled]="saving()">Revisar resumen</button>
+              <button type="submit" class="dc-button dc-button--primary" [disabled]="questionsForm.invalid || saving() || conflict()">
+                {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            } @else {
+              <button type="submit" class="dc-button dc-button--primary" [disabled]="questionsForm.invalid">Revisar</button>
+            }
+          </div>
+        </form>
+      } @else {
+        <section class="publication-panel editor" aria-labelledby="review-title">
+          <h2 #editorTitle id="review-title" tabindex="-1">Revisá tu página de turnos</h2>
+          <p class="muted">Si tenés una foto de perfil en Bycode, se muestra junto a tu nombre mientras las reservas estén publicadas.</p>
+          <div class="review-profile">
+            <div>
+              <strong>{{ draft.name || 'Falta el nombre público' }}</strong>
+              @if (draft.description) {
+                <p class="muted">{{ draft.description }}</p>
+              }
+            </div>
+            <button type="button" class="dc-button dc-button--secondary" (click)="setStage('profile')" [disabled]="saving()">
+              Editar página pública
+            </button>
+          </div>
+          <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{ rows: offer(draft) }" />
+          <div class="review-profile">
+            <div class="question-summary">
+              <h3>Preguntas adicionales</h3>
+              @if (draft.questions.length) {
+                <ul>
+                  @for (question of draft.questions; track question.key) {
+                    <li>{{ question.label }} <span class="muted">· {{ question.required ? 'Obligatoria' : 'Opcional' }}</span></li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Sin preguntas adicionales.</p>
+              }
+            </div>
+            <button type="button" class="dc-button dc-button--secondary" (click)="setStage('questions')" [disabled]="saving()">
+              Editar preguntas adicionales
+            </button>
+          </div>
+          <div class="actions editor-actions">
+            <button type="button" class="dc-button dc-button--quiet" (click)="cancelEdit()" [disabled]="saving()">Cancelar</button>
+            <button type="button" class="dc-button dc-button--secondary" (click)="setStage('offer')" [disabled]="saving()">Editar agendas</button>
+            @if (!published()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="save(false)" [disabled]="saving() || conflict()">
+                Guardar sin publicar
+              </button>
+            }
+            <button type="button" id="publication-save" class="dc-button dc-button--primary" (click)="save(true)" [disabled]="saving() || conflict()">
+              {{ saving() ? 'Guardando…' : published() ? 'Guardar cambios' : 'Publicar reservas' }}
+            </button>
+          </div>
+        </section>
+      }
     }
   }
 </div>
@@ -203,23 +385,43 @@
       <li>
         <strong>{{ row.name }}</strong>
         @if (!row.configured) {
-          <span class="muted">Configuración pendiente</span> <a routerLink="/specialties">Mis especialidades</a>
+          <span class="muted">Configuración pendiente</span>
+          <a routerLink="/specialties">Mis especialidades</a>
         }
         @for (item of row.ready; track item.id) {
-          <span class="offer-chip">{{ clinicName(item.id) }}
-            @if (stage() === 'review' && !isVirtual(item.id)) { <small>{{ publicAddress(item.id) }}</small> }
+          <span class="offer-chip" [class.is-tele]="isVirtual(item.id)">
+            <ng-icon [name]="isVirtual(item.id) ? 'lucideVideo' : 'lucideBuilding2'" aria-hidden="true" />
+            <span>
+              {{ clinicName(item.id) }}
+              @if (stage() === 'review' && !isVirtual(item.id)) {
+                <small>{{ publicAddress(item.id) }}</small>
+              }
+            </span>
           </span>
         }
         @for (item of row.missing; track item.id) {
-          <span class="muted">{{ clinicName(item.id) }} · Faltan horarios</span>
-          <a [routerLink]="['/clinics', item.id, 'schedule']" [queryParams]="isVirtual(item.id) ? {specialtyContextId: row.id, teleconsultationContextId: row.id} : null">Configurar horarios de {{ clinicName(item.id) }}</a>
+          <span class="missing-chip">
+            <ng-icon name="lucideAlertCircle" aria-hidden="true" />
+            <span>{{ clinicName(item.id) }} · Faltan horarios</span>
+          </span>
+          <a
+            class="fix-hours-link"
+            [routerLink]="['/clinics', item.id, 'schedule']"
+            [queryParams]="isVirtual(item.id) ? { specialtyContextId: row.id, teleconsultationContextId: row.id, returnTo: '/booking-publication' } : { returnTo: '/booking-publication' }"
+          >
+            Configurar horarios de {{ clinicName(item.id) }}
+          </a>
         }
-        @if (row.unverified) { <span class="muted">Hay horarios que no pudimos verificar.</span> }
+        @if (row.unverified) {
+          <span class="muted">Hay horarios que no pudimos verificar.</span>
+        }
         @if (row.configured && !row.ready.length && !row.missing.length && !row.unverified) {
           <span class="muted">Sin agendas activas seleccionadas para esta especialidad.</span>
         }
       </li>
-    } @empty { <li class="muted">Todavía no elegiste qué turnos ofrecer.</li> }
+    } @empty {
+      <li class="muted">Todavía no elegiste qué turnos ofrecer.</li>
+    }
   </ul>
 </ng-template>
 

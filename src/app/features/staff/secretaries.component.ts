@@ -8,23 +8,24 @@ import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {NgIconComponent,provideIcons} from '@ng-icons/core';
-import {lucideArrowLeft,lucideCalendarDays,lucideEllipsis,lucideLink2,lucidePencil,lucideRefreshCw,lucideUserPlus,lucideUsers,lucideUserRoundX} from '@ng-icons/lucide';
+import {lucideArrowLeft,lucideCalendarDays,lucideCheck,lucideCopy,lucideEllipsis,lucideLink2,lucideMessageCircle,lucidePencil,lucideRefreshCw,lucideShieldCheck,lucideUserPlus,lucideUsers,lucideUserRoundX} from '@ng-icons/lucide';
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ClinicsService} from '../clinics/clinics.service';
 import {Clinic} from '../clinics/clinics.models';
 import {StaffAccess,StaffPermission,staffError} from './staff.service';
+import {TurnosSubnavComponent} from '../scheduling/turnos-subnav.component';
 
 interface StaffAccessList {items:StaffAccess[];capabilities:{manage:boolean;reason:string|null;validUntil:string|null};}
 interface Invitation {url:string;phone:string;expiresAt:string;email:string;emailQueued:boolean;}
-@Component({selector:'app-secretaries',imports:[FormsModule,PhoneDisplayPipe,AsyncPipe,PhoneInputComponent,RouterLink,CdkMenuModule,NgIconComponent],
- providers:[provideIcons({lucideArrowLeft,lucideCalendarDays,lucideEllipsis,lucideLink2,lucidePencil,lucideRefreshCw,lucideUserPlus,lucideUsers,lucideUserRoundX})],styleUrl:'./staff.css',template:`
+@Component({selector:'app-secretaries',imports:[FormsModule,PhoneDisplayPipe,AsyncPipe,PhoneInputComponent,RouterLink,CdkMenuModule,NgIconComponent,TurnosSubnavComponent],
+ providers:[provideIcons({lucideArrowLeft,lucideCalendarDays,lucideCheck,lucideCopy,lucideEllipsis,lucideLink2,lucideMessageCircle,lucidePencil,lucideRefreshCw,lucideShieldCheck,lucideUserPlus,lucideUsers,lucideUserRoundX})],styleUrl:'./staff.css',template:`
 <div class="staff-page secretaries">
-  <a class="dc-button dc-button--secondary team-back" routerLink="/calendar"><ng-icon name="lucideArrowLeft" aria-hidden="true" /> Agenda de turnos</a>
+  <app-turnos-subnav active="secretaries" />
   <header class="page-heading secretaries-heading">
     <div class="team-heading-copy">
       <span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span>
-      <div><h1>Secretaría</h1><p>Administrá quién puede ver o gestionar tus agendas.</p></div>
+      <div><h1>Secretaría</h1><p>Invitá a tu equipo administrativo y elegí con claridad qué agendas puede ver o gestionar.</p></div>
     </div>
     <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy() || !canManage()">
       <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
@@ -78,7 +79,16 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
       </article>
     } @empty {
       @if (capabilities()) {
-        <div class="team-empty"><span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span><h3>Sin personas asignadas</h3><p>Las invitaciones y accesos que crees aparecerán acá.</p></div>
+        <div class="team-empty">
+          <span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span>
+          <h3>Todavía no asignaste personas</h3>
+          <p>Invitá a tu secretaria para delegar la agenda sin compartir tu cuenta ni tus historias clínicas.</p>
+          @if (canManage()) {
+            <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy()">
+              <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
+            </button>
+          }
+        </div>
       } @else if (!error()) {
         <p class="team-empty" role="status">Cargando accesos…</p>
       }
@@ -100,8 +110,15 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
           @else { <p>Copiá el enlace y compartilo en privado con <strong>{{invite.email}}</strong>.</p> }
           <label>Enlace de invitación<input readonly [value]="invite.url" (click)="$any($event.target).select()" /></label>
           <div class="actions">
-            <button type="button" class="primary" (click)="copyInvitation()">{{copied() ? 'Enlace copiado' : 'Copiar enlace'}}</button>
-            @if (invite.phone) { <a [href]="whatsappUrl(invite)" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a> }
+            <button type="button" class="primary" (click)="copyInvitation()">
+              <ng-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+              {{copied() ? 'Enlace copiado' : 'Copiar enlace'}}
+            </button>
+            @if (invite.phone) {
+              <a class="dc-button dc-button--secondary" [href]="whatsappUrl(invite)" target="_blank" rel="noopener noreferrer">
+                <ng-icon name="lucideMessageCircle" aria-hidden="true" /> Compartir por WhatsApp
+              </a>
+            }
           </div>
         </section>
       } @else if (revoking(); as access) {
@@ -116,8 +133,8 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
       }@else if(!clinics().length){
         <div class="empty-state">
           <h3>Primero, creá un consultorio</h3>
-          <p class="muted">Cada invitación debe incluir al menos un consultorio.</p>
-          <a routerLink="/clinics">Ir a Consultorios →</a>
+          <p class="muted">Cada invitación debe incluir al menos un consultorio o agenda activa.</p>
+          <a routerLink="/clinics" [queryParams]="{ returnTo: '/secretaries' }">Ir a Consultorios y horarios →</a>
         </div>
       }@else{
         <form ngNativeValidate (ngSubmit)="form.valid && save()" #form="ngForm">
@@ -196,8 +213,9 @@ export class SecretariesComponent {
  clinicNames(a:StaffAccess){return a.clinicIds.map(id=>this.clinics().find(c=>c.id===id)?.name??'Consultorio retirado').join(', ');}
  permissionSummary(permissions: StaffPermission[]): string {
   if (permissions.length === 1) return 'Solo ver agenda';
-  if (permissions.length === 5) return 'Gestionar turnos';
-  return 'Permisos personalizados';
+  if (permissions.length === 5) return 'Gestionar turnos (crear, mover, cancelar y estados)';
+  const labels = this.availablePermissions.filter(p => permissions.includes(p.value)).map(p => p.label);
+  return labels.length ? 'Ver agenda · ' + labels.join(', ') : 'Solo ver agenda';
  }
  async save(): Promise<void> {
   if (this.busy() || !this.canManage()) return;

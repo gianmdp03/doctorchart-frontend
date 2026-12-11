@@ -69,6 +69,8 @@ import {
   validateIanaTimezone,
 } from './clinics.models';
 import { ClinicsService } from './clinics.service';
+import { TurnosNavService } from '../scheduling/turnos-nav.service';
+import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 
 function clinicTextValidator(field: Exclude<ClinicEditableField, 'timezone'>): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -86,7 +88,7 @@ function clinicTimezoneValidator(): ValidatorFn {
 
 @Component({
   selector: 'app-clinic-form-page',
-  imports: [ReactiveFormsModule, RouterLink, NgIconComponent],
+  imports: [ReactiveFormsModule, RouterLink, NgIconComponent, TurnosSubnavComponent],
   providers: [
     provideIcons({
       lucideBuilding2,
@@ -120,6 +122,11 @@ export class ClinicFormPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly workspace = inject(WorkspaceStore);
   private readonly clinicalContext = inject(ClinicalContextService);
+  private readonly turnosNav = inject(TurnosNavService);
+  readonly returnDestination = computed(() => {
+    this.clinicId();
+    return this.turnosNav.resolveReturn(this.route, '/clinics', 'Consultorios y horarios');
+  });
   private readonly readScope = new AccountReadScope(() => {
     this.resetOnAccountChange();
     const id = this.clinicId();

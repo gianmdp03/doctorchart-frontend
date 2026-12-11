@@ -1,0 +1,170 @@
+<section class="weekly-overview" [class.is-compact]="compact()" aria-labelledby="weekly-overview-title">
+  <header class="overview-header">
+    <div class="overview-copy">
+      <h2 id="weekly-overview-title">
+        <ng-icon name="lucideClock" size="20" aria-hidden="true" />
+        <span>Mapa semanal de horarios</span>
+      </h2>
+      <p class="overview-subtitle">
+        Visión unificada de toda tu atención presencial y por teleconsulta, de lunes a domingo.
+      </p>
+    </div>
+
+    <div class="overview-actions">
+      <a class="overview-calendar-link" routerLink="/calendar" [queryParams]="calendarQueryParams()">
+        <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
+        <span>Ver en Agenda de turnos</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="overview-toolbar">
+    <div class="modality-filters" role="group" aria-label="Filtrar mapa semanal por modalidad">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.is-active]="modalityFilter() === 'ALL'"
+        [attr.aria-pressed]="modalityFilter() === 'ALL'"
+        (click)="modalityFilter.set('ALL')"
+      >
+        Todas ({{ stats().totalBlocks }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill pill-in-person"
+        [class.is-active]="modalityFilter() === 'IN_PERSON'"
+        [attr.aria-pressed]="modalityFilter() === 'IN_PERSON'"
+        (click)="modalityFilter.set('IN_PERSON')"
+      >
+        <ng-icon name="lucideBuilding2" size="15" aria-hidden="true" />
+        <span>Presencial ({{ stats().inPersonBlocks }})</span>
+      </button>
+      <button
+        type="button"
+        class="filter-pill pill-tele"
+        [class.is-active]="modalityFilter() === 'TELECONSULTATION'"
+        [attr.aria-pressed]="modalityFilter() === 'TELECONSULTATION'"
+        (click)="modalityFilter.set('TELECONSULTATION')"
+      >
+        <ng-icon name="lucideVideo" size="15" aria-hidden="true" />
+        <span>Teleconsulta ({{ stats().teleconsultationBlocks }})</span>
+      </button>
+    </div>
+
+    @if (specialties().length > 1) {
+      <label class="specialty-filter">
+        <span>Especialidad</span>
+        <select [value]="specialtyFilter()" (change)="specialtyFilter.set($any($event.target).value)">
+          <option value="ALL">Todas las especialidades</option>
+          @for (item of specialties(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    <div class="overview-legend" aria-label="Referencias de modalidad">
+      <span class="legend-item legend-in-person"><i aria-hidden="true"></i> Presencial</span>
+      <span class="legend-item legend-tele"><i aria-hidden="true"></i> Teleconsulta</span>
+      @if (stats().activeDays > 0) {
+        <span class="legend-summary tabular-nums">
+          {{ stats().activeDays }} {{ stats().activeDays === 1 ? 'día' : 'días' }} · {{ stats().totalHoursLabel }} semanales
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (missingAgendas().length) {
+    <div class="missing-strip" role="status">
+      <div class="missing-copy">
+        <ng-icon name="lucideAlertCircle" size="18" aria-hidden="true" />
+        <span>Faltan horarios habituales en:</span>
+      </div>
+      <div class="missing-links">
+        @for (item of missingAgendas(); track item.key) {
+          <a
+            class="missing-link"
+            [routerLink]="['/clinics', item.clinicId, 'schedule']"
+            [queryParams]="item.queryParams"
+          >
+            <ng-icon [name]="item.modality === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  }
+
+  @if (loading() && stats().totalBlocks === 0) {
+    <div class="overview-loading" role="status" aria-live="polite">
+      <div class="loading-skeleton-grid" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+          <div class="skeleton-day"></div>
+        }
+      </div>
+      <span>Cargando horarios de tus consultorios y teleconsultas…</span>
+    </div>
+  } @else {
+    <div class="week-columns">
+      @for (day of days(); track day.weekday) {
+        <article class="week-day-card" [class.has-blocks]="day.blocks.length > 0">
+          <header class="day-card-header">
+            <div class="day-title-row">
+              <h3>{{ day.label }}</h3>
+              @if (day.totalMinutes > 0) {
+                <span class="day-total tabular-nums">{{ formatDuration(day.totalMinutes) }}</span>
+              }
+            </div>
+            <div class="day-bar-track" aria-hidden="true">
+              @for (block of day.blocks; track block.clinicId + block.start + block.specialtyContextId) {
+                <span
+                  class="day-bar-segment"
+                  [class.is-tele]="block.modality === 'TELECONSULTATION'"
+                  [class.is-inactive]="block.inactive"
+                  [style.left.%]="barLeft(block.start)"
+                  [style.width.%]="barWidth(block.start, block.end)"
+                ></span>
+              }
+            </div>
+          </header>
+
+          @if (day.blocks.length) {
+            <ul class="day-blocks" role="list">
+              @for (block of day.blocks; track block.clinicId + block.start + block.specialtyContextId) {
+                <li>
+                  <a
+                    class="block-item"
+                    [class.is-tele]="block.modality === 'TELECONSULTATION'"
+                    [class.is-inactive]="block.inactive"
+                    [routerLink]="['/clinics', block.clinicId, 'schedule']"
+                    [queryParams]="block.queryParams"
+                    [attr.aria-label]="'Editar horario ' + day.label + ' ' + block.start + ' a ' + block.end + ' en ' + block.clinicName"
+                  >
+                    <div class="block-time-row">
+                      <strong class="block-time tabular-nums">{{ block.start }}–{{ block.end }}</strong>
+                      <span class="block-modality-tag" [class.is-tele]="block.modality === 'TELECONSULTATION'">
+                        <ng-icon [name]="block.modality === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="12" aria-hidden="true" />
+                        <span>{{ modalityLabel(block.modality) }}</span>
+                      </span>
+                    </div>
+                    <span class="block-name">{{ block.clinicName }}</span>
+                    <span class="block-meta">
+                      @if (block.specialtyName) { {{ block.specialtyName }} · }
+                      <span class="tabular-nums">{{ block.slotMinutes }} min</span>
+                      @if (block.inactive) { · Pausada }
+                    </span>
+                    <span class="block-edit-hint" aria-hidden="true">
+                      <ng-icon name="lucidePencil" size="12" /> Editar
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="day-empty">Sin atención habitual</p>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

@@ -1,251 +1,684 @@
 <div class="calendar-page" [class.staff-agenda]="staff">
- @if(staff; as delegated){
-  <header class="staff-account-bar" aria-label="Cuenta de Secretaría">
-   <a class="staff-brand" routerLink="/"><img src="/doctorchart-logo.svg" width="27" height="30" alt="" /> <span>DoctorChart<small>Secretaría</small></span></a>
-   <div class="staff-doctor" [class.has-doctor]="delegated.doctorId()">
-    <label for="staff-doctor">Médico activo</label>
-    <select id="staff-doctor" [ngModel]="delegated.doctorId()" (ngModelChange)="changeStaffDoctor($event)"
-      [disabled]="writing() || !delegated.doctors().length">
-     <option value="">Elegí un médico</option>
-     @for(doctor of delegated.doctors(); track doctor.id){
-      <option [value]="doctor.id">{{doctor.label}}</option>
-     }
-    </select>
-    <span class="staff-doctor-icon" aria-hidden="true">
-     <svg viewBox="0 0 24 24"><path d="M6 3v2m8-2v2M4 4h2m8 0h2v5a6 6 0 0 1-12 0V4m6 11v1a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/></svg>
-    </span>
-    <svg class="staff-doctor-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-   </div>
-   <div class="account-actions"><app-theme-toggle /><app-staff-account [locked]="writing()" /></div>
-  </header>
- }
- @if(staff; as delegated){
- }
- <header class="agenda-heading">
-  <h1>Agenda de consultorios</h1>
-  <div class="agenda-actions">
-   @if(staff; as delegated){
-    @if(delegated.doctorId()){
-     <label class="agenda-clinic">
-      <span class="sr-only">Consultorio asignado</span>
-      <select id="staff-agenda-assignment" [ngModel]="delegated.selectedKey()" (ngModelChange)="changeStaffAssignment($event)" [disabled]="writing()">
-       <option value="" [disabled]="delegated.doctorAssignments().length === 1">Seleccioná un consultorio</option>
-       @for(assignment of delegated.doctorAssignments(); track assignment.clinicId){
-        <option [value]="delegated.key(assignment)">{{assignment.clinicName}} · {{modalityLabel(assignment.modality)}}</option>
-       }
-      </select>
-     </label>
-    }
-   } @else {
-    <label class="agenda-clinic"><span class="sr-only">Consultorio</span><select id="calendar-clinic" [ngModel]="clinicId" (ngModelChange)="changeClinic($event)" [disabled]="writing()"><option value="">Todas mis agendas</option>@for(c of clinics();track c.id){<option [value]="c.id">{{c.name}} · {{modalityLabel(c.modality)}}{{c.status==='ACTIVE'?'':' · Desactivado'}}</option>}</select></label>
-   }
-   <button class="agenda-icon" type="button" (click)="load()" [disabled]="loading() || writing()" aria-label="Actualizar calendario" title="Actualizar calendario">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m10.5.25A7.5 7.5 0 0 0 6 7m12 10a7.5 7.5 0 0 1-13.5-5.25"/></svg>
-   </button>
-   @if(!staff){
-    <a class="agenda-icon" routerLink="/clinics" aria-label="Gestionar consultorios" title="Gestionar consultorios">
-     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16m0-12h4v12M2 21h20M8 8h4m-4 4h4m-3 9v-4h2v4"/></svg>
-    </a>
-    <button type="button" class="agenda-icon" [attr.aria-expanded]="filtersOpen()" [attr.aria-controls]="filtersOpen() ? 'calendar-filters' : null" [attr.aria-label]="activeFilterCount() ? 'Filtros (' + activeFilterCount() + ')' : 'Filtros'" title="Filtros" (click)="filtersOpen.set(!filtersOpen())">
-     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 12h3m4 0h9M4 17h11m4 0h1M13 5v4M7 10v4m8 1v4"/></svg>
-    </button>
-   }
-  </div>
- </header>
- @if(!staff && filtersOpen()){
-  <div id="calendar-filters" class="calendar-filters"><label>Modalidad<select aria-label="Filtrar agenda por modalidad" [(ngModel)]="modalityFilter" (ngModelChange)="changeFilters()"><option value="">Todas</option><option value="IN_PERSON">Presencial</option><option value="TELECONSULTATION">Teleconsulta</option></select></label><label>Especialidad<select aria-label="Filtrar agenda por especialidad" [(ngModel)]="contextFilter" (ngModelChange)="changeFilters()"><option value="">Todas las especialidades</option>@for(context of workspace.contexts();track context.id){<option [value]="''+context.id">{{context.specialty.name}}</option>}</select></label><label>Estado<select aria-label="Filtrar agenda por estado" [(ngModel)]="statusFilter" (ngModelChange)="changeFilters()"><option value="">Todos los estados</option>@for(status of statuses;track status){<option [value]="status">{{statusLabel(status, modalityFilter || clinic(clinicId)?.modality)}}</option>}</select></label></div>
- }
- @if(error()){<div class="notice error" role="alert">{{error()}} <button (click)="load()">Reintentar</button></div>}
- @if(feedback()){<p class="notice success" role="status">{{feedback()}}</p>}
- @if(!staff && !allowed()){<div class="notice" role="status">Modo de consulta: los permisos comerciales no están vigentes o no pudieron verificarse. <button (click)="retryCapabilities()">Verificar permisos</button></div>}
- @else if(!staff && !canBook()){<p class="notice">Regularizá el cupo de consultorios para crear o reprogramar turnos presenciales. Podés gestionar los estados de los turnos existentes.</p>}
- @if(clinics().length && (!staff || allowed())){
-  <div class="schedule-layout">
-   <aside class="schedule-sidebar" aria-label="Navegación y referencias de la agenda">
-    <app-date-picker class="month-overview" [inlineMonth]="true" inputLabel="Elegir día de la agenda"
-      [ngModel]="visibleDays()[0]?.date ?? selectedDay()" (ngModelChange)="changeDate($event)" [disabled]="writing()" />
-    <details class="color-guide" [open]="agendaGuideInitiallyOpen()">
-     <summary>Referencias de la agenda</summary>
-     <ul>
-      <li><i class="free-key"></i>Horario libre</li>
-      @for (status of statuses; track status) {
-       <li [attr.data-status]="status"><i></i>{{ status === 'CHECKED_IN' ? 'Presente / en consultorio' : statusLabel(status) }}</li>
-      }
-      <li><i class="blocked-key"></i>Fuera de horario o bloqueado</li>
-      <li><i class="clock-key"></i>Hora actual</li>
-     </ul>
-    </details>
-    @if (!loading()) {
-     @for (day of visibleDays(); track day.date) {
-      <article class="day">
-       <header class="section-heading">
-        <h2>Reservas del día</h2>
-        <time class="section-date" [attr.datetime]="day.date">{{displayDay(day.date)}}</time>
-       </header>
-       <div class="reservations">
-        @for (b of day.bookings; track b.id) {
-         <button type="button" class="booking" [attr.aria-pressed]="selected()?.id === b.id"
-           [class.cancelled]="b.status === 'CANCELLED'" [attr.data-status]="bookingState(b)"
-           (click)="openBooking(b)" [disabled]="writing()">
-          <span class="booking-time">{{localTime(b.start,calendarZone)}}
-           @if (slotOffsetLabel(b.start,calendarZone); as offset) { <small>{{offset}}</small> }
-          </span>
-          <strong>{{b.attendeeName || b.contactName}}</strong>
-          <span class="status">{{agendaBookingStatus(b)}}</span>
-          <span class="specialty">{{specialtyName(b)}}</span>
-          <span class="location">{{bookingClinic(b)}} · {{modalityLabel(bookingModality(b))}}</span>
-         </button>
-        } @empty {
-         <p class="muted no-bookings">No hay reservas para este día.</p>
-        }
-       </div>
-      </article>
-     }
-    }
-   </aside>
-  <app-agenda
-   [dateInputId]="staff ? 'staff-date' : 'calendar-date'"
-   [date]="visibleDays()[0]?.date ?? selectedDay()"
-   [view]="agendaView()"
-   [zone]="calendarZone"
-   [now]="clock()"
-   [availability]="days()"
-   [bookings]="agendaBookings()"
-   [calendarKey]="staff?.selectedKey() ?? clinicId"
-   [loading]="loading()"
-   [pendingRange]="loading()"
-   [writing]="writing()"
-   [selected]="selected()"
-   [slotKey]="agendaSlotKey"
-   [allowSlot]="agendaAllowSlot"
-   [slotSelected]="agendaSlotSelected"
-   [slotContext]="agendaSlotContext"
-   [bookingContext]="agendaBookingContext"
-   [bookingLabel]="agendaBookingStatus"
-   (dateChange)="changeDate($event)"
-   (dayRequested)="selectDay($event)"
-   (viewChange)="setAgendaView($event)"
-   (bookingSelected)="openAgendaBooking($event.booking)"
-   (slotChosen)="openAgendaSlot($event.slot)"
-  />
-  </div>
- }
- <div class="workspace" [class.has-detail]="!!selected()" [class.staff-readonly]="staff && !canBook()" [attr.aria-busy]="loading()">
- @if(loading()){<div class="empty" role="status">Cargando tu agenda…</div>}
- @else if(staff && !allowed() && !error()){
-  <div class="empty">
-   @if(!staff.assignments().length){<h2>Sin agendas asignadas</h2><p>Consultá con el profesional que te invitó.</p>}
-   @else if(!staff.doctorId()){<h2>Elegí para qué médico vas a trabajar</h2><p>Seleccioná un médico arriba para ver sus agendas.</p>}
-   @else if(!staff.assignment()){<h2>Elegí un consultorio</h2><p>Seleccioná uno de los consultorios del médico activo para ver sus turnos.</p>}
-   @else{<h2>Acceso a la agenda no disponible</h2><p>Actualizá el calendario para verificar tus permisos.</p>}
-  </div>
- }
- @else if(!staff && !clinics().length&&!error()){<div class="empty"><h2>Configurá tu primera agenda</h2><p>Creá un consultorio o una agenda virtual y cargá sus horarios.</p><a routerLink="/clinics">Ir a consultorios</a></div>}
-  @if((!staff || allowed()) ? selected() : null;as b){
-   <section class="editor" aria-labelledby="booking-detail-heading">
-   <header class="section-heading"><div><span class="section-date">Detalle de la reserva</span><h2 #detailHeading id="booking-detail-heading" tabindex="-1">{{b.attendeeName||b.contactName}}</h2></div><button type="button" (click)="close()" [disabled]="writing()">Cerrar detalle</button></header>
-   @if(editorError()){<p class="notice error" role="alert">{{editorError()}}</p>}
-   @if(detailBusy()){<p role="status">Consultando la versión vigente…</p>}
-   <div class="slot-summary"><strong>{{displayDay(civilDay(b.start,bookingZone(b)))}} · {{time(b)}} – {{localTime(b.end,bookingZone(b))}}</strong><span>{{bookingClinic(b)}} · {{modalityLabel(bookingModality(b))}}</span><strong>{{specialtyName(b)}}</strong><span class="status">{{agendaBookingStatus(b)}}</span></div>
-   <dl><dt>Solicitante</dt><dd>{{b.contactName}}</dd><dt>Teléfono</dt><dd>{{(b.contactPhone | phoneDisplay | async) || b.contactPhone || 'Sin registrar'}}</dd></dl>
-   @if(editor()==='detail'){
-    <div class="state-actions">
-    @for(target of allowedTransitions(b);track target){@if(!staff || canSetStatus(target)){<button [class.danger]="target==='CANCELLED'" [disabled]="!canSetStatus(target)||writing()||conflict()||detailBusy()" (click)="status(target)">{{statusAction(target, bookingModality(b))}}</button>}}
-    @if(b.status==='CONFIRMED' && (!staff || canReschedule())){<button id="booking-move" class="dc-button dc-button--primary primary" [disabled]="!canReschedule()||writing()||conflict()||detailBusy()" (click)="beginMove()">Reprogramar</button>}</div>
-   }
-   @if(editor()==='cancel' && canSetStatus('CANCELLED')){
-    <section class="booking-change booking-change--cancel" aria-labelledby="cancel-heading">
-     <header><h3 id="cancel-heading">Cancelar turno</h3><p>El horario quedará libre. Si la reserva tiene un correo registrado, el paciente recibirá el motivo y un enlace para buscar un turno nuevo.</p></header>
-     <div class="change-reason">
-      <label for="cancel-reason">Motivo de la cancelación</label>
-      <textarea #cancellationReason id="cancel-reason" rows="4" [(ngModel)]="changeReason" [maxlength]="reasonLimit" required [disabled]="writing()" aria-describedby="cancel-reason-help"></textarea>
-      <div class="change-help"><span id="cancel-reason-help">Explicale al paciente el motivo de la cancelación. Evitá incluir información clínica.</span><span aria-hidden="true">{{changeReason.length}} / {{reasonLimit}}</span></div>
-     </div>
-     <footer class="change-actions"><button type="button" class="dc-button dc-button--secondary" (click)="backToBooking()" [disabled]="writing()">Volver al detalle</button><button type="button" class="dc-button confirm-cancellation" [disabled]="!validReason()||writing()||conflict()||detailBusy()" (click)="status('CANCELLED')">{{writing()?'Cancelando…':'Confirmar cancelación'}}</button></footer>
-    </section>
-   }
-   @if(editor()==='move' && (!staff || canReschedule())){
-    <section class="move booking-change" aria-labelledby="move-heading">
-    <header><h3 #moveHeading id="move-heading" tabindex="-1">Reprogramar turno</h3><p>Elegí el nuevo horario e indicá el motivo. Si la reserva tiene un correo registrado, le pediremos al paciente que confirme el cambio.</p></header>
-    <div class="change-schedule"><label>Consultorio<select id="move-clinic" [(ngModel)]="moveClinic" (ngModelChange)="loadTargets()" [disabled]="writing()">@for(c of clinics();track c.id){@if(c.status==='ACTIVE'&&canMoveTo(c)){<option [value]="c.id">{{c.name}} · {{modalityLabel(c.modality)}}</option>}}</select></label><div class="picker-field"><label for="move-date">Fecha</label><app-date-picker inputId="move-date" inputLabel="Fecha" [value]="moveDate" (valueChange)="moveDate=$event;loadTargets()" /></div>
-    <label>Horario<select id="move-slot" [(ngModel)]="moveStart" [disabled]="targetBusy()||writing()"><option value="">Seleccioná un horario</option>@for(s of targetSlots();track s.start){<option [value]="s.start">{{localTime(s.start,s.clinic.timezone)}}@if(slotOffsetLabel(s.start,s.clinic.timezone); as offset){ · {{offset}}}</option>}</select></label></div>
-    @if(targetBusy()){<p role="status">Buscando horarios…</p>}
-    @else if(!targetSlots().length){<p role="status">No hay horarios disponibles para esta fecha.</p>}
-    <div class="change-reason">
-     <label for="move-reason">Motivo de la reprogramación</label>
-     <textarea id="move-reason" rows="4" [(ngModel)]="changeReason" [maxlength]="reasonLimit" required [disabled]="writing()" aria-describedby="move-reason-help"></textarea>
-     <div class="change-help"><span id="move-reason-help">Explicale al paciente el motivo de la reprogramación. Evitá incluir información clínica.</span><span aria-hidden="true">{{changeReason.length}} / {{reasonLimit}}</span></div>
-    </div>
-    <footer class="change-actions"><button type="button" class="dc-button dc-button--secondary" (click)="backToBooking()" [disabled]="writing()">Volver al detalle</button><button type="button" id="move-confirm" class="dc-button dc-button--primary primary" [disabled]="!moveStart||!validReason()||writing()||!canMoveTo(clinic(moveClinic))||conflict()||targetBusy()" (click)="move()">{{writing()?'Reprogramando…':'Confirmar reprogramación'}}</button></footer>
-    </section>
-   }
-   @if(editor()==='detail'||conflict()){
-    <button class="full" [disabled]="writing()||detailBusy()" (click)="reloadBooking(b)">Recargar detalle vigente</button>
-   }
-   @if(!staff){
-   @if(publicDetails();as details){<details class="history"><summary>Datos administrativos de la reserva</summary><dl><dt>Documento</dt><dd>{{details.documentCountry}} · {{details.documentType}} {{details.document}}</dd><dt>Email</dt><dd>{{details.email}}</dd></dl>@for(question of details.form.questions;track question.key){<p><strong>{{question.label}}</strong><br />{{details.answers[question.key]||'Sin respuesta'}}</p>}</details>}
-   <details class="history">
-    <summary>Historial de modificaciones · {{events().length}}</summary>
-    <ol>
-     @for(event of events();track event.version){
-      <li>
-       <strong>{{eventLabel(event)}}</strong><br />{{eventDate(event.occurredAt)}} · versión {{event.version}}
-       @if(event.kind==='RESCHEDULED'){<br />Nuevo horario · {{eventDate(event.after.start, event.after.clinicSnapshot?.timezone)}}}
-       @if(event.after.changeReason;as reason){<br />Motivo · {{reason}}}
-      </li>
-     }
-    </ol>
-   </details>
-   }
-   </section>
+  @if (staff; as delegated) {
+    <header class="staff-account-bar" aria-label="Cuenta de Secretaría">
+      <a class="staff-brand" routerLink="/">
+        <img src="/doctorchart-logo.svg" width="27" height="30" alt="" />
+        <span>DoctorChart<small>Secretaría</small></span>
+      </a>
+      <div class="staff-doctor" [class.has-doctor]="delegated.doctorId()">
+        <label for="staff-doctor">Médico activo</label>
+        <select
+          id="staff-doctor"
+          [ngModel]="delegated.doctorId()"
+          (ngModelChange)="changeStaffDoctor($event)"
+          [disabled]="writing() || !delegated.doctors().length"
+        >
+          <option value="">Elegí un médico</option>
+          @for (doctor of delegated.doctors(); track doctor.id) {
+            <option [value]="doctor.id">{{ doctor.label }}</option>
+          }
+        </select>
+        <span class="staff-doctor-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 3v2m8-2v2M4 4h2m8 0h2v5a6 6 0 0 1-12 0V4m6 11v1a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/></svg>
+        </span>
+        <svg class="staff-doctor-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="account-actions">
+        <app-theme-toggle />
+        <app-staff-account [locked]="writing()" />
+      </div>
+    </header>
+  } @else {
+    <app-turnos-subnav active="calendar" />
   }
- @if((!staff || canBook()) && (visibleDays().length || editor()==='create')){
-  <section class="manual-booking" aria-labelledby="manual-booking-heading">
-   <header class="section-heading">
-    <div><h2 #manualHeading id="manual-booking-heading" tabindex="-1">Crear turno manual</h2><p class="muted">Elegí un horario libre y completá los datos de la reserva.</p></div>
-   </header>
-   @if(visibleDays()[0];as day){
-    <div class="manual-hours">
-     <h3>Horarios libres <span class="muted">· {{displayDay(day.date)}}</span></h3>
-     @for(group of slotGroups(day);track group.key){
-      <div class="slot-group">
-       <h4>{{group.name}} @if(group.specialty){<span>· {{group.specialty}}</span>}</h4>
-       <div class="slots">@for(s of group.slots;track s.clinic.id+s.start){
-        <button type="button" class="slot" [attr.aria-pressed]="isSelectedSlot(s)" [disabled]="!canBook(s.clinic)||writing()" (click)="openSlot(s)">
-         {{localTime(s.start,calendarZone)}} @if(slotOffsetLabel(s.start,calendarZone);as offset){<small>{{offset}}</small>}
-        </button>
-       }</div>
-      </div>
-     }@empty{<p class="muted">No hay horarios libres para este día con los filtros actuales.</p>}
+
+  <header class="agenda-heading">
+    <div class="agenda-title-group">
+      <h1>{{ staff ? 'Agenda de Secretaría' : 'Agenda de turnos' }}</h1>
+      @if (!staff) {
+        <div class="modality-switcher" role="group" aria-label="Filtrar agenda por modalidad">
+          <button
+            type="button"
+            class="modality-pill"
+            [class.is-active]="modalityFilter === ''"
+            [attr.aria-pressed]="modalityFilter === ''"
+            [disabled]="writing()"
+            (click)="setModalityFilter('')"
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            class="modality-pill"
+            [class.is-active]="modalityFilter === 'IN_PERSON'"
+            [attr.aria-pressed]="modalityFilter === 'IN_PERSON'"
+            [disabled]="writing()"
+            (click)="setModalityFilter('IN_PERSON')"
+          >
+            <ng-icon name="lucideBuilding2" size="15" aria-hidden="true" />
+            <span>Presencial</span>
+          </button>
+          <button
+            type="button"
+            class="modality-pill modality-pill--tele"
+            [class.is-active]="modalityFilter === 'TELECONSULTATION'"
+            [attr.aria-pressed]="modalityFilter === 'TELECONSULTATION'"
+            [disabled]="writing()"
+            (click)="setModalityFilter('TELECONSULTATION')"
+          >
+            <ng-icon name="lucideVideo" size="15" aria-hidden="true" />
+            <span>Teleconsulta</span>
+          </button>
+        </div>
+      }
     </div>
-   }
-   @if(editor()==='create'&&slot();as s){
-    <form class="manual-form" aria-labelledby="manual-form-heading" ngNativeValidate (ngSubmit)="createForm.valid && create()" #createForm="ngForm">
-     <header class="section-heading"><h3 id="manual-form-heading">Datos del turno</h3><button type="button" [disabled]="writing()||loading()" (click)="focusManualHours()">Cambiar horario</button></header>
-     <div class="slot-summary manual-summary"><strong>{{displayDay(civilDay(s.start,s.clinic.timezone))}} · {{localTime(s.start,s.clinic.timezone)}}–{{localTime(s.end,s.clinic.timezone)}}</strong><span>{{s.clinic.name}} · {{modalityLabel(s.clinic.modality)}} @if(slotSpecialty(s); as specialty){ · {{specialty}}}</span>@if(s.clinic.timezone!==calendarZone){<small>Hora de la agenda</small>}</div>
-     @if(editorError()){<p class="notice error" role="alert">{{editorError()}}</p>}
-     @if(conflict()){
-      <div class="slot-recovery">
-       <label>Nuevo horario disponible<select name="replacement" [ngModel]="''" (ngModelChange)="chooseDraftSlot($event)" [disabled]="loading()"><option value="">Seleccioná otra opción</option>@for(replacement of draftSlots();track replacement.clinic.id+replacement.start){<option [value]="replacement.clinic.id+'|'+replacement.start">{{displayDay(civilDay(replacement.start,replacement.clinic.timezone))}} {{localTime(replacement.start,replacement.clinic.timezone)}} · {{replacement.clinic.name}}</option>}</select></label>
-       <button type="button" (click)="refreshCreateSlot()" [disabled]="loading()">Revalidar horario original</button>
+
+    <div class="agenda-actions">
+      @if (staff; as delegated) {
+        @if (delegated.doctorId()) {
+          <label class="agenda-clinic">
+            <span class="sr-only">Consultorio asignado</span>
+            <select
+              id="staff-agenda-assignment"
+              [ngModel]="delegated.selectedKey()"
+              (ngModelChange)="changeStaffAssignment($event)"
+              [disabled]="writing()"
+            >
+              <option value="" [disabled]="delegated.doctorAssignments().length === 1">Seleccioná un consultorio</option>
+              @for (assignment of delegated.doctorAssignments(); track assignment.clinicId) {
+                <option [value]="delegated.key(assignment)">
+                  {{ assignment.clinicName }} · {{ modalityLabel(assignment.modality) }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+      } @else {
+        <label class="agenda-clinic">
+          <span class="sr-only">Consultorio</span>
+          <select id="calendar-clinic" [ngModel]="clinicId" (ngModelChange)="changeClinic($event)" [disabled]="writing()">
+            <option value="">Todas mis agendas</option>
+            @for (c of clinics(); track c.id) {
+              <option [value]="c.id">
+                {{ c.name }} · {{ modalityLabel(c.modality) }}{{ c.status === 'ACTIVE' ? '' : ' · Desactivado' }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
+      @if (!staff) {
+        <button
+          type="button"
+          class="agenda-tool-btn"
+          [class.has-filters]="activeFilterCount() > 0"
+          [attr.aria-expanded]="filtersOpen()"
+          [attr.aria-controls]="filtersOpen() ? 'calendar-filters' : null"
+          (click)="filtersOpen.set(!filtersOpen())"
+        >
+          <ng-icon name="lucideSlidersHorizontal" size="16" aria-hidden="true" />
+          <span>Filtros</span>
+          @if (activeFilterCount(); as count) {
+            <span class="filter-badge tabular-nums">{{ count }}</span>
+          }
+        </button>
+
+        <a
+          class="agenda-tool-btn"
+          routerLink="/schedules"
+          [queryParams]="{ overview: '1', returnTo: calendarReturnUrl() }"
+          title="Ver o editar horarios semanales"
+        >
+          <ng-icon name="lucideClock" size="16" aria-hidden="true" />
+          <span>Horarios</span>
+        </a>
+      }
+
+      <button
+        class="agenda-tool-btn"
+        type="button"
+        (click)="load()"
+        [disabled]="loading() || writing()"
+        aria-label="Actualizar calendario"
+        title="Actualizar calendario"
+      >
+        <ng-icon name="lucideRefreshCw" size="16" aria-hidden="true" />
+        <span class="btn-label-desktop">Actualizar</span>
+      </button>
+
+      @if ((!staff || canBook()) && visibleDays().length) {
+        <button
+          type="button"
+          class="dc-button dc-button--primary primary new-booking-cta"
+          [disabled]="writing()"
+          (click)="focusManualHours()"
+        >
+          <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
+          <span>Nuevo turno</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (!staff && filtersOpen()) {
+    <div id="calendar-filters" class="calendar-filters">
+      <label>
+        <span>Modalidad</span>
+        <select aria-label="Filtrar agenda por modalidad" [(ngModel)]="modalityFilter" (ngModelChange)="changeFilters()">
+          <option value="">Todas</option>
+          <option value="IN_PERSON">Presencial</option>
+          <option value="TELECONSULTATION">Teleconsulta</option>
+        </select>
+      </label>
+      <label>
+        <span>Especialidad</span>
+        <select aria-label="Filtrar agenda por especialidad" [(ngModel)]="contextFilter" (ngModelChange)="changeFilters()">
+          <option value="">Todas las especialidades</option>
+          @for (context of workspace.contexts(); track context.id) {
+            <option [value]="'' + context.id">{{ context.specialty.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Estado</span>
+        <select aria-label="Filtrar agenda por estado" [(ngModel)]="statusFilter" (ngModelChange)="changeFilters()">
+          <option value="">Todos los estados</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusLabel(status, modalityFilter || clinic(clinicId)?.modality) }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+
+  @if (!staff && activeFilterChips().length) {
+    <div class="active-filters-bar" role="region" aria-label="Filtros activos">
+      @for (chip of activeFilterChips(); track chip.key) {
+        <button type="button" class="active-filter-chip" (click)="clearFilter(chip.key)">
+          <span>{{ chip.label }}</span>
+          <ng-icon name="lucideX" size="14" aria-hidden="true" />
+        </button>
+      }
+      <button type="button" class="clear-filters-btn" (click)="clearAllFilters()">Limpiar filtros</button>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="notice error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load()">Reintentar</button>
+    </div>
+  }
+  @if (feedback()) {
+    <p class="notice success" role="status">{{ feedback() }}</p>
+  }
+  @if (!staff && !allowed()) {
+    <div class="notice" role="status">
+      <span>Modo de consulta: los permisos comerciales no están vigentes o no pudieron verificarse.</span>
+      <button type="button" (click)="retryCapabilities()">Verificar permisos</button>
+    </div>
+  } @else if (!staff && !canBook()) {
+    <p class="notice" role="status">
+      Regularizá el cupo de consultorios para crear o reprogramar turnos presenciales. Podés gestionar los estados de los turnos existentes.
+    </p>
+  }
+
+  @if (clinics().length && (!staff || allowed())) {
+    <div class="schedule-layout">
+      <aside class="schedule-sidebar" aria-label="Navegación y referencias de la agenda">
+        <app-date-picker
+          class="month-overview"
+          [inlineMonth]="true"
+          inputLabel="Elegir día de la agenda"
+          [ngModel]="visibleDays()[0]?.date ?? selectedDay()"
+          (ngModelChange)="changeDate($event)"
+          [disabled]="writing()"
+        />
+        <details class="color-guide" [open]="agendaGuideInitiallyOpen()">
+          <summary>Referencias de la agenda</summary>
+          <ul>
+            <li><i class="free-key"></i>Horario libre</li>
+            @for (status of statuses; track status) {
+              <li [attr.data-status]="status">
+                <i></i>{{ status === 'CHECKED_IN' ? 'Presente / en consultorio' : statusLabel(status) }}
+              </li>
+            }
+            <li><i class="blocked-key"></i>Fuera de horario o bloqueado</li>
+            <li><i class="clock-key"></i>Hora actual</li>
+          </ul>
+        </details>
+        @if (!loading()) {
+          @for (day of visibleDays(); track day.date) {
+            <article class="day">
+              <header class="section-heading">
+                <h2>Reservas del día</h2>
+                <time class="section-date" [attr.datetime]="day.date">{{ displayDay(day.date) }}</time>
+              </header>
+              <div class="reservations">
+                @for (b of day.bookings; track b.id) {
+                  <button
+                    type="button"
+                    class="booking"
+                    [attr.aria-pressed]="selected()?.id === b.id"
+                    [class.cancelled]="b.status === 'CANCELLED'"
+                    [attr.data-status]="bookingState(b)"
+                    (click)="openBooking(b)"
+                    [disabled]="writing()"
+                  >
+                    <span class="booking-time">
+                      {{ localTime(b.start, calendarZone) }}
+                      @if (slotOffsetLabel(b.start, calendarZone); as offset) {
+                        <small>{{ offset }}</small>
+                      }
+                    </span>
+                    <strong>{{ b.attendeeName || b.contactName }}</strong>
+                    <span class="status">{{ agendaBookingStatus(b) }}</span>
+                    <span class="specialty">{{ specialtyName(b) }}</span>
+                    <span class="location">
+                      <ng-icon [name]="bookingModality(b) === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="12" aria-hidden="true" />
+                      {{ bookingClinic(b) }} · {{ modalityLabel(bookingModality(b)) }}
+                    </span>
+                  </button>
+                } @empty {
+                  <p class="muted no-bookings">No hay reservas para este día.</p>
+                }
+              </div>
+            </article>
+          }
+        }
+      </aside>
+      <app-agenda
+        [dateInputId]="staff ? 'staff-date' : 'calendar-date'"
+        [date]="visibleDays()[0]?.date ?? selectedDay()"
+        [view]="agendaView()"
+        [zone]="calendarZone"
+        [now]="clock()"
+        [availability]="days()"
+        [bookings]="agendaBookings()"
+        [calendarKey]="staff?.selectedKey() ?? clinicId"
+        [loading]="loading()"
+        [pendingRange]="loading()"
+        [writing]="writing()"
+        [selected]="selected()"
+        [slotKey]="agendaSlotKey"
+        [allowSlot]="agendaAllowSlot"
+        [slotSelected]="agendaSlotSelected"
+        [slotContext]="agendaSlotContext"
+        [bookingContext]="agendaBookingContext"
+        [bookingLabel]="agendaBookingStatus"
+        (dateChange)="changeDate($event)"
+        (dayRequested)="selectDay($event)"
+        (viewChange)="setAgendaView($event)"
+        (bookingSelected)="openAgendaBooking($event.booking)"
+        (slotChosen)="openAgendaSlot($event.slot)"
+      />
+    </div>
+  }
+
+  <div
+    class="workspace"
+    [class.has-detail]="!!selected()"
+    [class.staff-readonly]="staff && !canBook()"
+    [attr.aria-busy]="loading()"
+  >
+    @if (loading()) {
+      <div class="empty" role="status">Cargando tu agenda…</div>
+    } @else if (staff && !allowed() && !error()) {
+      <div class="empty">
+        @if (!staff.assignments().length) {
+          <h2>Sin agendas asignadas</h2>
+          <p>Consultá con el profesional que te invitó.</p>
+        } @else if (!staff.doctorId()) {
+          <h2>Elegí para qué médico vas a trabajar</h2>
+          <p>Seleccioná un médico arriba para ver sus agendas.</p>
+        } @else if (!staff.assignment()) {
+          <h2>Elegí un consultorio</h2>
+          <p>Seleccioná uno de los consultorios del médico activo para ver sus turnos.</p>
+        } @else {
+          <h2>Acceso a la agenda no disponible</h2>
+          <p>Actualizá el calendario para verificar tus permisos.</p>
+        }
       </div>
-     }
-     <fieldset class="manual-fields" [disabled]="writing()">
-      <legend>Datos del solicitante</legend>
-      <div class="contact-fields">
-       <label>Nombre y apellido<input #contactInput id="booking-contact" name="contactName" [(ngModel)]="contactName" maxlength="160" required autocomplete="name" /></label>
-       <div class="picker-field"><label for="booking-phone">Teléfono</label><app-phone-input inputId="booking-phone" name="phone" [(ngModel)]="contactPhone" required [showErrors]="createForm.submitted" /></div>
+    } @else if (!staff && !clinics().length && !error()) {
+      <div class="empty">
+        <h2>Configurá tu primera agenda</h2>
+        <p>Creá un consultorio o activá tu teleconsulta y cargá sus horarios habituales.</p>
+        <a class="dc-button dc-button--primary primary empty-cta" routerLink="/clinics">Ir a Consultorios y horarios</a>
       </div>
-      @if(bookingForm();as form){<app-booking-portal-fields idPrefix="booking" [form]="form" [draft]="portalDraft" />}
-      @else if(formError()){<p class="notice error" role="alert">{{formError()}} <button type="button" (click)="loadBookingForm()">Reintentar</button></p>}
-      @else{<p role="status">Cargando formulario…</p>}
-      <label class="checkbox"><input id="booking-different" name="different" type="checkbox" [(ngModel)]="differentPerson" />El turno es para otra persona</label>
-      @if(differentPerson){<label class="attendee-field">Nombre de quien será atendido<input id="booking-attendee" name="attendee" [(ngModel)]="attendeeName" maxlength="160" required /></label>}
-     </fieldset>
-     <footer class="manual-actions"><button type="button" [disabled]="writing()" (click)="cancelCreate()">Descartar</button><button type="submit" id="booking-create" class="dc-button dc-button--primary primary" [disabled]="!validCreate() || createForm.invalid">{{writing()?'Confirmando…':'Confirmar turno'}}</button></footer>
-    </form>
-   }
-  </section>
- }
- </div>
+    }
+
+    @if ((!staff || allowed()) ? selected() : null; as b) {
+      <section class="editor" aria-labelledby="booking-detail-heading">
+        <header class="section-heading">
+          <div>
+            <span class="section-date">Detalle de la reserva</span>
+            <h2 #detailHeading id="booking-detail-heading" tabindex="-1">{{ b.attendeeName || b.contactName }}</h2>
+          </div>
+          <button type="button" (click)="close()" [disabled]="writing()">Cerrar detalle</button>
+        </header>
+        @if (editorError()) {
+          <p class="notice error" role="alert">{{ editorError() }}</p>
+        }
+        @if (detailBusy()) {
+          <p role="status">Consultando la versión vigente…</p>
+        }
+        <div class="slot-summary">
+          <strong class="tabular-nums">
+            {{ displayDay(civilDay(b.start, bookingZone(b))) }} · {{ time(b) }} – {{ localTime(b.end, bookingZone(b)) }}
+          </strong>
+          <span class="summary-location">
+            <ng-icon [name]="bookingModality(b) === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
+            <span>{{ bookingClinic(b) }} · {{ modalityLabel(bookingModality(b)) }}</span>
+          </span>
+          <strong>{{ specialtyName(b) }}</strong>
+          <span class="status" [attr.data-status]="bookingState(b)">{{ agendaBookingStatus(b) }}</span>
+        </div>
+        <dl>
+          <dt>Solicitante</dt>
+          <dd>{{ b.contactName }}</dd>
+          <dt>Teléfono</dt>
+          <dd>{{ (b.contactPhone | phoneDisplay | async) || b.contactPhone || 'Sin registrar' }}</dd>
+        </dl>
+        @if (editor() === 'detail') {
+          <div class="state-actions">
+            @for (target of allowedTransitions(b); track target) {
+              @if (!staff || canSetStatus(target)) {
+                <button
+                  type="button"
+                  [class.danger]="target === 'CANCELLED'"
+                  [disabled]="!canSetStatus(target) || writing() || conflict() || detailBusy()"
+                  (click)="status(target)"
+                >
+                  {{ statusAction(target, bookingModality(b)) }}
+                </button>
+              }
+            }
+            @if (b.status === 'CONFIRMED' && (!staff || canReschedule())) {
+              <button
+                type="button"
+                id="booking-move"
+                class="dc-button dc-button--primary primary"
+                [disabled]="!canReschedule() || writing() || conflict() || detailBusy()"
+                (click)="beginMove()"
+              >
+                Reprogramar
+              </button>
+            }
+          </div>
+        }
+        @if (editor() === 'cancel' && canSetStatus('CANCELLED')) {
+          <section class="booking-change booking-change--cancel" aria-labelledby="cancel-heading">
+            <header>
+              <h3 id="cancel-heading">Cancelar turno</h3>
+              <p>
+                El horario quedará libre. Si la reserva tiene un correo registrado, el paciente recibirá el motivo y un enlace para buscar un turno nuevo.
+              </p>
+            </header>
+            <div class="change-reason">
+              <label for="cancel-reason">Motivo de la cancelación</label>
+              <textarea
+                #cancellationReason
+                id="cancel-reason"
+                rows="4"
+                [(ngModel)]="changeReason"
+                [maxlength]="reasonLimit"
+                required
+                [disabled]="writing()"
+                aria-describedby="cancel-reason-help"
+              ></textarea>
+              <div class="change-help">
+                <span id="cancel-reason-help">Explicale al paciente el motivo de la cancelación. Evitá incluir información clínica.</span>
+                <span aria-hidden="true">{{ changeReason.length }} / {{ reasonLimit }}</span>
+              </div>
+            </div>
+            <footer class="change-actions">
+              <button type="button" class="dc-button dc-button--secondary" (click)="backToBooking()" [disabled]="writing()">
+                Volver al detalle
+              </button>
+              <button
+                type="button"
+                class="dc-button confirm-cancellation"
+                [disabled]="!validReason() || writing() || conflict() || detailBusy()"
+                (click)="status('CANCELLED')"
+              >
+                {{ writing() ? 'Cancelando…' : 'Confirmar cancelación' }}
+              </button>
+            </footer>
+          </section>
+        }
+        @if (editor() === 'move' && (!staff || canReschedule())) {
+          <section class="move booking-change" aria-labelledby="move-heading">
+            <header>
+              <h3 #moveHeading id="move-heading" tabindex="-1">Reprogramar turno</h3>
+              <p>
+                Elegí el nuevo horario e indicá el motivo. Si la reserva tiene un correo registrado, le pediremos al paciente que confirme el cambio.
+              </p>
+            </header>
+            <div class="change-schedule">
+              <label>
+                <span>Consultorio</span>
+                <select id="move-clinic" [(ngModel)]="moveClinic" (ngModelChange)="loadTargets()" [disabled]="writing()">
+                  @for (c of clinics(); track c.id) {
+                    @if (c.status === 'ACTIVE' && canMoveTo(c)) {
+                      <option [value]="c.id">{{ c.name }} · {{ modalityLabel(c.modality) }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <div class="picker-field">
+                <label for="move-date">Fecha</label>
+                <app-date-picker inputId="move-date" inputLabel="Fecha" [value]="moveDate" (valueChange)="moveDate = $event; loadTargets()" />
+              </div>
+              <label>
+                <span>Horario</span>
+                <select id="move-slot" [(ngModel)]="moveStart" [disabled]="targetBusy() || writing()">
+                  <option value="">Seleccioná un horario</option>
+                  @for (s of targetSlots(); track s.start) {
+                    <option [value]="s.start">
+                      {{ localTime(s.start, s.clinic.timezone) }}@if (slotOffsetLabel(s.start, s.clinic.timezone); as offset) { · {{ offset }} }
+                    </option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if (targetBusy()) {
+              <p role="status">Buscando horarios…</p>
+            } @else if (!targetSlots().length) {
+              <p role="status">No hay horarios disponibles para esta fecha.</p>
+            }
+            <div class="change-reason">
+              <label for="move-reason">Motivo de la reprogramación</label>
+              <textarea
+                id="move-reason"
+                rows="4"
+                [(ngModel)]="changeReason"
+                [maxlength]="reasonLimit"
+                required
+                [disabled]="writing()"
+                aria-describedby="move-reason-help"
+              ></textarea>
+              <div class="change-help">
+                <span id="move-reason-help">Explicale al paciente el motivo de la reprogramación. Evitá incluir información clínica.</span>
+                <span aria-hidden="true">{{ changeReason.length }} / {{ reasonLimit }}</span>
+              </div>
+            </div>
+            <footer class="change-actions">
+              <button type="button" class="dc-button dc-button--secondary" (click)="backToBooking()" [disabled]="writing()">
+                Volver al detalle
+              </button>
+              <button
+                type="button"
+                id="move-confirm"
+                class="dc-button dc-button--primary primary"
+                [disabled]="!moveStart || !validReason() || writing() || !canMoveTo(clinic(moveClinic)) || conflict() || targetBusy()"
+                (click)="move()"
+              >
+                {{ writing() ? 'Reprogramando…' : 'Confirmar reprogramación' }}
+              </button>
+            </footer>
+          </section>
+        }
+        @if (editor() === 'detail' || conflict()) {
+          <button type="button" class="full" [disabled]="writing() || detailBusy()" (click)="reloadBooking(b)">
+            Recargar detalle vigente
+          </button>
+        }
+        @if (!staff) {
+          @if (publicDetails(); as details) {
+            <details class="history">
+              <summary>Datos administrativos de la reserva</summary>
+              <dl>
+                <dt>Documento</dt>
+                <dd>{{ details.documentCountry }} · {{ details.documentType }} {{ details.document }}</dd>
+                <dt>Email</dt>
+                <dd>{{ details.email }}</dd>
+              </dl>
+              @for (question of details.form.questions; track question.key) {
+                <p><strong>{{ question.label }}</strong><br />{{ details.answers[question.key] || 'Sin respuesta' }}</p>
+              }
+            </details>
+          }
+          <details class="history">
+            <summary>Historial de modificaciones · {{ events().length }}</summary>
+            <ol>
+              @for (event of events(); track event.version) {
+                <li>
+                  <strong>{{ eventLabel(event) }}</strong><br />{{ eventDate(event.occurredAt) }} · versión {{ event.version }}
+                  @if (event.kind === 'RESCHEDULED') {
+                    <br />Nuevo horario · {{ eventDate(event.after.start, event.after.clinicSnapshot?.timezone) }}
+                  }
+                  @if (event.after.changeReason; as reason) {
+                    <br />Motivo · {{ reason }}
+                  }
+                </li>
+              }
+            </ol>
+          </details>
+        }
+      </section>
+    }
+
+    @if ((!staff || canBook()) && (visibleDays().length || editor() === 'create')) {
+      <section class="manual-booking" aria-labelledby="manual-booking-heading">
+        <header class="section-heading">
+          <div>
+            <h2 #manualHeading id="manual-booking-heading" tabindex="-1">Crear turno manual</h2>
+            <p class="muted">Elegí un horario libre del día (o tocá un bloque libre en la agenda arriba) y completá los datos.</p>
+          </div>
+        </header>
+        @if (visibleDays()[0]; as day) {
+          <div class="manual-hours">
+            <h3>Horarios libres <span class="muted">· {{ displayDay(day.date) }}</span></h3>
+            @for (group of slotGroups(day); track group.key) {
+              <div class="slot-group">
+                <h4>
+                  <ng-icon [name]="group.modality === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
+                  <span>{{ group.name }}</span>
+                  @if (group.specialty) {
+                    <span class="group-specialty">· {{ group.specialty }}</span>
+                  }
+                </h4>
+                <div class="slots">
+                  @for (s of group.slots; track s.clinic.id + s.start) {
+                    <button
+                      type="button"
+                      class="slot"
+                      [attr.aria-pressed]="isSelectedSlot(s)"
+                      [disabled]="!canBook(s.clinic) || writing()"
+                      (click)="openSlot(s)"
+                    >
+                      {{ localTime(s.start, calendarZone) }}
+                      @if (slotOffsetLabel(s.start, calendarZone); as offset) {
+                        <small>{{ offset }}</small>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="muted">No hay horarios libres para este día con los filtros actuales.</p>
+            }
+          </div>
+        }
+        @if (editor() === 'create' && slot(); as s) {
+          <form class="manual-form" aria-labelledby="manual-form-heading" ngNativeValidate (ngSubmit)="createForm.valid && create()" #createForm="ngForm">
+            <header class="section-heading">
+              <h3 id="manual-form-heading">Datos del turno</h3>
+              <button type="button" [disabled]="writing() || loading()" (click)="focusManualHours()">Cambiar horario</button>
+            </header>
+            <div class="slot-summary manual-summary">
+              <strong class="tabular-nums">
+                {{ displayDay(civilDay(s.start, s.clinic.timezone)) }} · {{ localTime(s.start, s.clinic.timezone) }}–{{ localTime(s.end, s.clinic.timezone) }}
+              </strong>
+              <span>
+                {{ s.clinic.name }} · {{ modalityLabel(s.clinic.modality) }}
+                @if (slotSpecialty(s); as specialty) { · {{ specialty }} }
+              </span>
+              @if (s.clinic.timezone !== calendarZone) {
+                <small>Hora de la agenda</small>
+              }
+            </div>
+            @if (editorError()) {
+              <p class="notice error" role="alert">{{ editorError() }}</p>
+            }
+            @if (conflict()) {
+              <div class="slot-recovery">
+                <label>
+                  <span>Nuevo horario disponible</span>
+                  <select name="replacement" [ngModel]="''" (ngModelChange)="chooseDraftSlot($event)" [disabled]="loading()">
+                    <option value="">Seleccioná otra opción</option>
+                    @for (replacement of draftSlots(); track replacement.clinic.id + replacement.start) {
+                      <option [value]="replacement.clinic.id + '|' + replacement.start">
+                        {{ displayDay(civilDay(replacement.start, replacement.clinic.timezone)) }}
+                        {{ localTime(replacement.start, replacement.clinic.timezone) }} · {{ replacement.clinic.name }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <button type="button" (click)="refreshCreateSlot()" [disabled]="loading()">Revalidar horario original</button>
+              </div>
+            }
+            <fieldset class="manual-fields" [disabled]="writing()">
+              <legend>Datos del solicitante</legend>
+              <div class="contact-fields">
+                <label>
+                  <span>Nombre y apellido</span>
+                  <input #contactInput id="booking-contact" name="contactName" [(ngModel)]="contactName" maxlength="160" required autocomplete="name" />
+                </label>
+                <div class="picker-field">
+                  <label for="booking-phone">Teléfono</label>
+                  <app-phone-input inputId="booking-phone" name="phone" [(ngModel)]="contactPhone" required [showErrors]="createForm.submitted" />
+                </div>
+              </div>
+              @if (bookingForm(); as form) {
+                <app-booking-portal-fields idPrefix="booking" [form]="form" [draft]="portalDraft" />
+              } @else if (formError()) {
+                <p class="notice error" role="alert">
+                  {{ formError() }} <button type="button" (click)="loadBookingForm()">Reintentar</button>
+                </p>
+              } @else {
+                <p role="status">Cargando formulario…</p>
+              }
+              <label class="checkbox">
+                <input id="booking-different" name="different" type="checkbox" [(ngModel)]="differentPerson" />
+                El turno es para otra persona
+              </label>
+              @if (differentPerson) {
+                <label class="attendee-field">
+                  <span>Nombre de quien será atendido</span>
+                  <input id="booking-attendee" name="attendee" [(ngModel)]="attendeeName" maxlength="160" required />
+                </label>
+              }
+            </fieldset>
+            <footer class="manual-actions">
+              <button type="button" [disabled]="writing()" (click)="cancelCreate()">Descartar</button>
+              <button type="submit" id="booking-create" class="dc-button dc-button--primary primary" [disabled]="!validCreate() || createForm.invalid">
+                {{ writing() ? 'Confirmando…' : 'Confirmar turno' }}
+              </button>
+            </footer>
+          </form>
+        }
+      </section>
+    }
+  </div>
 </div>

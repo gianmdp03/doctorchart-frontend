@@ -3,7 +3,26 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, effect, i
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideIdCard, lucideLockKeyhole, lucideMail, lucidePhone, lucideUserRound } from '@ng-icons/lucide';
+import {
+  lucideAlertCircle,
+  lucideArrowLeft,
+  lucideBuilding2,
+  lucideCheck,
+  lucideCheckCircle2,
+  lucideCopy,
+  lucideExternalLink,
+  lucideGlobe,
+  lucideIdCard,
+  lucideLockKeyhole,
+  lucideMail,
+  lucidePauseCircle,
+  lucidePencil,
+  lucidePhone,
+  lucidePlus,
+  lucideTrash2,
+  lucideUserRound,
+  lucideVideo,
+} from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { WorkspaceStore } from '../../core/services/workspace.store';
@@ -14,15 +33,42 @@ import { AppointmentsService } from './appointments.service';
 import { SchedulesService } from '../schedules/schedules.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
 import { civilDate } from '../calendar/bookings.models';
+import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 
 const emptyPublication = (): Publication => ({
-  version: '0', name: '', description: '', published: false, clinics: [], questions: [],
+  version: '0',
+  name: '',
+  description: '',
+  published: false,
+  clinics: [],
+  questions: [],
 });
 
 @Component({
   selector: 'app-publication-page',
-  imports: [FormsModule, RouterLink, NgTemplateOutlet, NgIcon],
-  providers: [provideIcons({ lucideIdCard, lucideLockKeyhole, lucideMail, lucidePhone, lucideUserRound })],
+  imports: [FormsModule, RouterLink, NgTemplateOutlet, NgIcon, TurnosSubnavComponent],
+  providers: [
+    provideIcons({
+      lucideAlertCircle,
+      lucideArrowLeft,
+      lucideBuilding2,
+      lucideCheck,
+      lucideCheckCircle2,
+      lucideCopy,
+      lucideExternalLink,
+      lucideGlobe,
+      lucideIdCard,
+      lucideLockKeyhole,
+      lucideMail,
+      lucidePauseCircle,
+      lucidePencil,
+      lucidePhone,
+      lucidePlus,
+      lucideTrash2,
+      lucideUserRound,
+      lucideVideo,
+    }),
+  ],
   templateUrl: './publication-page.component.html',
   styleUrl: './publication-page.component.css',
 })
@@ -53,6 +99,7 @@ export class PublicationPageComponent {
   readonly error = signal('');
   readonly feedback = signal('');
   readonly conflict = signal(false);
+  readonly copiedTarget = signal<string | null>(null);
   draft = emptyPublication();
 
   constructor() {
@@ -67,6 +114,7 @@ export class PublicationPageComponent {
       this.error.set('');
       this.feedback.set('');
       this.conflict.set(false);
+      this.copiedTarget.set(null);
       this.publicLinkId.set(null);
       this.published.set(false);
       this.hasPublication.set(false);
@@ -100,10 +148,17 @@ export class PublicationPageComponent {
         clinics.push(...result.items);
         if (clinics.length >= result.totalElements || result.items.length === 0) break;
       }
-      const schedules = await Promise.all(clinics.filter(clinic => clinic.status === 'ACTIVE').map(async clinic => {
-        try { return [clinic.id, await firstValueFrom(this.schedules.get(clinic.id))] as const; }
-        catch { return null; }
-      }));
+      const schedules = await Promise.all(
+        clinics
+          .filter(clinic => clinic.status === 'ACTIVE')
+          .map(async clinic => {
+            try {
+              return [clinic.id, await firstValueFrom(this.schedules.get(clinic.id))] as const;
+            } catch {
+              return null;
+            }
+          }),
+      );
       if (!isCurrent()) return;
       this.clinics = clinics;
       this.teleconsultations = teleconsultations;
@@ -119,6 +174,28 @@ export class PublicationPageComponent {
     } finally {
       if (isCurrent()) this.busy.set(false);
     }
+  }
+
+  publicLinkHref(id: string, specialtyId?: string): string {
+    const origin = this.document.defaultView?.location.origin ?? '';
+    const url = new URL('/appointments/' + encodeURIComponent(id), origin || 'https://doctorchart.bycode.com.ar');
+    if (specialtyId) url.searchParams.set('specialtyContextId', specialtyId);
+    return url.href;
+  }
+
+  readinessChecks() {
+    const rows = this.offer(this.saved);
+    const hasSpecialties = (this.saved.specialtyContextIds?.length ?? 0) > 0;
+    const hasReadyAgenda = rows.some(row => row.ready.length > 0 || row.unverified);
+    const hasProfile =
+      !!this.saved.name.trim() &&
+      !this.saved.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim());
+    return {
+      hasSpecialties,
+      hasReadyAgenda,
+      hasProfile,
+      ready: hasSpecialties && hasReadyAgenda && hasProfile,
+    };
   }
 
   toggleContext(id: string, enabled: boolean) {
@@ -139,7 +216,10 @@ export class PublicationPageComponent {
   setStage(stage: ReturnType<typeof this.stage>) {
     this.stage.set(stage);
     this.error.set('');
-    afterNextRender(() => (stage === 'overview' ? this.pageTitle() : this.editorTitle())?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(
+      () => (stage === 'overview' ? this.pageTitle() : this.editorTitle())?.nativeElement.focus(),
+      { injector: this.injector },
+    );
   }
 
   cancelEdit() {
@@ -147,31 +227,54 @@ export class PublicationPageComponent {
     this.setStage('overview');
   }
 
-  clinic(id: string) { return this.clinics.find(clinic => clinic.id === id); }
+  clinic(id: string) {
+    return this.clinics.find(clinic => clinic.id === id);
+  }
   activeClinics() {
     return this.draft.clinics.filter(entry => this.clinic(entry.clinicId)?.status === 'ACTIVE');
   }
-  publicAddress(id: string) { return this.draft.clinics.find(entry => entry.clinicId === id)?.address; }
-  isVirtual(id: string) { return this.clinic(id)?.modality === 'TELECONSULTATION'; }
-  clinicName(id: string) { return this.isVirtual(id) ? 'Teleconsulta' : this.clinic(id)?.name ?? 'Consultorio'; }
+  publicAddress(id: string) {
+    return this.draft.clinics.find(entry => entry.clinicId === id)?.address;
+  }
+  isVirtual(id: string) {
+    return this.clinic(id)?.modality === 'TELECONSULTATION';
+  }
+  clinicName(id: string) {
+    return this.isVirtual(id) ? 'Teleconsulta' : this.clinic(id)?.name ?? 'Consultorio';
+  }
   readonly modalityLabel = modalityLabel;
 
   offer(publication = this.saved) {
-    const chosen = this.clinics.filter(clinic => clinic.status === 'ACTIVE' && publication.clinics.some(entry => entry.clinicId === clinic.id && entry.enabled));
-    return this.workspace.contexts().filter(context => publication.specialtyContextIds?.includes(String(context.id))).map(context => {
-      const id = String(context.id);
-      const assigned = chosen.filter(clinic => this.assignedTo(clinic, id));
-      const ready = context.ready ? assigned.filter(clinic => this.hasHours(clinic, id)) : [];
-      const missing = context.ready ? assigned.filter(clinic => this.hours.has(clinic.id) && !this.hasHours(clinic, id)) : [];
-      const unverified = context.ready && (assigned.some(clinic => !this.hours.has(clinic.id)) ||
-        (this.teleconsultations === null && chosen.some(clinic => this.isVirtual(clinic.id))));
-      return { id, name: context.specialty.name, ready, missing, unverified, configured: context.ready };
-    });
+    const chosen = this.clinics.filter(
+      clinic =>
+        clinic.status === 'ACTIVE' &&
+        publication.clinics.some(entry => entry.clinicId === clinic.id && entry.enabled),
+    );
+    return this.workspace
+      .contexts()
+      .filter(context => publication.specialtyContextIds?.includes(String(context.id)))
+      .map(context => {
+        const id = String(context.id);
+        const assigned = chosen.filter(clinic => this.assignedTo(clinic, id));
+        const ready = context.ready ? assigned.filter(clinic => this.hasHours(clinic, id)) : [];
+        const missing = context.ready
+          ? assigned.filter(clinic => this.hours.has(clinic.id) && !this.hasHours(clinic, id))
+          : [];
+        const unverified =
+          context.ready &&
+          (assigned.some(clinic => !this.hours.has(clinic.id)) ||
+            (this.teleconsultations === null && chosen.some(clinic => this.isVirtual(clinic.id))));
+        return { id, name: context.specialty.name, ready, missing, unverified, configured: context.ready };
+      });
   }
 
   private assignedTo(clinic: Clinic, id: string) {
     if (this.isVirtual(clinic.id)) {
-      return this.teleconsultations?.some(item => item.enabled && item.clinicId === clinic.id && item.specialtyContextId === id) ?? false;
+      return (
+        this.teleconsultations?.some(
+          item => item.enabled && item.clinicId === clinic.id && item.specialtyContextId === id,
+        ) ?? false
+      );
     }
     return clinic.specialtyContextIds?.some(context => String(context) === id) ?? true;
   }
@@ -180,9 +283,11 @@ export class PublicationPageComponent {
     const schedule = this.hours.get(clinic.id);
     if (!schedule) return false;
     const today = civilDate(new Date().toISOString(), clinic.timezone);
-    const matches = (range: {specialtyContextId?: string}) => String(range.specialtyContextId) === id;
-    return schedule.weekly.some(day => day.ranges.some(matches)) ||
-      schedule.exceptions.some(exception => exception.through >= today && exception.ranges.some(matches));
+    const matches = (range: { specialtyContextId?: string }) => String(range.specialtyContextId) === id;
+    return (
+      schedule.weekly.some(day => day.ranges.some(matches)) ||
+      schedule.exceptions.some(exception => exception.through >= today && exception.ranges.some(matches))
+    );
   }
 
   async copyLink(id: string, specialtyId?: string) {
@@ -192,6 +297,7 @@ export class PublicationPageComponent {
     if (specialtyId) url.searchParams.set('specialtyContextId', specialtyId);
     try {
       await browser.navigator.clipboard.writeText(url.href);
+      this.copiedTarget.set(specialtyId ?? 'main');
       this.feedback.set('Enlace copiado.');
     } catch {
       this.feedback.set('Abrí la página de reservas para copiar su dirección.');
@@ -218,7 +324,9 @@ export class PublicationPageComponent {
       this.error.set('Completá el texto de las preguntas adicionales.');
       return;
     }
-    if (this.draft.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim())) {
+    if (
+      this.draft.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim())
+    ) {
       this.setStage('profile');
       this.error.set('Completá las direcciones públicas de los consultorios seleccionados.');
       return;
@@ -228,11 +336,15 @@ export class PublicationPageComponent {
     this.error.set('');
     this.feedback.set('');
     try {
-      const publication = await firstValueFrom(this.api.savePublication({ ...structuredClone(this.draft), published: publish }));
+      const publication = await firstValueFrom(
+        this.api.savePublication({ ...structuredClone(this.draft), published: publish }),
+      );
       if (!this.isCurrent(generation)) return;
       this.setSavedPublication(publication);
       this.setStage('overview');
-      this.feedback.set(publication.published ? 'Reservas online activas.' : 'Cambios guardados. Las reservas online están pausadas.');
+      this.feedback.set(
+        publication.published ? 'Reservas online activas.' : 'Cambios guardados. Las reservas online están pausadas.',
+      );
     } catch (err) {
       if (this.isCurrent(generation)) {
         const parsed = parseClinicHttpError(err, 'No se pudo guardar. Los campos ingresados se conservaron.', true);
@@ -256,10 +368,16 @@ export class PublicationPageComponent {
     this.hasPublication.set(publication.version !== '0');
     this.saved = {
       ...publication,
-      name: publication.name || (typeof accountName === 'string' && !accountName.includes('@') ? accountName.trim().slice(0, 160) : ''),
-      clinics: this.clinics.map(clinic =>
-        publication.clinics.find(entry => entry.clinicId === clinic.id)
-        ?? { clinicId: clinic.id, enabled: false, address: clinic.modality === 'TELECONSULTATION' ? '' : clinic.address },
+      name:
+        publication.name ||
+        (typeof accountName === 'string' && !accountName.includes('@') ? accountName.trim().slice(0, 160) : ''),
+      clinics: this.clinics.map(
+        clinic =>
+          publication.clinics.find(entry => entry.clinicId === clinic.id) ?? {
+            clinicId: clinic.id,
+            enabled: false,
+            address: clinic.modality === 'TELECONSULTATION' ? '' : clinic.address,
+          },
       ),
     };
     this.draft = structuredClone(this.saved);

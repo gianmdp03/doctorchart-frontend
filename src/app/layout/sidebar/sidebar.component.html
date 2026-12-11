@@ -54,32 +54,34 @@
 
     @if (schedulingMenuVisible()) {
       <div class="nav-group-label" [class.sr-only]="isCollapsed() && !narrowViewport">Turnos</div>
-      @if (staffEnabled) {
-        <a routerLink="/secretaries" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Secretaría">
-          <ng-icon name="lucideContact" class="nav-icon" /><span class="nav-label">Secretaría</span>
-        </a>
-      }
-      @if (publicAppointmentsEnabled) {
-        <a routerLink="/booking-publication" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Publicación de reservas online">
-          <ng-icon name="lucideGlobe" class="nav-icon" /><span class="nav-label">Reservas online</span>
-        </a>
-      }
       @if (calendarEnabled()) {
         <a routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Agenda de turnos" data-testid="sidebar-calendar-link">
-          <ng-icon name="lucideCalendarClock" class="nav-icon" /><span class="nav-label">Agenda de turnos</span>
+          <ng-icon name="lucideCalendarClock" class="nav-icon" aria-hidden="true" /><span class="nav-label">Agenda de turnos</span>
         </a>
       }
       <a
         routerLink="/clinics"
-        routerLinkActive="active" ariaCurrentWhenActive="page"
+        routerLinkActive="active"
+        [class.active]="isSchedulesRoute()"
+        ariaCurrentWhenActive="page"
         class="nav-item"
-        title="Consultorios y teleconsulta"
-        aria-label="Consultorios y teleconsulta"
+        title="Consultorios y horarios"
+        aria-label="Consultorios y horarios"
         data-testid="sidebar-clinics-link"
       >
-        <ng-icon name="lucideBuilding2" class="nav-icon" />
-        <span class="nav-label">Consultorios y teleconsulta</span>
+        <ng-icon name="lucideBuilding2" class="nav-icon" aria-hidden="true" />
+        <span class="nav-label">Consultorios y horarios</span>
       </a>
+      @if (publicAppointmentsEnabled) {
+        <a routerLink="/booking-publication" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Reservas online">
+          <ng-icon name="lucideGlobe" class="nav-icon" aria-hidden="true" /><span class="nav-label">Reservas online</span>
+        </a>
+      }
+      @if (staffEnabled) {
+        <a routerLink="/secretaries" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Secretaría">
+          <ng-icon name="lucideContact" class="nav-icon" aria-hidden="true" /><span class="nav-label">Secretaría</span>
+        </a>
+      }
     }
     }
   </nav>

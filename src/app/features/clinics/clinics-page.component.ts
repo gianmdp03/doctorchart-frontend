@@ -13,11 +13,15 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
+  lucideAlertCircle,
   lucideArchive,
   lucideArchiveRestore,
   lucideBuilding2,
+  lucideCalendarRange,
+  lucideChevronDown,
   lucideChevronLeft,
   lucideChevronRight,
+  lucideChevronUp,
   lucideClock,
   lucideExternalLink,
   lucideMapPin,
@@ -56,6 +60,13 @@ import {
   parseClinicHttpError,
 } from './clinics.models';
 import { ClinicsService } from './clinics.service';
+import { SchedulesService } from '../schedules/schedules.service';
+import { ClinicSchedule } from '../schedules/schedules.models';
+import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
+import {
+  WeeklyScheduleOverviewComponent,
+  summarizeWeeklySchedule,
+} from '../scheduling/weekly-schedule-overview.component';
 
 interface StatusFilterOption {
   readonly value: ClinicStatusFilter;
@@ -67,10 +78,20 @@ const CAPABILITY_RETRY_DELAY_MS = 1_000;
 
 @Component({
   selector: 'app-clinics-page',
-  imports: [RouterLink, NgIconComponent, NgTemplateOutlet],
+  imports: [
+    RouterLink,
+    NgIconComponent,
+    NgTemplateOutlet,
+    TurnosSubnavComponent,
+    WeeklyScheduleOverviewComponent,
+  ],
   providers: [
     provideIcons({
+      lucideAlertCircle,
       lucideBuilding2,
+      lucideCalendarRange,
+      lucideChevronDown,
+      lucideChevronUp,
       lucidePlus,
       lucideMapPin,
       lucideClock,
@@ -92,8 +113,9 @@ const CAPABILITY_RETRY_DELAY_MS = 1_000;
 })
 export class ClinicsPageComponent implements OnInit {
   private readonly interaction = inject(InteractionStatusService);
- readonly schedulesEnabled=FEATURE_FLAGS.SCHEDULES_ENABLED;
+  readonly schedulesEnabled = FEATURE_FLAGS.SCHEDULES_ENABLED;
   private readonly clinicsService = inject(ClinicsService);
+  private readonly schedulesService = inject(SchedulesService, { optional: true });
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -104,9 +126,22 @@ export class ClinicsPageComponent implements OnInit {
     if (this.readScope.authenticated()) void this.reloadAll();
   });
   readonly activeContextId = this.context.id;
-  readonly activeSpecialty = computed(() => this.workspace.contexts().find(
-    item => item.id === this.activeContextId(),
-  )?.specialty.name ?? null);
+  readonly activeSpecialty = computed(
+    () => this.workspace.contexts().find(item => item.id === this.activeContextId())?.specialty.name ?? null,
+  );
+  readonly readySpecialties = computed(() =>
+    this.workspace
+      .contexts()
+      .filter(item => item.ready !== false)
+      .map(item => ({ id: String(item.id), name: item.specialty.name })),
+  );
+  readonly specialtyNameById = computed(() => {
+    const map = new Map<string, string>();
+    for (const item of this.workspace.contexts()) {
+      map.set(String(item.id), item.specialty.name);
+    }
+    return map;
+  });
 
   private accountGeneration = 0;
   private mutationOperationId = 0;
@@ -123,18 +158,45 @@ export class ClinicsPageComponent implements OnInit {
     { value: 'ARCHIVED', label: 'Fuera del cupo' },
   ];
 
-  private readonly allClinics = signal<Clinic[]>([]);
+  readonly allClinics = signal<Clinic[]>([]);
+  readonly schedulesByClinic = signal<ReadonlyMap<string, ClinicSchedule>>(new Map());
+  readonly loadingSchedules = signal(false);
+  readonly weeklyMapExpanded = signal(true);
+  readonly showAllSpecialties = signal(false);
+
   readonly teleconsultations = signal<TeleconsultationSetting[]>([]);
   readonly selectedTeleconsultation = computed(() =>
     this.teleconsultations().find(item => item.specialtyContextId === String(this.activeContextId())),
   );
   readonly teleconsultationError = signal<string | null>(null);
   readonly pendingTeleconsultation = signal<string | null>(null);
-  private readonly filteredClinics = computed(() => this.allClinics().filter(clinic =>
-    clinic.modality !== 'TELECONSULTATION' &&
-    (!this.activeContextId() || !clinic.specialtyContextIds?.length || clinic.specialtyContextIds.includes(String(this.activeContextId()))) &&
-    (this.statusFilter() === 'ALL' || clinic.status === this.statusFilter()),
-  ));
+
+  private readonly inPersonClinicsForScope = computed(() =>
+    this.allClinics().filter(
+      clinic =>
+        clinic.modality !== 'TELECONSULTATION' &&
+        (this.showAllSpecialties() ||
+          !this.activeContextId() ||
+          !clinic.specialtyContextIds?.length ||
+          clinic.specialtyContextIds.includes(String(this.activeContextId()))),
+    ),
+  );
+
+  readonly statusCounts = computed(() => {
+    const scoped = this.inPersonClinicsForScope();
+    return {
+      ALL: scoped.length,
+      ACTIVE: scoped.filter(c => c.status === 'ACTIVE').length,
+      INACTIVE: scoped.filter(c => c.status === 'INACTIVE').length,
+      ARCHIVED: scoped.filter(c => c.status === 'ARCHIVED').length,
+    } as Record<ClinicStatusFilter, number>;
+  });
+
+  private readonly filteredClinics = computed(() =>
+    this.inPersonClinicsForScope().filter(
+      clinic => this.statusFilter() === 'ALL' || clinic.status === this.statusFilter(),
+    ),
+  );
   readonly clinics = computed(() => {
     const start = this.currentPage() * this.pageSize();
     return this.filteredClinics().slice(start, start + this.pageSize());
@@ -150,7 +212,6 @@ export class ClinicsPageComponent implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
   readonly mutatingClinicId = signal<string | null>(null);
-
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -174,8 +235,9 @@ export class ClinicsPageComponent implements OnInit {
     this.capabilityExpiryTick();
     const caps = this.capabilities();
     const banner = describeCapabilityBanner(caps, Date.now());
-    return this.renewingCapabilities() && caps?.entitlements.status === 'VERIFIED'
-      && banner?.showRetryButton ? null : banner;
+    return this.renewingCapabilities() && caps?.entitlements.status === 'VERIFIED' && banner?.showRetryButton
+      ? null
+      : banner;
   }
 
   retryCommercialVerification(): void {
@@ -208,6 +270,22 @@ export class ClinicsPageComponent implements OnInit {
     void this.reloadAll();
   }
 
+  clinicScheduleSummary(clinicId: string, specialtyContextId?: string) {
+    return summarizeWeeklySchedule(this.schedulesByClinic().get(clinicId), specialtyContextId);
+  }
+
+  clinicSpecialtyLabels(clinic: Clinic): string[] {
+    const ids = clinic.specialtyContextIds ?? [];
+    if (!ids.length) return [];
+    const map = this.specialtyNameById();
+    return ids.map(id => map.get(String(id))).filter((name): name is string => !!name);
+  }
+
+  toggleAllSpecialties(): void {
+    this.showAllSpecialties.update(value => !value);
+    this.currentPage.set(0);
+  }
+
   private currentOwnerId(): string | null {
     return this.auth.currentUser()?.id ?? null;
   }
@@ -237,11 +315,11 @@ export class ClinicsPageComponent implements OnInit {
     if (delayMs !== null && normalized.entitlements.status === 'VERIFIED') {
       this.capabilityExpiryTimer = setTimeout(() => {
         this.capabilityExpiryTimer = null;
-        this.capabilityExpiryTick.update((v) => v + 1);
+        this.capabilityExpiryTick.update(v => v + 1);
       }, delayMs);
-      // A short lease may be the same cached response. Wait for its expiry in that case.
-      this.scheduleCapabilityRenewal(delayMs > CAPABILITY_RENEWAL_LEAD_MS
-        ? delayMs - CAPABILITY_RENEWAL_LEAD_MS : delayMs);
+      this.scheduleCapabilityRenewal(
+        delayMs > CAPABILITY_RENEWAL_LEAD_MS ? delayMs - CAPABILITY_RENEWAL_LEAD_MS : delayMs,
+      );
     }
   }
 
@@ -256,14 +334,21 @@ export class ClinicsPageComponent implements OnInit {
     const generation = this.accountGeneration;
     const owner = this.currentOwnerId();
     const previous = this.capabilities();
-    const current = () => !this.destroyed && !this.isLoading() && generation === this.accountGeneration
-      && owner === this.currentOwnerId() && previous === this.capabilities();
+    const current = () =>
+      !this.destroyed &&
+      !this.isLoading() &&
+      generation === this.accountGeneration &&
+      owner === this.currentOwnerId() &&
+      previous === this.capabilities();
     if (!this.readScope.authenticated() || !current()) return;
     this.renewingCapabilities.set(true);
     try {
-      const caps = normalizeCapabilities(await firstValueFrom(
-        this.clinicsService.getCapabilities().pipe(timeout(6_000), takeUntil(this.readScope.canceled)),
-      ), Date.now());
+      const caps = normalizeCapabilities(
+        await firstValueFrom(
+          this.clinicsService.getCapabilities().pipe(timeout(6_000), takeUntil(this.readScope.canceled)),
+        ),
+        Date.now(),
+      );
       if (!current()) return;
       if (caps.entitlements.status !== 'UNAVAILABLE') {
         this.setCapabilities(caps);
@@ -277,7 +362,6 @@ export class ClinicsPageComponent implements OnInit {
         return;
       }
     }
-    // Keep the signed lease only while valid. A transient failure gets one retry.
     if (!retry) {
       this.scheduleCapabilityRenewal(CAPABILITY_RETRY_DELAY_MS, true);
     } else if (isCapabilityVerified(previous)) {
@@ -287,12 +371,15 @@ export class ClinicsPageComponent implements OnInit {
       this.setCapabilities(createUnavailableCapabilities(previous));
     }
   }
+
   private resetState(): void {
     this.accountGeneration += 1;
     this.mutationOperationId += 1;
     this.clearCapabilityTimers();
     this.renewingCapabilities.set(false);
     this.allClinics.set([]);
+    this.schedulesByClinic.set(new Map());
+    this.loadingSchedules.set(false);
     this.teleconsultations.set([]);
     this.teleconsultationError.set(null);
     this.pendingTeleconsultation.set(null);
@@ -320,8 +407,11 @@ export class ClinicsPageComponent implements OnInit {
       const [capsResult, listResult, virtualResult] = await Promise.allSettled([
         firstValueFrom(this.clinicsService.getCapabilities().pipe(takeUntil(this.readScope.canceled))),
         this.loadClinics(active),
-        firstValueFrom((this.schedulesEnabled ? this.clinicsService.listTeleconsultations() : of([]))
-          .pipe(takeUntil(this.readScope.canceled))),
+        firstValueFrom(
+          (this.schedulesEnabled ? this.clinicsService.listTeleconsultations() : of([])).pipe(
+            takeUntil(this.readScope.canceled),
+          ),
+        ),
       ]);
 
       if (!active() || this.destroyed) return;
@@ -330,9 +420,9 @@ export class ClinicsPageComponent implements OnInit {
         this.teleconsultations.set(virtualResult.value);
       } else {
         this.teleconsultations.set([]);
-        this.teleconsultationError.set(parseClinicHttpError(
-          virtualResult.reason, 'No pudimos cargar las teleconsultas.',
-        ).userMessage);
+        this.teleconsultationError.set(
+          parseClinicHttpError(virtualResult.reason, 'No pudimos cargar las teleconsultas.').userMessage,
+        );
       }
 
       if (capsResult.status === 'fulfilled') {
@@ -350,8 +440,10 @@ export class ClinicsPageComponent implements OnInit {
         this.allClinics.set(listResult.value);
         this.currentPage.update(page => Math.min(page, this.totalPages() - 1));
         this.hasLoadedClinics.set(true);
+        void this.loadSchedulesOverview(listResult.value, active);
       } else {
         this.allClinics.set([]);
+        this.schedulesByClinic.set(new Map());
         this.hasLoadedClinics.set(false);
         const parsed = parseClinicHttpError(
           listResult.reason,
@@ -362,6 +454,40 @@ export class ClinicsPageComponent implements OnInit {
     } finally {
       if (active() && !this.destroyed) {
         this.isLoading.set(false);
+      }
+    }
+  }
+
+  private async loadSchedulesOverview(clinics: Clinic[], active: () => boolean): Promise<void> {
+    if (!this.schedulesEnabled || !this.schedulesService) return;
+    const targets = clinics.filter(clinic => clinic.status !== 'ARCHIVED');
+    if (!targets.length) {
+      this.schedulesByClinic.set(new Map());
+      return;
+    }
+    this.loadingSchedules.set(true);
+    try {
+      const entries = await Promise.all(
+        targets.map(async clinic => {
+          try {
+            const schedule = await firstValueFrom(
+              this.schedulesService!.get(clinic.id).pipe(takeUntil(this.readScope.canceled)),
+            );
+            return [clinic.id, schedule] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!active() || this.destroyed) return;
+      const map = new Map<string, ClinicSchedule>();
+      for (const entry of entries) {
+        if (entry) map.set(entry[0], entry[1]);
+      }
+      this.schedulesByClinic.set(map);
+    } finally {
+      if (active() && !this.destroyed) {
+        this.loadingSchedules.set(false);
       }
     }
   }
@@ -397,33 +523,46 @@ export class ClinicsPageComponent implements OnInit {
 
   canManageTeleconsultation(): boolean {
     this.capabilityExpiryTick();
-    return !this.isLoading() && this.pendingTeleconsultation() === null
-      && isCapabilityVerified(this.capabilities()) && this.capabilities()?.entitlements.clinicManagement === true;
+    return (
+      !this.isLoading() &&
+      this.pendingTeleconsultation() === null &&
+      isCapabilityVerified(this.capabilities()) &&
+      this.capabilities()?.entitlements.clinicManagement === true
+    );
   }
 
   async toggleTeleconsultation(setting: TeleconsultationSetting): Promise<void> {
     if (!this.canManageTeleconsultation()) return;
     const generation = this.accountGeneration;
     const owner = this.currentOwnerId();
-    const current = () => !this.destroyed && generation === this.accountGeneration
-      && owner === this.currentOwnerId();
+    const current = () =>
+      !this.destroyed && generation === this.accountGeneration && owner === this.currentOwnerId();
     this.pendingTeleconsultation.set(setting.specialtyContextId);
     this.teleconsultationError.set(null);
     try {
-      const updated = await firstValueFrom(this.clinicsService.setTeleconsultation(
-        setting.specialtyContextId, !setting.enabled,
-      ));
+      const updated = await firstValueFrom(
+        this.clinicsService.setTeleconsultation(setting.specialtyContextId, !setting.enabled),
+      );
       if (current()) {
-        this.teleconsultations.update(items => items.map(item =>
-          item.specialtyContextId === updated.specialtyContextId
-            ? updated
-            : { ...item, clinicId: updated.clinicId ?? item.clinicId },
-        ));
+        this.teleconsultations.update(items =>
+          items.map(item =>
+            item.specialtyContextId === updated.specialtyContextId
+              ? updated
+              : { ...item, clinicId: updated.clinicId ?? item.clinicId },
+          ),
+        );
+        this.interaction.notifySuccess(
+          updated.enabled
+            ? `Teleconsulta activada para ${updated.specialty}.`
+            : `Teleconsulta desactivada para ${updated.specialty}. Sus horarios y turnos se conservan.`,
+        );
       }
     } catch (error) {
-      if (current()) this.teleconsultationError.set(parseClinicHttpError(
-        error, 'No pudimos cambiar el estado de la teleconsulta.',
-      ).userMessage);
+      if (current()) {
+        this.teleconsultationError.set(
+          parseClinicHttpError(error, 'No pudimos cambiar el estado de la teleconsulta.').userMessage,
+        );
+      }
     } finally {
       if (current()) this.pendingTeleconsultation.set(null);
     }
@@ -433,7 +572,7 @@ export class ClinicsPageComponent implements OnInit {
     if (!this.canCreate()) {
       return;
     }
-    void this.router.navigate(['/clinics/new']);
+    void this.router.navigate(['/clinics/new'], { queryParams: { returnTo: '/clinics' } });
   }
 
   canEdit(clinic: Clinic): boolean {
