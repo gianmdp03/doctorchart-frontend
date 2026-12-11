@@ -28,7 +28,7 @@ import {
   lucideShieldAlert,
   lucideVideo,
 } from '@ng-icons/lucide';
-import { firstValueFrom, of, takeUntil } from 'rxjs';
+import { firstValueFrom, of, takeUntil, timeout } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AccountReadScope } from '../../core/services/account-read-scope';
 import { ClinicalContextService } from '../../core/services/clinical-context.service';
@@ -61,6 +61,9 @@ interface StatusFilterOption {
   readonly value: ClinicStatusFilter;
   readonly label: string;
 }
+
+const CAPABILITY_RENEWAL_LEAD_MS = 5_000;
+const CAPABILITY_RETRY_DELAY_MS = 1_000;
 
 @Component({
   selector: 'app-clinics-page',
@@ -109,7 +112,9 @@ export class ClinicsPageComponent implements OnInit {
   private mutationOperationId = 0;
   private destroyed = false;
   private capabilityExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private capabilityRenewalTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly capabilityExpiryTick = signal(0);
+  readonly renewingCapabilities = signal(false);
 
   readonly statusFilters: readonly StatusFilterOption[] = [
     { value: 'ALL', label: 'Todos' },
@@ -150,7 +155,7 @@ export class ClinicsPageComponent implements OnInit {
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.clearCapabilityExpiryTimer();
+      this.clearCapabilityTimers();
       this.readScope.cancel();
     });
   }
@@ -167,7 +172,16 @@ export class ClinicsPageComponent implements OnInit {
 
   capabilityBanner(): CapabilityBannerDescriptor | null {
     this.capabilityExpiryTick();
-    return describeCapabilityBanner(this.capabilities(), Date.now());
+    const caps = this.capabilities();
+    const banner = describeCapabilityBanner(caps, Date.now());
+    return this.renewingCapabilities() && caps?.entitlements.status === 'VERIFIED'
+      && banner?.showRetryButton ? null : banner;
+  }
+
+  retryCommercialVerification(): void {
+    if (this.renewingCapabilities()) return;
+    this.clearCapabilityTimers();
+    void this.renewCapabilities(false);
   }
 
   readonly totalPages = computed(() => {
@@ -198,54 +212,86 @@ export class ClinicsPageComponent implements OnInit {
     return this.auth.currentUser()?.id ?? null;
   }
 
-  private clearCapabilityExpiryTimer(): void {
+  private clearCapabilityTimers(): void {
     if (this.capabilityExpiryTimer !== null) {
       clearTimeout(this.capabilityExpiryTimer);
       this.capabilityExpiryTimer = null;
     }
+    if (this.capabilityRenewalTimer !== null) {
+      clearTimeout(this.capabilityRenewalTimer);
+      this.capabilityRenewalTimer = null;
+    }
   }
 
   private setCapabilities(caps: ClinicCapabilities | null): void {
-    this.clearCapabilityExpiryTimer();
+    this.clearCapabilityTimers();
+    this.renewingCapabilities.set(false);
     if (!caps) {
       this.capabilities.set(null);
       return;
     }
-    const normalized = normalizeCapabilities(caps, Date.now());
+    const now = Date.now();
+    const normalized = normalizeCapabilities(caps, now);
     this.capabilities.set(normalized);
-    const delayMs = getCapabilityExpiryDelayMs(normalized, Date.now());
+    const delayMs = getCapabilityExpiryDelayMs(normalized, now);
     if (delayMs !== null && normalized.entitlements.status === 'VERIFIED') {
       this.capabilityExpiryTimer = setTimeout(() => {
         this.capabilityExpiryTimer = null;
-        if (this.destroyed) return;
         this.capabilityExpiryTick.update((v) => v + 1);
-        this.capabilities.set(createUnavailableCapabilities(this.capabilities()));
-        void this.renewCapabilities();
       }, delayMs);
+      // A short lease may be the same cached response. Wait for its expiry in that case.
+      this.scheduleCapabilityRenewal(delayMs > CAPABILITY_RENEWAL_LEAD_MS
+        ? delayMs - CAPABILITY_RENEWAL_LEAD_MS : delayMs);
     }
   }
 
-  private async renewCapabilities(): Promise<void> {
+  private scheduleCapabilityRenewal(delayMs: number, retry = false): void {
+    this.capabilityRenewalTimer = setTimeout(() => {
+      this.capabilityRenewalTimer = null;
+      void this.renewCapabilities(retry);
+    }, delayMs);
+  }
+
+  private async renewCapabilities(retry: boolean): Promise<void> {
     const generation = this.accountGeneration;
     const owner = this.currentOwnerId();
     const previous = this.capabilities();
-    const current = () => !this.destroyed && generation === this.accountGeneration
+    const current = () => !this.destroyed && !this.isLoading() && generation === this.accountGeneration
       && owner === this.currentOwnerId() && previous === this.capabilities();
-    if (!this.readScope.authenticated()) return;
+    if (!this.readScope.authenticated() || !current()) return;
+    this.renewingCapabilities.set(true);
     try {
-      const caps = await firstValueFrom(
-        this.clinicsService.getCapabilities().pipe(takeUntil(this.readScope.canceled)),
-      );
-      if (current()) this.setCapabilities(caps);
-    } catch {
-      // Expired rights stay unavailable; never grant writes on a failed renewal.
-      if (current()) this.setCapabilities(createUnavailableCapabilities(previous));
+      const caps = normalizeCapabilities(await firstValueFrom(
+        this.clinicsService.getCapabilities().pipe(timeout(6_000), takeUntil(this.readScope.canceled)),
+      ), Date.now());
+      if (!current()) return;
+      if (caps.entitlements.status !== 'UNAVAILABLE') {
+        this.setCapabilities(caps);
+        return;
+      }
+    } catch (error) {
+      if (!current()) return;
+      const { status } = parseClinicHttpError(error, '');
+      if (status === 401 || status === 403) {
+        this.setCapabilities(createUnavailableCapabilities(previous));
+        return;
+      }
+    }
+    // Keep the signed lease only while valid. A transient failure gets one retry.
+    if (!retry) {
+      this.scheduleCapabilityRenewal(CAPABILITY_RETRY_DELAY_MS, true);
+    } else if (isCapabilityVerified(previous)) {
+      this.renewingCapabilities.set(false);
+      this.scheduleCapabilityRenewal(getCapabilityExpiryDelayMs(previous) ?? 0, true);
+    } else {
+      this.setCapabilities(createUnavailableCapabilities(previous));
     }
   }
   private resetState(): void {
     this.accountGeneration += 1;
     this.mutationOperationId += 1;
-    this.clearCapabilityExpiryTimer();
+    this.clearCapabilityTimers();
+    this.renewingCapabilities.set(false);
     this.allClinics.set([]);
     this.teleconsultations.set([]);
     this.teleconsultationError.set(null);
@@ -265,6 +311,7 @@ export class ClinicsPageComponent implements OnInit {
       return;
     }
     const active = this.readScope.begin();
+    this.renewingCapabilities.set(false);
     this.isLoading.set(true);
     this.loadError.set(null);
     this.teleconsultationError.set(null);

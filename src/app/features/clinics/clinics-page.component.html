@@ -30,10 +30,10 @@
           <button
             type="button"
             class="btn-banner"
-            (click)="reloadAll()"
-            [disabled]="isLoading()"
+            (click)="retryCommercialVerification()"
+            [disabled]="isLoading() || renewingCapabilities()"
           >
-            Reintentar verificación
+            {{ renewingCapabilities() ? 'Verificando…' : 'Reintentar verificación' }}
           </button>
         }
         @if (banner.showUpgradeLink) {

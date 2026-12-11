@@ -2,7 +2,7 @@ import { InteractionStatusService } from '../../core/services/interaction-status
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/services/auth.service';
 import { ClinicalContextService } from '../../core/services/clinical-context.service';
@@ -10,6 +10,7 @@ import { WorkspaceStore } from '../../core/services/workspace.store';
 import { MOCK_CLINIC_ERRORS, MockClinicsBackend } from './clinics.mocks';
 import { CLINICS_TRANSPORT, ClinicsService } from './clinics.service';
 import { ClinicsPageComponent } from './clinics-page.component';
+import { ClinicCapabilities } from './clinics.models';
 
 describe('ClinicsPageComponent', () => {
   let fixture: ComponentFixture<ClinicsPageComponent>;
@@ -74,13 +75,74 @@ describe('ClinicsPageComponent', () => {
       const caps = vi.spyOn(mockBackend, 'getCapabilities').mockReturnValueOnce(of(expiring));
       await component.reloadAll();
       const listed = component.clinics();
-      caps.mockReturnValueOnce(throwError(() => MOCK_CLINIC_ERRORS.entitlementsUnavailable()));
+      caps.mockReturnValue(throwError(() => MOCK_CLINIC_ERRORS.entitlementsUnavailable()));
       await vi.advanceTimersByTimeAsync(1005);
       expect(caps).toHaveBeenCalledTimes(2);
+      expect(component.canCreate()).toBe(false);
+      expect(component.capabilityBanner()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(caps).toHaveBeenCalledTimes(3);
       expect(component.capabilities()?.entitlements.status).toBe('UNAVAILABLE');
       expect(component.canCreate()).toBe(false);
       expect(component.clinics()).toEqual(listed);
       expect(component.capabilityBanner()?.showRetryButton).toBe(true);
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('renews before expiration and retries a transient Billing failure without flashing a banner', async () => {
+    vi.useFakeTimers();
+    try {
+      const expiring = structuredClone(component.capabilities()!);
+      expiring.entitlements.validUntil = new Date(Date.now() + 20_000).toISOString();
+      const renewed = structuredClone(expiring);
+      renewed.entitlements.validUntil = new Date(Date.now() + 70_000).toISOString();
+      const response = new Subject<ClinicCapabilities>();
+      const caps = vi.spyOn(mockBackend, 'getCapabilities')
+        .mockReturnValueOnce(of(expiring))
+        .mockReturnValueOnce(throwError(() => MOCK_CLINIC_ERRORS.entitlementsUnavailable()))
+        .mockReturnValueOnce(response);
+      await component.reloadAll();
+      await vi.advanceTimersByTimeAsync(15_005);
+      expect(caps).toHaveBeenCalledTimes(2);
+      expect(component.canCreate()).toBe(true);
+      expect(component.capabilityBanner()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(caps).toHaveBeenCalledTimes(3);
+      expect(component.canCreate()).toBe(true);
+      response.next(renewed);
+      await Promise.resolve();
+      expect(component.capabilities()?.entitlements.validUntil).toBe(renewed.entitlements.validUntil);
+      expect(component.capabilityBanner()).toBeNull();
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('blocks changes at expiration while a slow renewal is pending', async () => {
+    vi.useFakeTimers();
+    try {
+      const expiring = structuredClone(component.capabilities()!);
+      expiring.entitlements.validUntil = new Date(Date.now() + 20_000).toISOString();
+      const response = new Subject<ClinicCapabilities>();
+      vi.spyOn(mockBackend, 'getCapabilities')
+        .mockReturnValueOnce(of(expiring))
+        .mockReturnValueOnce(response);
+      await component.reloadAll();
+      await vi.advanceTimersByTimeAsync(19_999);
+      expect(component.canCreate()).toBe(true);
+      await vi.advanceTimersByTimeAsync(6);
+      expect(component.canCreate()).toBe(false);
+      expect(component.capabilityBanner()).toBeNull();
+      const renewed = structuredClone(expiring);
+      renewed.entitlements.validUntil = new Date(Date.now() + 60_000).toISOString();
+      response.next(renewed);
+      await Promise.resolve();
+      expect(component.canCreate()).toBe(true);
+      expect(component.capabilityBanner()).toBeNull();
     } finally {
       fixture.destroy();
       vi.useRealTimers();
