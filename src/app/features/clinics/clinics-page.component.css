@@ -167,6 +167,205 @@
   background: var(--dc-paper);
 }
 
+.google-meet-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 2vw, 20px);
+  padding: clamp(18px, 2.8vw, 26px);
+  border: 1.5px solid color-mix(in srgb, var(--dc-blue) 42%, var(--dc-line));
+  border-radius: var(--dc-radius-card);
+  background: var(--dc-blue-soft);
+  color: var(--dc-text);
+}
+
+.google-meet-banner--warning {
+  border-color: color-mix(in srgb, var(--dc-caution) 48%, var(--dc-line));
+  background: var(--dc-caution-soft);
+}
+
+.google-meet-banner-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--dc-paper);
+  color: var(--dc-blue);
+  border: 1px solid color-mix(in srgb, var(--dc-blue) 24%, var(--dc-line));
+}
+
+.google-meet-banner--warning .google-meet-banner-icon {
+  color: var(--dc-caution);
+  border-color: color-mix(in srgb, var(--dc-caution) 28%, var(--dc-line));
+}
+
+.google-meet-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.google-meet-banner-body h2 {
+  margin: 0;
+  font-size: clamp(1.08rem, 2vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--dc-text);
+  text-wrap: balance;
+}
+
+.google-meet-banner-body p {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--dc-text-secondary);
+}
+
+.google-meet-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.google-meet-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.google-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--dc-radius-pill);
+  background: var(--dc-brand-soft);
+  color: var(--dc-brand-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.google-connected-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.google-connected-copy {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--dc-text-secondary);
+}
+
+.google-email {
+  color: var(--dc-text);
+  overflow-wrap: anywhere;
+}
+
+.google-connected-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.google-link-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--dc-line);
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-subtle);
+  color: var(--dc-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease), color var(--dc-motion) var(--dc-ease);
+}
+
+.google-link-action:hover:not(:disabled) {
+  background: var(--dc-paper);
+  border-color: var(--dc-control-line);
+}
+
+.google-link-action:focus-visible {
+  outline: 2px solid var(--dc-brand);
+  outline-offset: 2px;
+}
+
+.google-link-action--danger {
+  color: var(--dc-danger);
+}
+
+.google-link-action--danger:hover:not(:disabled) {
+  background: var(--dc-danger-soft);
+  border-color: color-mix(in srgb, var(--dc-danger) 40%, var(--dc-line));
+}
+
+.google-disconnect-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--dc-radius-control);
+  border: 1px solid color-mix(in srgb, var(--dc-danger) 35%, var(--dc-line));
+  background: var(--dc-danger-soft);
+  color: var(--dc-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.google-disconnect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-row-danger {
+  border-color: color-mix(in srgb, var(--dc-danger) 45%, var(--dc-line));
+  background: var(--dc-danger);
+  color: #ffffff;
+}
+
+.btn-row-danger:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.google-meet-inline-error {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--dc-danger);
+}
+
+@media (max-width: 600px) {
+  .google-meet-banner {
+    flex-direction: column;
+  }
+
+  .google-meet-cta {
+    width: 100%;
+  }
+}
+
 .teleconsultation-main {
   display: flex;
   align-items: flex-start;

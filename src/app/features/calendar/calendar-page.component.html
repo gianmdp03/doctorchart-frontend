@@ -379,6 +379,60 @@
           <dt>Teléfono</dt>
           <dd>{{ (b.contactPhone | phoneDisplay | async) || b.contactPhone || 'Sin registrar' }}</dd>
         </dl>
+        @if (!staff && bookingModality(b) === 'TELECONSULTATION' && (b.status === 'CONFIRMED' || b.status === 'CHECKED_IN')) {
+          <section class="booking-meet-panel" aria-labelledby="booking-meet-heading" data-testid="doctor-booking-meet">
+            <div class="booking-meet-header">
+              <span class="booking-meet-icon" aria-hidden="true">
+                <ng-icon name="lucideVideo" size="18" />
+              </span>
+              <div>
+                <h3 id="booking-meet-heading">Videollamada por <span translate="no">Google Meet</span></h3>
+                @if (b.meetingUrl) {
+                  <p class="booking-meet-url" translate="no">{{ b.meetingUrl }}</p>
+                } @else if (b.meetingStatus === 'PENDING') {
+                  <p class="booking-meet-hint" role="status">Generando enlace de <span translate="no">Google Meet</span>…</p>
+                } @else {
+                  <p class="booking-meet-hint">Todavía no se generó el enlace para esta teleconsulta.</p>
+                }
+              </div>
+            </div>
+            @if (meetingError()) {
+              <p class="booking-meet-error" role="alert">{{ meetingError() }}</p>
+            }
+            <div class="booking-meet-actions">
+              @if (b.meetingUrl; as meetUrl) {
+                <a
+                  class="dc-button dc-button--primary booking-meet-join"
+                  [href]="meetUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ng-icon name="lucideExternalLink" size="15" aria-hidden="true" />
+                  <span>Unirse a <span translate="no">Google Meet</span></span>
+                </a>
+                <button
+                  type="button"
+                  class="dc-button dc-button--secondary booking-meet-copy"
+                  (click)="copyMeetLink(meetUrl)"
+                >
+                  <ng-icon [name]="meetingCopied() ? 'lucideCheck' : 'lucideCopy'" size="15" aria-hidden="true" />
+                  <span>{{ meetingCopied() ? 'Enlace copiado' : 'Copiar enlace' }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="dc-button dc-button--primary booking-meet-join"
+                  [disabled]="meetingRetryBusy()"
+                  (click)="retryBookingMeet(b)"
+                >
+                  <ng-icon name="lucideRefreshCw" size="15" aria-hidden="true" />
+                  <span>{{ meetingRetryBusy() ? 'Generando enlace…' : 'Generar enlace de Google Meet' }}</span>
+                </button>
+              }
+            </div>
+            <span class="sr-only" aria-live="polite">{{ meetingCopied() ? 'Enlace de Google Meet copiado al portapapeles.' : '' }}</span>
+          </section>
+        }
         @if (editor() === 'detail') {
           <div class="state-actions">
             @for (target of allowedTransitions(b); track target) {

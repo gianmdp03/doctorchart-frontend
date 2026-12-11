@@ -1,3 +1,16 @@
+.google-meet-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 20px; }
+.google-meet-panel--pending { border-color: color-mix(in srgb, var(--dc-blue, #285cd6) 42%, var(--account-edge)); background: var(--dc-blue-soft, color-mix(in srgb, #285cd6 8%, var(--account-card))); }
+.google-meet-panel--warning { border-color: color-mix(in srgb, var(--dc-caution, #9c5b00) 48%, var(--account-edge)); background: var(--dc-caution-soft, color-mix(in srgb, #9c5b00 10%, var(--account-card))); }
+.google-meet-panel-copy { display: grid; gap: 6px; flex: 1 1 20rem; min-width: 0; }
+.google-meet-panel-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.google-meet-panel-heading h2 { margin: 0; text-wrap: balance; }
+.google-meet-state { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--account-soft); color: var(--foreground); }
+.google-meet-state.is-connected { background: var(--dc-brand-soft, #e5f4f1); color: var(--dc-brand-ink, #065a5e); }
+.google-meet-state.is-warning { background: var(--dc-caution-soft, #fff3dc); color: var(--dc-caution, #8a4f00); }
+.google-meet-email { color: var(--foreground); overflow-wrap: anywhere; }
+.google-meet-error { margin: 2px 0 0; color: var(--dc-danger, #b42318); font-size: .88rem; font-weight: 600; }
+.google-meet-panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 0; }
+.google-meet-primary-btn { min-height: 44px; padding-inline: 18px; touch-action: manipulation; }
 .profile-grid { display: grid; gap: 18px; min-width: 0; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
 .profile-facts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); margin: 0; gap: 12px; background: var(--background, var(--account-card)); padding: 13px; border-radius: 10px; }
 .profile-facts dt { color: var(--account-muted); font-size: .84rem; }

@@ -1434,6 +1434,18 @@ export class DemoHttpBackend implements HttpBackend {
     if (path === '/teleconsultations') {
       return new HttpResponse({ status: 200, body: buildDemoTeleconsultations(session.contexts) });
     }
+    if (path === '/integrations/google') {
+      return new HttpResponse({
+        status: 200,
+        body: {
+          configured: true,
+          connected: true,
+          status: 'ACTIVE',
+          email: 'demo.teleconsulta@gmail.com',
+          needsReauth: false,
+        },
+      });
+    }
 
     const clinicDetailMatch = path.match(/^\/clinics\/([^/]+)$/);
     if (clinicDetailMatch) {

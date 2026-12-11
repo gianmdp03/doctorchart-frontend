@@ -284,3 +284,26 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+.confirmation-meet {
+  border-color: color-mix(in srgb, var(--dc-blue) 38%, var(--dc-line));
+  background: var(--dc-blue-soft);
+}
+
+.confirmation-meet-url {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--dc-text);
+  overflow-wrap: anywhere;
+}
+
+.confirmation-meet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 8px;
+  text-decoration: none;
+  touch-action: manipulation;
+}

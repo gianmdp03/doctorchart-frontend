@@ -155,6 +155,9 @@
                     @else if (group.key === 'cancelled') { <p class="past-explanation">Esta reserva fue cancelada.</p> }
                     <div class="preview-actions">
                       @if (verified(booking); as detail) {
+                        @if (detail.modality === 'TELECONSULTATION' && !isPast(booking) && (detail.status === 'CONFIRMED' || detail.status === 'CHECKED_IN') && detail.meetingUrl; as meetUrl) {
+                          <a class="dc-button dc-button--primary meet-join-btn" [href]="meetUrl" target="_blank" rel="noopener noreferrer">Ingresar a <span translate="no">Google Meet</span></a>
+                        }
                         <button type="button" class="dc-button" (click)="toggleDetails(detail)" [disabled]="busy() || !canOpen(booking)" [attr.aria-describedby]="isPast(booking) ? 'past-' + booking.reference : null" [attr.aria-expanded]="expanded() === booking.reference && canOpen(booking)" [attr.aria-controls]="canOpen(booking) ? 'details-' + booking.reference : null">{{expanded() === booking.reference && canOpen(booking) ? 'Ocultar detalles' : 'Ver detalles'}}</button>
                         @if (canManage(detail) && !change()) {
                           @let awaitingPatient = isAwaitingPatient(detail);
@@ -186,6 +189,20 @@
                           @if (timeLabel(detail)) { <div><dt>Horario</dt><dd>{{timeLabel(detail)}} h · Buenos Aires</dd></div> }
                           @if (detail.clinicName) { <div><dt>Centro de atención</dt><dd>{{detail.clinicName}}</dd></div> }
                           @if (detail.address) { <div><dt>Dirección</dt><dd>{{detail.address}}</dd></div> }
+                          @if (detail.modality === 'TELECONSULTATION' && (detail.status === 'CONFIRMED' || detail.status === 'CHECKED_IN')) {
+                            <div>
+                              <dt>Videollamada (<span translate="no">Google Meet</span>)</dt>
+                              <dd>
+                                @if (detail.meetingUrl; as meetUrl) {
+                                  <a class="meet-detail-link" [href]="meetUrl" target="_blank" rel="noopener noreferrer" translate="no">{{meetUrl}}</a>
+                                } @else if (detail.meetingStatus === 'PENDING') {
+                                  <span>Generando enlace…</span>
+                                } @else {
+                                  <span>Pendiente de generación por el profesional</span>
+                                }
+                              </dd>
+                            </div>
+                          }
                         </dl>
                       </section>
                     }

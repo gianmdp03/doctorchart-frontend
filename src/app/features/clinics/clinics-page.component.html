@@ -84,6 +84,97 @@
   }
 
   @if (schedulesEnabled) {
+    @if (googleMeetLoaded() && googleMeetStatus().configured && !googleMeetStatus().connected) {
+      @let google = googleMeetStatus();
+      <section
+        class="google-meet-banner"
+        [class.google-meet-banner--warning]="google.needsReauth"
+        aria-labelledby="google-meet-banner-heading"
+        data-testid="google-meet-banner"
+      >
+        <div class="google-meet-banner-icon" aria-hidden="true">
+          <ng-icon [name]="google.needsReauth ? 'lucideAlertCircle' : 'lucideVideo'" size="26" />
+        </div>
+        <div class="google-meet-banner-body">
+          <h2 id="google-meet-banner-heading">
+            {{
+              google.needsReauth
+                ? 'Volvé a vincular tu cuenta de Google para seguir con teleconsultas'
+                : 'Vinculá tu cuenta de Google para habilitar teleconsultas'
+            }}
+          </h2>
+          <p id="google-meet-requirement-detail">
+            @if (google.needsReauth) {
+              El permiso de <span translate="no">Google Meet</span>
+              @if (google.email) {
+                de <strong class="google-email" translate="no">{{ google.email }}</strong>
+              }
+              venció o fue revocado. Conservamos tus horarios y turnos existentes, pero las nuevas teleconsultas quedan pausadas hasta reconectar.
+            } @else {
+              DoctorChart genera un enlace único de <span translate="no">Google Meet</span> usando <strong>tu propia cuenta de <span translate="no">Google</span></strong> cada vez que un paciente reserva una teleconsulta. Vinculala antes de activar o publicar esta modalidad.
+            }
+          </p>
+          @if (googleMeetError(); as gErr) {
+            <p class="google-meet-inline-error" role="alert">{{ gErr }}</p>
+          }
+          <div class="google-meet-banner-actions">
+            <button
+              type="button"
+              class="dc-button dc-button--primary google-meet-cta"
+              data-testid="connect-google-meet-btn"
+              [disabled]="googleMeetBusy()"
+              (click)="connectGoogleMeet()"
+            >
+              <ng-icon name="lucideLink2" size="18" aria-hidden="true" />
+              <span>
+                {{
+                  googleMeetBusy()
+                    ? 'Redirigiendo a Google…'
+                    : google.needsReauth
+                      ? 'Reconectar cuenta de Google'
+                      : 'Vincular cuenta de Google'
+                }}
+              </span>
+            </button>
+            @if (google.needsReauth && !confirmingGoogleDisconnect()) {
+              <button
+                type="button"
+                class="btn-row"
+                [disabled]="googleMeetBusy()"
+                (click)="confirmingGoogleDisconnect.set(true)"
+              >
+                <ng-icon name="lucideUnlink" size="15" aria-hidden="true" />
+                <span>Desvincular</span>
+              </button>
+            }
+          </div>
+          @if (google.needsReauth && confirmingGoogleDisconnect()) {
+            <div class="google-disconnect-confirm" role="region" aria-label="Confirmar desvinculación de Google">
+              <span>¿Confirmás desvincular tu cuenta de <span translate="no">Google</span>?</span>
+              <div class="google-disconnect-actions">
+                <button
+                  type="button"
+                  class="btn-row btn-row-danger"
+                  [disabled]="googleMeetBusy()"
+                  (click)="disconnectGoogleMeet()"
+                >
+                  {{ googleMeetBusy() ? 'Desvinculando…' : 'Confirmar desvinculación' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-row"
+                  [disabled]="googleMeetBusy()"
+                  (click)="confirmingGoogleDisconnect.set(false)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <section class="teleconsultation" aria-labelledby="teleconsultation-heading">
       <div class="teleconsultation-main">
         <span class="modality-avatar modality-avatar--tele" aria-hidden="true">
@@ -97,11 +188,72 @@
                 {{ item.enabled ? 'Activada' : 'Desactivada' }}
               </span>
             }
+            @if (googleMeetLoaded() && googleMeetStatus().connected) {
+              <span class="google-status-pill" data-testid="google-meet-connected-badge">
+                <ng-icon name="lucideCheckCircle2" size="14" aria-hidden="true" />
+                <span><span translate="no">Google Meet</span> conectado</span>
+              </span>
+            }
           </div>
           @if (activeSpecialty(); as specialty) {
             <p class="section-detail">
               Atención por videollamada para <strong>{{ specialty }}</strong>. Podés desactivarla cuando quieras y conservar tus horarios y turnos ya reservados.
             </p>
+          }
+          @if (googleMeetLoaded() && googleMeetStatus().connected; as connected) {
+            @let gStatus = googleMeetStatus();
+            <div class="google-connected-strip" data-testid="google-meet-connected-strip">
+              <span class="google-connected-copy">
+                Cuenta vinculada: <strong class="google-email" translate="no">{{ gStatus.email }}</strong>
+              </span>
+              @if (!confirmingGoogleDisconnect()) {
+                <div class="google-connected-actions">
+                  <button
+                    type="button"
+                    class="google-link-action"
+                    [disabled]="googleMeetBusy()"
+                    (click)="connectGoogleMeet()"
+                  >
+                    <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+                    <span>{{ googleMeetBusy() ? 'Redirigiendo…' : 'Cambiar cuenta' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="google-link-action google-link-action--danger"
+                    [disabled]="googleMeetBusy()"
+                    (click)="confirmingGoogleDisconnect.set(true)"
+                  >
+                    <ng-icon name="lucideUnlink" size="14" aria-hidden="true" />
+                    <span>Desvincular</span>
+                  </button>
+                </div>
+              } @else {
+                <div class="google-disconnect-confirm" role="region" aria-label="Confirmar desvinculación de Google">
+                  <span>Al desvincular, las nuevas teleconsultas quedarán pausadas hasta que vincules otra cuenta de <span translate="no">Google</span>.</span>
+                  <div class="google-disconnect-actions">
+                    <button
+                      type="button"
+                      class="btn-row btn-row-danger"
+                      [disabled]="googleMeetBusy()"
+                      (click)="disconnectGoogleMeet()"
+                    >
+                      {{ googleMeetBusy() ? 'Desvinculando…' : 'Confirmar desvinculación' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-row"
+                      [disabled]="googleMeetBusy()"
+                      (click)="confirmingGoogleDisconnect.set(false)"
+                    >
+                      Conservar cuenta
+                    </button>
+                  </div>
+                </div>
+              }
+              @if (googleMeetError(); as gErr) {
+                <p class="google-meet-inline-error" role="alert">{{ gErr }}</p>
+              }
+            </div>
           }
           @if (selectedTeleconsultation(); as item) {
             @if (item.clinicId) {
@@ -135,7 +287,8 @@
               role="switch"
               [attr.aria-label]="'Teleconsulta de ' + item.specialty"
               [attr.aria-checked]="item.enabled"
-              [disabled]="!canManageTeleconsultation()"
+              [attr.aria-describedby]="!item.enabled && googleMeetRequiredForActivation() ? 'google-meet-requirement-detail' : null"
+              [disabled]="!canManageTeleconsultation(item)"
               (click)="toggleTeleconsultation(item)"
             >
               <span class="switch-track" aria-hidden="true"></span>

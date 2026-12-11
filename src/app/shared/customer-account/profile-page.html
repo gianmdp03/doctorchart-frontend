@@ -15,6 +15,61 @@
     <div class="notice error" role="alert">{{ error() }} <button type="button" class="button" [disabled]="busy()" (click)="load()">Recargar perfil</button></div>
   }
   @if (profile(); as account) {
+    @if (isDoctorChart && googleLoaded() && googleStatus().configured) {
+      @let g = googleStatus();
+      <section
+        class="panel google-meet-panel"
+        [class.google-meet-panel--pending]="!g.connected"
+        [class.google-meet-panel--warning]="g.needsReauth"
+        aria-labelledby="google-meet-account-title"
+        data-testid="account-google-meet-panel"
+      >
+        <div class="google-meet-panel-copy">
+          <div class="google-meet-panel-heading">
+            <h2 id="google-meet-account-title">
+              {{
+                g.connected
+                  ? 'Google Meet para teleconsultas'
+                  : g.needsReauth
+                    ? 'Reconectá tu cuenta de Google para teleconsultas'
+                    : 'Vinculá tu cuenta de Google para teleconsultas'
+              }}
+            </h2>
+            <span class="google-meet-state" [class.is-connected]="g.connected" [class.is-warning]="g.needsReauth">
+              {{ g.connected ? 'Vinculada' : g.needsReauth ? 'Requiere reconexión' : 'Pendiente' }}
+            </span>
+          </div>
+          @if (g.connected) {
+            <p class="muted">
+              Usamos <strong class="google-meet-email" translate="no">{{ g.email }}</strong> para generar un enlace de <span translate="no">Google Meet</span> propio en cada teleconsulta confirmada.
+            </p>
+          } @else if (g.needsReauth) {
+            <p class="muted">
+              El permiso de <span translate="no">Google Meet</span>
+              @if (g.email) { de <strong class="google-meet-email" translate="no">{{ g.email }}</strong> }
+              venció o fue revocado. Reconectala para volver a recibir teleconsultas.
+            </p>
+          } @else {
+            <p class="muted">
+              Cada médico vincula su propia cuenta de <span translate="no">Google</span> para entregar automáticamente el enlace de <span translate="no">Google Meet</span> al paciente cuando saca un turno virtual.
+            </p>
+          }
+          @if (googleError()) {
+            <p class="google-meet-error" role="alert">{{ googleError() }}</p>
+          }
+        </div>
+        <div class="actions google-meet-panel-actions">
+          @if (!g.connected) {
+            <button type="button" class="button primary google-meet-primary-btn" [disabled]="googleBusy()" (click)="connectGoogleMeet()">
+              {{ googleBusy() ? 'Redirigiendo a Google…' : g.needsReauth ? 'Reconectar cuenta de Google' : 'Vincular cuenta de Google' }}
+            </button>
+          }
+          <a class="button" routerLink="/clinics">
+            {{ g.connected ? 'Gestionar en Consultorios y teleconsulta' : 'Ir a Consultorios y teleconsulta' }}
+          </a>
+        </div>
+      </section>
+    }
     <div class="profile-grid">
     <section class="panel" aria-labelledby="personal-title">
       <h2 id="personal-title">Datos personales</h2>

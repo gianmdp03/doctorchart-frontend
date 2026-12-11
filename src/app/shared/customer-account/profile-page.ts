@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import {
+  DISCONNECTED_GOOGLE_MEET_STATUS,
+  GoogleMeetService,
+  GoogleMeetStatus,
+} from '../../core/services/google-meet.service';
+import { httpErrorMessage } from '../../core/utils/user-error';
 import { AccountProfile, CustomerAccountApi } from './account-api';
 import { CUSTOMER_ACCOUNT } from './account-context';
 import { cropSquare } from './crop-square';
@@ -18,7 +25,13 @@ export class CustomerProfilePage {
   private readonly context = inject(CUSTOMER_ACCOUNT);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
-  protected readonly homePath = this.context.product === 'doctorchart' ? '/dashboard' : '/';
+  private readonly googleMeet = inject(GoogleMeetService, { optional: true });
+  protected readonly isDoctorChart = this.context.product === 'doctorchart';
+  protected readonly homePath = this.isDoctorChart ? '/dashboard' : '/';
+  readonly googleStatus = signal<GoogleMeetStatus>(DISCONNECTED_GOOGLE_MEET_STATUS);
+  readonly googleLoaded = signal(false);
+  readonly googleBusy = signal(false);
+  readonly googleError = signal('');
   readonly profile = signal<AccountProfile | null>(null);
   readonly avatar = signal('');
   readonly busy = signal(false);
@@ -44,6 +57,38 @@ export class CustomerProfilePage {
       if (bitmap && canvas) this.drawCrop(bitmap, canvas);
     });
     void this.load();
+    if (this.isDoctorChart) {
+      void this.loadGoogleStatus();
+    }
+  }
+
+  async loadGoogleStatus(): Promise<void> {
+    if (!this.googleMeet) return;
+    try {
+      const status = await firstValueFrom(this.googleMeet.getStatus());
+      if (this.destroy.destroyed) return;
+      this.googleStatus.set(status);
+      this.googleLoaded.set(true);
+    } catch {
+      if (!this.destroy.destroyed) this.googleLoaded.set(false);
+    }
+  }
+
+  async connectGoogleMeet(): Promise<void> {
+    if (!this.googleMeet || this.googleBusy()) return;
+    this.googleBusy.set(true);
+    this.googleError.set('');
+    try {
+      const res = await firstValueFrom(this.googleMeet.startOAuth());
+      if (typeof window !== 'undefined' && res.authUrl) {
+        window.location.assign(res.authUrl);
+      } else {
+        this.googleBusy.set(false);
+      }
+    } catch (error) {
+      this.googleBusy.set(false);
+      this.googleError.set(httpErrorMessage(error, 'No pudimos iniciar la vinculación con Google. Reintentá.'));
+    }
   }
 
   async load(): Promise<void> {

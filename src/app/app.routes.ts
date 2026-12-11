@@ -255,6 +255,16 @@ const baseRoutes: Routes = [
       ),
   },
   {
+    path: 'clinics/google-callback',
+    title: 'Vinculación con Google Meet',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
+    loadComponent: () =>
+      import('./features/clinics/google-callback-page.component').then(
+        (m) => m.GoogleCallbackPageComponent
+      ),
+  },
+  {
     path:'schedules',
     runGuardsAndResolvers:'always',
     canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/schedules.guard').then(m=>m.schedulesGuard))],

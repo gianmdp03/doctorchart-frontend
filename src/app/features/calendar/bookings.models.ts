@@ -8,6 +8,8 @@ export interface Booking {
  id:string;clinicId:string;start:string;end:string;status:BookingStatus;version:string;
  contactName:string;contactPhone:string;attendeeName?:string;createdAt:string;updatedAt:string;
  rescheduleResponse?:RescheduleResponse;
+ meetingUrl?:string;
+ meetingStatus?:'PENDING'|'READY'|'FAILED'|'CANCELLED';
  // Optional only for replay receipts issued before schema 14.
  specialtyContextId?:string;specialty?:{id:string;code:string;name:string};
  clinicSnapshot?:{modality?:AppointmentModality;name:string;address:string;publicAddress:string;timezone:string};

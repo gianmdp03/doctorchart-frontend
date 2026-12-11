@@ -18,18 +18,22 @@ import {
   lucideArchiveRestore,
   lucideBuilding2,
   lucideCalendarRange,
+  lucideCheckCircle2,
   lucideChevronDown,
   lucideChevronLeft,
   lucideChevronRight,
   lucideChevronUp,
   lucideClock,
   lucideExternalLink,
+  lucideLink2,
   lucideMapPin,
   lucidePauseCircle,
   lucidePencil,
   lucidePlayCircle,
   lucidePlus,
+  lucideRefreshCw,
   lucideShieldAlert,
+  lucideUnlink,
   lucideVideo,
 } from '@ng-icons/lucide';
 import { firstValueFrom, of, takeUntil, timeout } from 'rxjs';
@@ -69,6 +73,12 @@ import {
   isExplicitCapabilityDenial,
 } from './capability-resilience';
 import { ClinicsService } from './clinics.service';
+import {
+  DISCONNECTED_GOOGLE_MEET_STATUS,
+  GoogleMeetService,
+  GoogleMeetStatus,
+} from '../../core/services/google-meet.service';
+import { httpErrorMessage } from '../../core/utils/user-error';
 import { SchedulesService } from '../schedules/schedules.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
@@ -96,8 +106,10 @@ interface StatusFilterOption {
       lucideAlertCircle,
       lucideBuilding2,
       lucideCalendarRange,
+      lucideCheckCircle2,
       lucideChevronDown,
       lucideChevronUp,
+      lucideLink2,
       lucidePlus,
       lucideMapPin,
       lucideClock,
@@ -106,7 +118,9 @@ interface StatusFilterOption {
       lucidePlayCircle,
       lucideArchive,
       lucideArchiveRestore,
+      lucideRefreshCw,
       lucideShieldAlert,
+      lucideUnlink,
       lucideVideo,
       lucideChevronLeft,
       lucideChevronRight,
@@ -121,6 +135,7 @@ export class ClinicsPageComponent implements OnInit {
   private readonly interaction = inject(InteractionStatusService);
   readonly schedulesEnabled = FEATURE_FLAGS.SCHEDULES_ENABLED;
   private readonly clinicsService = inject(ClinicsService);
+  private readonly googleMeetService = inject(GoogleMeetService, { optional: true });
   private readonly schedulesService = inject(SchedulesService, { optional: true });
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -184,6 +199,14 @@ export class ClinicsPageComponent implements OnInit {
   );
   readonly teleconsultationError = signal<string | null>(null);
   readonly pendingTeleconsultation = signal<string | null>(null);
+  readonly googleMeetStatus = signal<GoogleMeetStatus>(DISCONNECTED_GOOGLE_MEET_STATUS);
+  readonly googleMeetLoaded = signal(false);
+  readonly googleMeetBusy = signal(false);
+  readonly googleMeetError = signal<string | null>(null);
+  readonly confirmingGoogleDisconnect = signal(false);
+  readonly googleMeetRequiredForActivation = computed(
+    () => this.googleMeetLoaded() && this.googleMeetStatus().configured && !this.googleMeetStatus().connected,
+  );
 
   private readonly inPersonClinicsForScope = computed(() =>
     this.allClinics().filter(
@@ -454,6 +477,11 @@ export class ClinicsPageComponent implements OnInit {
     this.teleconsultations.set([]);
     this.teleconsultationError.set(null);
     this.pendingTeleconsultation.set(null);
+    this.googleMeetStatus.set(DISCONNECTED_GOOGLE_MEET_STATUS);
+    this.googleMeetLoaded.set(false);
+    this.googleMeetBusy.set(false);
+    this.googleMeetError.set(null);
+    this.confirmingGoogleDisconnect.set(false);
     this.hasLoadedClinics.set(false);
     this.capabilities.set(null);
     this.currentPage.set(0);
@@ -475,7 +503,7 @@ export class ClinicsPageComponent implements OnInit {
     this.teleconsultationError.set(null);
 
     try {
-      const [capsResult, listResult, virtualResult] = await Promise.allSettled([
+      const [capsResult, listResult, virtualResult, googleResult] = await Promise.allSettled([
         firstValueFrom(this.clinicsService.getCapabilities().pipe(takeUntil(this.readScope.canceled))),
         this.loadClinics(active),
         firstValueFrom(
@@ -483,9 +511,24 @@ export class ClinicsPageComponent implements OnInit {
             takeUntil(this.readScope.canceled),
           ),
         ),
+        firstValueFrom(
+          (this.schedulesEnabled && this.googleMeetService
+            ? this.googleMeetService.getStatus()
+            : of(DISCONNECTED_GOOGLE_MEET_STATUS)
+          ).pipe(takeUntil(this.readScope.canceled)),
+        ),
       ]);
 
       if (!active() || this.destroyed) return;
+
+      if (googleResult.status === 'fulfilled') {
+        this.googleMeetStatus.set(googleResult.value);
+        this.googleMeetLoaded.set(true);
+        this.googleMeetError.set(null);
+      } else {
+        this.googleMeetStatus.set(DISCONNECTED_GOOGLE_MEET_STATUS);
+        this.googleMeetLoaded.set(false);
+      }
 
       if (virtualResult.status === 'fulfilled') {
         this.teleconsultations.set(virtualResult.value);
@@ -592,18 +635,70 @@ export class ClinicsPageComponent implements OnInit {
     this.currentPage.set(page);
   }
 
-  canManageTeleconsultation(): boolean {
+  canManageTeleconsultation(setting?: TeleconsultationSetting): boolean {
     this.capabilityExpiryTick();
-    return (
-      !this.isLoading() &&
-      this.pendingTeleconsultation() === null &&
-      isCapabilityVerified(this.capabilities()) &&
-      this.capabilities()?.entitlements.clinicManagement === true
-    );
+    if (
+      this.isLoading() ||
+      this.pendingTeleconsultation() !== null ||
+      !isCapabilityVerified(this.capabilities()) ||
+      this.capabilities()?.entitlements.clinicManagement !== true
+    ) {
+      return false;
+    }
+    if (setting && !setting.enabled && this.googleMeetRequiredForActivation()) {
+      return false;
+    }
+    return true;
+  }
+
+  async connectGoogleMeet(): Promise<void> {
+    if (!this.googleMeetService || this.googleMeetBusy()) return;
+    this.googleMeetBusy.set(true);
+    this.googleMeetError.set(null);
+    this.confirmingGoogleDisconnect.set(false);
+    try {
+      const response = await firstValueFrom(this.googleMeetService.startOAuth());
+      if (typeof window !== 'undefined' && response.authUrl) {
+        window.location.assign(response.authUrl);
+      } else {
+        this.googleMeetBusy.set(false);
+      }
+    } catch (error) {
+      this.googleMeetBusy.set(false);
+      this.googleMeetError.set(
+        httpErrorMessage(error, 'No pudimos iniciar la vinculación con Google. Reintentá en unos instantes.'),
+      );
+    }
+  }
+
+  async disconnectGoogleMeet(): Promise<void> {
+    if (!this.googleMeetService || this.googleMeetBusy()) return;
+    this.googleMeetBusy.set(true);
+    this.googleMeetError.set(null);
+    try {
+      const updated = await firstValueFrom(this.googleMeetService.disconnect());
+      if (!this.destroyed) {
+        this.googleMeetStatus.set(updated);
+        this.confirmingGoogleDisconnect.set(false);
+        this.interaction.notifySuccess(
+          'Cuenta de Google desvinculada. Las nuevas reservas de teleconsulta quedarán pausadas hasta que vuelvas a vincular una cuenta.',
+        );
+      }
+    } catch (error) {
+      if (!this.destroyed) {
+        this.googleMeetError.set(
+          httpErrorMessage(error, 'No pudimos desvincular tu cuenta de Google. Reintentá.'),
+        );
+      }
+    } finally {
+      if (!this.destroyed) {
+        this.googleMeetBusy.set(false);
+      }
+    }
   }
 
   async toggleTeleconsultation(setting: TeleconsultationSetting): Promise<void> {
-    if (!this.canManageTeleconsultation()) return;
+    if (!this.canManageTeleconsultation(setting)) return;
     const generation = this.accountGeneration;
     const owner = this.currentOwnerId();
     const current = () =>

@@ -20,7 +20,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
   lucideBuilding2,
+  lucideCheck,
   lucideClock,
+  lucideCopy,
+  lucideExternalLink,
   lucidePlus,
   lucideRefreshCw,
   lucideSlidersHorizontal,
@@ -53,6 +56,8 @@ import {
 } from '../clinics/capability-resilience';
 import { SchedulesService } from '../schedules/schedules.service';
 import { BookingsService } from './bookings.service';
+import { GoogleMeetService } from '../../core/services/google-meet.service';
+import { httpErrorMessage } from '../../core/utils/user-error';
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 import { PublicBookingDetails, PublicBookingForm } from '../appointments/appointments.models';
 import { BookingPortalFieldsComponent, bookingPortalIntake } from './booking-portal-fields.component';
@@ -114,7 +119,10 @@ export interface ActiveFilterChip {
     StaffAgenda,
     provideIcons({
       lucideBuilding2,
+      lucideCheck,
       lucideClock,
+      lucideCopy,
+      lucideExternalLink,
       lucidePlus,
       lucideRefreshCw,
       lucideSlidersHorizontal,
@@ -137,6 +145,7 @@ export class CalendarPageComponent {
   private staffLoaded = false;
   readonly workspace = inject(WorkspaceStore);
   private readonly api = inject(BookingsService);
+  private readonly googleMeet = inject(GoogleMeetService, { optional: true });
   private readonly clinicsApi = inject(ClinicsService);
   private readonly schedules = inject(SchedulesService);
   private readonly auth = inject(AuthService);
@@ -267,8 +276,56 @@ export class CalendarPageComponent {
   }
 
   openAgendaBooking(booking: Booking): void {
+    this.meetingCopied.set(false);
+    this.meetingError.set('');
     this.selectDay(civilDate(booking.start, this.calendarZone));
     void this.openBooking(booking);
+  }
+
+  async copyMeetLink(url: string): Promise<void> {
+    if (!url || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.meetingCopied.set(true);
+      if (this.meetingCopyTimer) clearTimeout(this.meetingCopyTimer);
+      this.meetingCopyTimer = setTimeout(() => this.meetingCopied.set(false), 3000);
+    } catch {
+      this.meetingError.set('No pudimos copiar el enlace. Podés abrirlo o copiarlo manualmente.');
+    }
+  }
+
+  async retryBookingMeet(booking: Booking): Promise<void> {
+    if (this.staff || !this.googleMeet || this.meetingRetryBusy()) return;
+    this.meetingRetryBusy.set(true);
+    this.meetingError.set('');
+    try {
+      const updated = await firstValueFrom(this.googleMeet.retryBookingMeeting(booking.id));
+      const patched: Booking = {
+        ...booking,
+        meetingStatus: updated.status,
+        meetingUrl: updated.meetingUrl || undefined,
+      };
+      if (this.selected()?.id === booking.id) {
+        this.selected.set(patched);
+      }
+      this.days.update(days =>
+        days.map(day => ({
+          ...day,
+          bookings: day.bookings.map(item => (item.id === booking.id ? patched : item)),
+        })),
+      );
+      this.feedback.set(
+        updated.meetingUrl
+          ? 'Enlace de Google Meet generado correctamente.'
+          : 'Reintento enviado. El enlace se actualizará en unos segundos.',
+      );
+    } catch (error) {
+      this.meetingError.set(
+        httpErrorMessage(error, 'No pudimos generar el enlace de Google Meet. Verificá tu cuenta de Google en Consultorios y teleconsulta.'),
+      );
+    } finally {
+      this.meetingRetryBusy.set(false);
+    }
   }
 
   openAgendaSlot(slot: Slot): void {
@@ -303,6 +360,10 @@ export class CalendarPageComponent {
   readonly editorError = signal('');
   readonly conflict = signal(false);
   readonly selected = signal<Booking | null>(null);
+  readonly meetingRetryBusy = signal(false);
+  readonly meetingCopied = signal(false);
+  readonly meetingError = signal('');
+  private meetingCopyTimer: ReturnType<typeof setTimeout> | null = null;
   readonly slot = signal<Slot | null>(null);
   readonly publicDetails = signal<PublicBookingDetails | null>(null);
   readonly events = signal<BookingEvent[]>([]);

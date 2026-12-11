@@ -1,7 +1,18 @@
 <app-public-booking-shell [showMyBookings]="confirmationEnabled">
  <div class="booking-content">
  @if(confirmation();as c){
-  <section class="confirmation" aria-labelledby="confirmation-title"><div class="confirmed-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div><h1 id="confirmation-title" tabindex="-1">Turno confirmado</h1><p>La reserva de <strong>{{c.attendeeName}}</strong> se confirmó con {{c.doctorName}}.</p><div class="confirmation-card"><strong>{{displayDay(civilDate(c.start,c.timezone))}}</strong><span>{{localTime(c.start,c.timezone)}} – {{localTime(c.end,c.timezone)}}</span>@if(c.specialtyName){<p>{{c.specialtyName}}</p>}<h2>{{c.clinicName}}</h2><p>{{modalityLabel(c.modality)}} @if(c.address){· {{c.address}}}</p><p class="muted">Hora de la agenda</p>@if(c.modality==='TELECONSULTATION'&&patientTime(c.start,c.timezone);as local){<p>Tu hora local · {{local}}</p>}</div>@if(confirmationEnabled){
+  <section class="confirmation" aria-labelledby="confirmation-title"><div class="confirmed-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div><h1 id="confirmation-title" tabindex="-1">Turno confirmado</h1><p>La reserva de <strong>{{c.attendeeName}}</strong> se confirmó con {{c.doctorName}}.</p><div class="confirmation-card"><strong>{{displayDay(civilDate(c.start,c.timezone))}}</strong><span>{{localTime(c.start,c.timezone)}} – {{localTime(c.end,c.timezone)}}</span>@if(c.specialtyName){<p>{{c.specialtyName}}</p>}<h2>{{c.clinicName}}</h2><p>{{modalityLabel(c.modality)}} @if(c.address){· {{c.address}}}</p><p class="muted">Hora de la agenda</p>@if(c.modality==='TELECONSULTATION'&&patientTime(c.start,c.timezone);as local){<p>Tu hora local · {{local}}</p>}</div>@if(c.modality==='TELECONSULTATION' && c.status==='CONFIRMED'){
+    <div class="confirmation-card confirmation-meet" data-testid="confirmation-google-meet">
+      <h2>Enlace de teleconsulta (<span translate="no">Google Meet</span>)</h2>
+      @if(c.meetingUrl; as meetUrl){
+        <p>Ingresá desde este enlace en el horario de tu turno. También podés consultarlo cuando quieras en Mis turnos.</p>
+        <p class="confirmation-meet-url" translate="no">{{meetUrl}}</p>
+        <a class="dc-button dc-button--primary confirmation-meet-btn" [href]="meetUrl" target="_blank" rel="noopener noreferrer">Ingresar a <span translate="no">Google Meet</span></a>
+      }@else{
+        <p role="status">Estamos generando tu enlace de <span translate="no">Google Meet</span>. En unos instantes lo vas a recibir por correo y ver disponible en Mis turnos.</p>
+      }
+    </div>
+  }@if(confirmationEnabled){
     <div class="confirmation-card confirmation-manage">
       <h2>Gestioná tu turno</h2>
       <p>Podés cancelarlo <strong>antes de la hora de inicio</strong>. Si no podés asistir, avisá lo antes posible para liberar el horario.</p>

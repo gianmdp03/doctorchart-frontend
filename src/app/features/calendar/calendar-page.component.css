@@ -469,3 +469,80 @@ dd { margin: 0; overflow-wrap: anywhere; }
  .agenda-actions { flex-wrap: wrap; }
  .agenda-clinic { flex-basis: 100%; }
 }
+
+.booking-meet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--dc-blue) 32%, var(--dc-line));
+  border-radius: var(--dc-radius-card);
+  background: var(--dc-blue-soft);
+}
+
+.booking-meet-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.booking-meet-header > div {
+  min-width: 0;
+}
+
+.booking-meet-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--dc-paper);
+  color: var(--dc-blue);
+  border: 1px solid color-mix(in srgb, var(--dc-blue) 22%, var(--dc-line));
+}
+
+.booking-meet-panel h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--dc-text);
+}
+
+.booking-meet-url {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--dc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.booking-meet-hint {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--dc-text-secondary);
+}
+
+.booking-meet-error {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--dc-danger);
+}
+
+.booking-meet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.booking-meet-join,
+.booking-meet-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  touch-action: manipulation;
+}

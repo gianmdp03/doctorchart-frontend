@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+.google-callback-shell {
+  display: grid;
+  place-items: center;
+  min-height: min(72dvh, 560px);
+  padding: clamp(20px, 4vw, 40px) 16px;
+}
+
+.google-callback-card {
+  width: min(100%, 540px);
+  padding: clamp(24px, 4vw, 34px);
+  border: 1px solid var(--dc-line);
+  border-radius: var(--dc-radius-card);
+  background: var(--dc-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.callback-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--dc-blue-soft);
+  color: var(--dc-blue);
+}
+
+.callback-icon--success {
+  background: var(--dc-brand-soft);
+  color: var(--dc-brand-ink);
+}
+
+.callback-icon--error {
+  background: var(--dc-danger-soft);
+  color: var(--dc-danger);
+}
+
+.google-callback-card h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--dc-text);
+  text-wrap: balance;
+}
+
+.callback-copy {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--dc-text-secondary);
+}
+
+.callback-copy--error {
+  color: var(--dc-danger);
+  font-weight: 500;
+}
+
+.email-token {
+  color: var(--dc-text);
+  overflow-wrap: anywhere;
+}
+
+.callback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.callback-actions .dc-button {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.spin-icon {
+  animation: dc-spin 1s linear infinite;
+}
+
+@keyframes dc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-icon {
+    animation: none;
+  }
+}
