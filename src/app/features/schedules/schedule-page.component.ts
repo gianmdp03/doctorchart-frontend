@@ -32,10 +32,21 @@ import {
   Clinic,
   ClinicCapabilities,
   TeleconsultationSetting,
+  invalidateCapabilitiesForError,
   isCapabilityVerified,
   modalityLabel,
+  normalizeCapabilities,
   parseClinicHttpError,
 } from '../clinics/clinics.models';
+import {
+  MAX_SILENT_CAPABILITY_RETRIES,
+  canKeepVerifiedGrace,
+  capabilityRetryDelayMs,
+  computeProactiveRenewalDelayMs,
+  extendVerifiedGrace,
+  isAuthOrDenialCapabilityError,
+  isExplicitCapabilityDenial,
+} from '../clinics/capability-resilience';
 import {
   AgendaWindow,
   Availability,
@@ -227,6 +238,15 @@ export class SchedulePageComponent {
   private id = '';
   private owner: string | null = null;
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private renewalTimer: ReturnType<typeof setTimeout> | null = null;
+  private capabilityRetryCount = 0;
+  private capRenewalInFlight = false;
+  private readonly onCapabilitiesResume = () => {
+    if (!this.id || !this.owner || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+    if (this.capabilityRetryCount > 0 || !isCapabilityVerified(this.capabilities(), Date.now())) {
+      void this.retryCapabilities(0);
+    }
+  };
   readonly clinic = signal<Clinic | null>(null);
   readonly choices = signal<Clinic[]>([]);
   readonly choicePage = signal(0);
@@ -396,9 +416,24 @@ export class SchedulePageComponent {
       const scope = this.teleconsultationScope();
       if (clinic && this.showOccupied()) void untracked(() => this.loadOccupied(this.occupiedDate, scope?.id));
     });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onCapabilitiesResume);
+      window.addEventListener('focus', this.onCapabilitiesResume);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onCapabilitiesResume);
+    }
     this.destroy.onDestroy(() => {
       this.generation++;
       if (this.expiryTimer) clearTimeout(this.expiryTimer);
+      if (this.renewalTimer) clearTimeout(this.renewalTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', this.onCapabilitiesResume);
+        window.removeEventListener('focus', this.onCapabilitiesResume);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onCapabilitiesResume);
+      }
     });
   }
 
@@ -406,16 +441,54 @@ export class SchedulePageComponent {
     return generation === this.generation && owner === this.auth.currentUser()?.id && id === this.id;
   }
 
-  private setCapabilities(value: ClinicCapabilities | null) {
-    if (this.expiryTimer) clearTimeout(this.expiryTimer);
+  private clearCapTimers() {
+    if (this.expiryTimer) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+    if (this.renewalTimer) {
+      clearTimeout(this.renewalTimer);
+      this.renewalTimer = null;
+    }
+  }
+
+  private scheduleCapRenewal(delayMs: number, attempt = 0) {
+    if (this.renewalTimer) clearTimeout(this.renewalTimer);
+    this.renewalTimer = setTimeout(() => {
+      this.renewalTimer = null;
+      void this.retryCapabilities(attempt);
+    }, delayMs);
+  }
+
+  private setCapabilities(value: ClinicCapabilities | null, preserveRetryCount = false) {
+    this.clearCapTimers();
+    if (!preserveRetryCount) this.capabilityRetryCount = 0;
     this.capabilities.set(value);
-    this.permissionClock.set(Date.now());
-    const expiry = Date.parse(value?.entitlements.validUntil ?? '');
-    if (Number.isFinite(expiry) && expiry > Date.now()) {
-      this.expiryTimer = setTimeout(() => {
-        this.permissionClock.set(Date.now());
-        void this.retryCapabilities();
-      }, Math.min(expiry - Date.now() + 10, 2147483647));
+    const now = Date.now();
+    this.permissionClock.set(now);
+    if (value?.entitlements.status === 'VERIFIED') {
+      const proactive = computeProactiveRenewalDelayMs(value.entitlements.validUntil, now);
+      if (proactive !== null) this.scheduleCapRenewal(proactive, this.capabilityRetryCount);
+      const expiry = Date.parse(value.entitlements.validUntil ?? '');
+      if (Number.isFinite(expiry) && expiry > now) {
+        this.expiryTimer = setTimeout(() => {
+          this.expiryTimer = null;
+          const current = this.capabilities();
+          if (
+            this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES &&
+            canKeepVerifiedGrace(current, this.auth)
+          ) {
+            this.capabilities.set(extendVerifiedGrace(current, Date.now()));
+          }
+          this.permissionClock.set(Date.now());
+          if (!this.renewalTimer && !this.capRenewalInFlight) void this.retryCapabilities(this.capabilityRetryCount);
+        }, Math.min(expiry - now + 10, 2147483647));
+      }
+    } else if (
+      value?.entitlements.status === 'UNAVAILABLE' &&
+      this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES
+    ) {
+      this.scheduleCapRenewal(capabilityRetryDelayMs(this.capabilityRetryCount + 1), this.capabilityRetryCount);
     }
   }
 
@@ -723,19 +796,54 @@ export class SchedulePageComponent {
     }
   }
 
-  async retryCapabilities() {
+  async retryCapabilities(attempt = 0) {
     const generation = this.generation,
       owner = this.auth.currentUser()?.id ?? null,
-      id = this.id;
+      id = this.id,
+      previous = this.capabilities();
+    this.capRenewalInFlight = true;
     try {
-      const caps = await firstValueFrom(this.clinicsApi.getCapabilities());
-      if (this.current(generation, owner, id)) this.setCapabilities(caps);
-    } catch (e) {
-      if (this.current(generation, owner, id)) {
-        this.setCapabilities(null);
-        this.error.set(parseClinicHttpError(e, 'No pudimos verificar los permisos.').userMessage);
+      const raw = await firstValueFrom(this.clinicsApi.getCapabilities());
+      if (!this.current(generation, owner, id)) return;
+      if (isExplicitCapabilityDenial(raw)) {
+        this.capabilityRetryCount = 0;
+        this.setCapabilities({ ...raw, entitlements: { ...raw.entitlements, status: 'DENIED', clinicManagement: false } });
+        return;
       }
+      const caps = normalizeCapabilities(raw, Date.now());
+      if (caps.entitlements.status !== 'UNAVAILABLE') {
+        this.capabilityRetryCount = 0;
+        this.setCapabilities(caps);
+        return;
+      }
+    } catch (e) {
+      if (!this.current(generation, owner, id)) return;
+      if (isAuthOrDenialCapabilityError(e)) {
+        const parsed = parseClinicHttpError(e, 'No pudimos verificar los permisos.');
+        this.capabilityRetryCount = 0;
+        this.setCapabilities(invalidateCapabilitiesForError(previous, parsed));
+        this.error.set(parsed.userMessage);
+        return;
+      }
+    } finally {
+      if (this.current(generation, owner, id)) this.capRenewalInFlight = false;
     }
+    if (!this.current(generation, owner, id)) return;
+    const nextAttempt = attempt + 1;
+    this.capabilityRetryCount = nextAttempt;
+    if (nextAttempt <= MAX_SILENT_CAPABILITY_RETRIES) {
+      if (canKeepVerifiedGrace(previous, this.auth)) {
+        const now = Date.now();
+        if (!isCapabilityVerified(previous, now)) {
+          this.capabilities.set(extendVerifiedGrace(previous, now));
+        }
+        this.permissionClock.set(now);
+      }
+      this.scheduleCapRenewal(capabilityRetryDelayMs(nextAttempt), nextAttempt);
+      return;
+    }
+    this.setCapabilities(null, true);
+    this.error.set('No pudimos verificar los permisos.');
   }
 
   async save() {

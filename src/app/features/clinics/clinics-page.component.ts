@@ -59,6 +59,15 @@ import {
   normalizeCapabilities,
   parseClinicHttpError,
 } from './clinics.models';
+import {
+  MAX_SILENT_CAPABILITY_RETRIES,
+  canKeepVerifiedGrace,
+  capabilityRetryDelayMs,
+  computeProactiveRenewalDelayMs,
+  extendVerifiedGrace,
+  isAuthOrDenialCapabilityError,
+  isExplicitCapabilityDenial,
+} from './capability-resilience';
 import { ClinicsService } from './clinics.service';
 import { SchedulesService } from '../schedules/schedules.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
@@ -72,9 +81,6 @@ interface StatusFilterOption {
   readonly value: ClinicStatusFilter;
   readonly label: string;
 }
-
-const CAPABILITY_RENEWAL_LEAD_MS = 5_000;
-const CAPABILITY_RETRY_DELAY_MS = 1_000;
 
 @Component({
   selector: 'app-clinics-page',
@@ -148,8 +154,16 @@ export class ClinicsPageComponent implements OnInit {
   private destroyed = false;
   private capabilityExpiryTimer: ReturnType<typeof setTimeout> | null = null;
   private capabilityRenewalTimer: ReturnType<typeof setTimeout> | null = null;
+  private capabilityRetryCount = 0;
   private readonly capabilityExpiryTick = signal(0);
   readonly renewingCapabilities = signal(false);
+  private readonly onCapabilitiesResume = () => {
+    if (this.destroyed || typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (this.capabilityRetryCount > 0 || this.capabilities()?.entitlements.status === 'UNAVAILABLE') {
+      this.clearCapabilityTimers();
+      void this.renewCapabilities(0);
+    }
+  };
 
   readonly statusFilters: readonly StatusFilterOption[] = [
     { value: 'ALL', label: 'Todos' },
@@ -214,10 +228,24 @@ export class ClinicsPageComponent implements OnInit {
   readonly mutatingClinicId = signal<string | null>(null);
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onCapabilitiesResume);
+      window.addEventListener('focus', this.onCapabilitiesResume);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onCapabilitiesResume);
+    }
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.clearCapabilityTimers();
       this.readScope.cancel();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', this.onCapabilitiesResume);
+        window.removeEventListener('focus', this.onCapabilitiesResume);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onCapabilitiesResume);
+      }
     });
   }
 
@@ -243,7 +271,8 @@ export class ClinicsPageComponent implements OnInit {
   retryCommercialVerification(): void {
     if (this.renewingCapabilities()) return;
     this.clearCapabilityTimers();
-    void this.renewCapabilities(false);
+    this.capabilityRetryCount = 0;
+    void this.renewCapabilities(0);
   }
 
   readonly totalPages = computed(() => {
@@ -301,9 +330,12 @@ export class ClinicsPageComponent implements OnInit {
     }
   }
 
-  private setCapabilities(caps: ClinicCapabilities | null): void {
+  private setCapabilities(caps: ClinicCapabilities | null, preserveRetryCount = false): void {
     this.clearCapabilityTimers();
     this.renewingCapabilities.set(false);
+    if (!preserveRetryCount) {
+      this.capabilityRetryCount = 0;
+    }
     if (!caps) {
       this.capabilities.set(null);
       return;
@@ -311,26 +343,50 @@ export class ClinicsPageComponent implements OnInit {
     const now = Date.now();
     const normalized = normalizeCapabilities(caps, now);
     this.capabilities.set(normalized);
-    const delayMs = getCapabilityExpiryDelayMs(normalized, now);
-    if (delayMs !== null && normalized.entitlements.status === 'VERIFIED') {
-      this.capabilityExpiryTimer = setTimeout(() => {
-        this.capabilityExpiryTimer = null;
-        this.capabilityExpiryTick.update(v => v + 1);
-      }, delayMs);
+    if (normalized.entitlements.status === 'VERIFIED') {
+      const renewalDelay = computeProactiveRenewalDelayMs(normalized.entitlements.validUntil, now);
+      if (renewalDelay !== null) {
+        this.scheduleCapabilityRenewal(renewalDelay, this.capabilityRetryCount);
+      }
+      const delayMs = getCapabilityExpiryDelayMs(normalized, now);
+      if (delayMs !== null) {
+        this.capabilityExpiryTimer = setTimeout(() => {
+          this.capabilityExpiryTimer = null;
+          const currentCaps = this.capabilities();
+          if (
+            this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES &&
+            canKeepVerifiedGrace(currentCaps, this.auth)
+          ) {
+            this.capabilities.set(extendVerifiedGrace(currentCaps, Date.now()));
+          }
+          this.capabilityExpiryTick.update(v => v + 1);
+          if (!this.renewingCapabilities() && !this.capabilityRenewalTimer) {
+            void this.renewCapabilities(this.capabilityRetryCount);
+          }
+        }, delayMs);
+      }
+    } else if (
+      normalized.entitlements.status === 'UNAVAILABLE' &&
+      this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES
+    ) {
       this.scheduleCapabilityRenewal(
-        delayMs > CAPABILITY_RENEWAL_LEAD_MS ? delayMs - CAPABILITY_RENEWAL_LEAD_MS : delayMs,
+        capabilityRetryDelayMs(this.capabilityRetryCount + 1),
+        this.capabilityRetryCount,
       );
     }
   }
 
-  private scheduleCapabilityRenewal(delayMs: number, retry = false): void {
+  private scheduleCapabilityRenewal(delayMs: number, retryAttempt = 0): void {
+    if (this.capabilityRenewalTimer !== null) {
+      clearTimeout(this.capabilityRenewalTimer);
+    }
     this.capabilityRenewalTimer = setTimeout(() => {
       this.capabilityRenewalTimer = null;
-      void this.renewCapabilities(retry);
+      void this.renewCapabilities(retryAttempt);
     }, delayMs);
   }
 
-  private async renewCapabilities(retry: boolean): Promise<void> {
+  private async renewCapabilities(retryAttempt: number): Promise<void> {
     const generation = this.accountGeneration;
     const owner = this.currentOwnerId();
     const previous = this.capabilities();
@@ -338,44 +394,59 @@ export class ClinicsPageComponent implements OnInit {
       !this.destroyed &&
       !this.isLoading() &&
       generation === this.accountGeneration &&
-      owner === this.currentOwnerId() &&
-      previous === this.capabilities();
+      owner === this.currentOwnerId();
     if (!this.readScope.authenticated() || !current()) return;
     this.renewingCapabilities.set(true);
     try {
-      const caps = normalizeCapabilities(
-        await firstValueFrom(
-          this.clinicsService.getCapabilities().pipe(timeout(6_000), takeUntil(this.readScope.canceled)),
-        ),
-        Date.now(),
+      const raw = await firstValueFrom(
+        this.clinicsService.getCapabilities().pipe(timeout(6_000), takeUntil(this.readScope.canceled)),
       );
       if (!current()) return;
+      if (isExplicitCapabilityDenial(raw)) {
+        this.capabilityRetryCount = 0;
+        this.setCapabilities({ ...raw, entitlements: { ...raw.entitlements, status: 'DENIED', clinicManagement: false } });
+        return;
+      }
+      const caps = normalizeCapabilities(raw, Date.now());
       if (caps.entitlements.status !== 'UNAVAILABLE') {
+        this.capabilityRetryCount = 0;
         this.setCapabilities(caps);
         return;
       }
     } catch (error) {
       if (!current()) return;
-      const { status } = parseClinicHttpError(error, '');
-      if (status === 401 || status === 403) {
-        this.setCapabilities(createUnavailableCapabilities(previous));
+      if (isAuthOrDenialCapabilityError(error)) {
+        const parsed = parseClinicHttpError(error, '');
+        this.capabilityRetryCount = 0;
+        this.setCapabilities(invalidateCapabilitiesForError(previous, parsed));
         return;
       }
     }
-    if (!retry) {
-      this.scheduleCapabilityRenewal(CAPABILITY_RETRY_DELAY_MS, true);
-    } else if (isCapabilityVerified(previous)) {
+    if (!current()) return;
+    const nextAttempt = retryAttempt + 1;
+    this.capabilityRetryCount = nextAttempt;
+    if (nextAttempt <= MAX_SILENT_CAPABILITY_RETRIES) {
+      if (canKeepVerifiedGrace(previous, this.auth)) {
+        const now = Date.now();
+        if (!isCapabilityVerified(previous, now)) {
+          this.capabilities.set(extendVerifiedGrace(previous, now));
+        }
+        this.renewingCapabilities.set(false);
+        this.scheduleCapabilityRenewal(capabilityRetryDelayMs(nextAttempt), nextAttempt);
+        return;
+      }
       this.renewingCapabilities.set(false);
-      this.scheduleCapabilityRenewal(getCapabilityExpiryDelayMs(previous) ?? 0, true);
-    } else {
-      this.setCapabilities(createUnavailableCapabilities(previous));
+      this.scheduleCapabilityRenewal(capabilityRetryDelayMs(nextAttempt), nextAttempt);
+      return;
     }
+    this.setCapabilities(createUnavailableCapabilities(previous), true);
   }
 
   private resetState(): void {
     this.accountGeneration += 1;
     this.mutationOperationId += 1;
     this.clearCapabilityTimers();
+    this.capabilityRetryCount = 0;
     this.renewingCapabilities.set(false);
     this.allClinics.set([]);
     this.schedulesByClinic.set(new Map());

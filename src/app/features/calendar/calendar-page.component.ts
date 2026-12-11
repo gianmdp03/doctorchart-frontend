@@ -36,10 +36,21 @@ import {
   AppointmentModality,
   Clinic,
   ClinicCapabilities,
+  invalidateCapabilitiesForError,
   isCapabilityVerified,
   modalityLabel,
+  normalizeCapabilities,
   parseClinicHttpError,
 } from '../clinics/clinics.models';
+import {
+  MAX_SILENT_CAPABILITY_RETRIES,
+  canKeepVerifiedGrace,
+  capabilityRetryDelayMs,
+  computeProactiveRenewalDelayMs,
+  extendVerifiedGrace,
+  isAuthOrDenialCapabilityError,
+  isExplicitCapabilityDenial,
+} from '../clinics/capability-resilience';
 import { SchedulesService } from '../schedules/schedules.service';
 import { BookingsService } from './bookings.service';
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
@@ -143,6 +154,15 @@ export class CalendarPageComponent {
   private owner: string | null = null;
   private receipt: { signature: string; key: string } | null = null;
   private expiry: ReturnType<typeof setTimeout> | null = null;
+  private capRenewalTimer: ReturnType<typeof setTimeout> | null = null;
+  private capRetryCount = 0;
+  private capRenewalInFlight = false;
+  private readonly onCapabilitiesResume = () => {
+    if (this.staff || !this.owner || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+    if (this.capRetryCount > 0 || !this.allowed()) {
+      void this.retryCapabilities(0);
+    }
+  };
 
   readonly clinics = signal<CalendarClinic[]>([]);
   readonly days = signal<Day[]>([]);
@@ -403,6 +423,15 @@ export class CalendarPageComponent {
         else void this.retryCapabilities();
       }
     }, 30000);
+    if (!this.staff) {
+      if (typeof window !== 'undefined') {
+        window.addEventListener('online', this.onCapabilitiesResume);
+        window.addEventListener('focus', this.onCapabilitiesResume);
+      }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.onCapabilitiesResume);
+      }
+    }
     this.destroy.onDestroy(() => {
       this.generation++;
       this.editorEpoch++;
@@ -411,6 +440,16 @@ export class CalendarPageComponent {
       clearInterval(timer);
       clearInterval(refresh);
       if (this.expiry) clearTimeout(this.expiry);
+      if (this.capRenewalTimer) clearTimeout(this.capRenewalTimer);
+      if (!this.staff) {
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('online', this.onCapabilitiesResume);
+          window.removeEventListener('focus', this.onCapabilitiesResume);
+        }
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', this.onCapabilitiesResume);
+        }
+      }
     });
   }
 
@@ -495,13 +534,50 @@ export class CalendarPageComponent {
   private current(g: number, owner = this.owner) {
     return g === this.generation && owner === (this.auth.currentUser()?.id ?? null);
   }
-  private setCaps(caps: ClinicCapabilities | null) {
-    if (this.expiry) clearTimeout(this.expiry);
+  private clearCapTimers() {
+    if (this.expiry) {
+      clearTimeout(this.expiry);
+      this.expiry = null;
+    }
+    if (this.capRenewalTimer) {
+      clearTimeout(this.capRenewalTimer);
+      this.capRenewalTimer = null;
+    }
+  }
+  private scheduleCapRenewal(delayMs: number, attempt = 0) {
+    if (this.capRenewalTimer) clearTimeout(this.capRenewalTimer);
+    this.capRenewalTimer = setTimeout(() => {
+      this.capRenewalTimer = null;
+      void this.retryCapabilities(attempt);
+    }, delayMs);
+  }
+  private setCaps(caps: ClinicCapabilities | null, preserveRetryCount = false) {
+    this.clearCapTimers();
+    if (!preserveRetryCount) this.capRetryCount = 0;
     this.capabilities.set(caps);
-    this.clock.set(Date.now());
-    const remaining = Date.parse(caps?.entitlements.validUntil ?? '') - Date.now();
-    if (remaining > 0)
-      this.expiry = setTimeout(() => this.clock.set(Date.now()), Math.min(remaining + 5, 2147483647));
+    const now = Date.now();
+    this.clock.set(now);
+    if (caps?.entitlements.status === 'VERIFIED') {
+      const proactive = computeProactiveRenewalDelayMs(caps.entitlements.validUntil, now);
+      if (proactive !== null) this.scheduleCapRenewal(proactive, this.capRetryCount);
+      const remaining = Date.parse(caps.entitlements.validUntil ?? '') - now;
+      if (remaining > 0) {
+        this.expiry = setTimeout(() => {
+          this.expiry = null;
+          const current = this.capabilities();
+          if (this.capRetryCount < MAX_SILENT_CAPABILITY_RETRIES && canKeepVerifiedGrace(current, this.auth)) {
+            this.capabilities.set(extendVerifiedGrace(current, Date.now()));
+          }
+          this.clock.set(Date.now());
+          if (!this.capRenewalTimer && !this.capRenewalInFlight) void this.retryCapabilities(this.capRetryCount);
+        }, Math.min(remaining + 5, 2147483647));
+      }
+    } else if (
+      caps?.entitlements.status === 'UNAVAILABLE' &&
+      this.capRetryCount < MAX_SILENT_CAPABILITY_RETRIES
+    ) {
+      this.scheduleCapRenewal(capabilityRetryDelayMs(this.capRetryCount + 1), this.capRetryCount);
+    }
   }
   allowed() {
     this.clock();
@@ -583,15 +659,51 @@ export class CalendarPageComponent {
     this.close();
     void this.load();
   }
-  async retryCapabilities() {
+  async retryCapabilities(attempt = 0) {
     const epoch = ++this.capEpoch,
-      owner = this.owner;
+      owner = this.owner,
+      previous = this.capabilities();
+    this.capRenewalInFlight = true;
     try {
-      const caps = await firstValueFrom(this.clinicsApi.getCapabilities());
-      if (epoch === this.capEpoch && owner === this.owner) this.setCaps(caps);
-    } catch {
-      if (epoch === this.capEpoch && owner === this.owner) this.setCaps(null);
+      const raw = await firstValueFrom(this.clinicsApi.getCapabilities());
+      if (epoch !== this.capEpoch || owner !== this.owner) return;
+      if (isExplicitCapabilityDenial(raw)) {
+        this.capRetryCount = 0;
+        this.setCaps({ ...raw, entitlements: { ...raw.entitlements, status: 'DENIED', clinicManagement: false } });
+        return;
+      }
+      const caps = normalizeCapabilities(raw, Date.now());
+      if (caps.entitlements.status !== 'UNAVAILABLE') {
+        this.capRetryCount = 0;
+        this.setCaps(caps);
+        return;
+      }
+    } catch (error) {
+      if (epoch !== this.capEpoch || owner !== this.owner) return;
+      if (isAuthOrDenialCapabilityError(error)) {
+        const parsed = parseClinicHttpError(error, '');
+        this.capRetryCount = 0;
+        this.setCaps(invalidateCapabilitiesForError(previous, parsed));
+        return;
+      }
+    } finally {
+      if (epoch === this.capEpoch) this.capRenewalInFlight = false;
     }
+    if (epoch !== this.capEpoch || owner !== this.owner) return;
+    const nextAttempt = attempt + 1;
+    this.capRetryCount = nextAttempt;
+    if (nextAttempt <= MAX_SILENT_CAPABILITY_RETRIES) {
+      if (canKeepVerifiedGrace(previous, this.auth)) {
+        const now = Date.now();
+        if (!isCapabilityVerified(previous, now)) {
+          this.capabilities.set(extendVerifiedGrace(previous, now));
+        }
+        this.clock.set(now);
+      }
+      this.scheduleCapRenewal(capabilityRetryDelayMs(nextAttempt), nextAttempt);
+      return;
+    }
+    this.setCaps(null, true);
   }
   changeFilters() {
     this.persistViewState();

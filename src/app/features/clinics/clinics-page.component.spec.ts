@@ -67,7 +67,7 @@ describe('ClinicsPageComponent', () => {
     }
   });
 
-  it('keeps expired permissions read-only when renewal fails and preserves clinics', async () => {
+  it('keeps active permissions usable while silently retrying transient renewal failures and preserves clinics', async () => {
     vi.useFakeTimers();
     try {
       const expiring = structuredClone(component.capabilities()!);
@@ -78,14 +78,18 @@ describe('ClinicsPageComponent', () => {
       caps.mockReturnValue(throwError(() => MOCK_CLINIC_ERRORS.entitlementsUnavailable()));
       await vi.advanceTimersByTimeAsync(1005);
       expect(caps).toHaveBeenCalledTimes(2);
-      expect(component.canCreate()).toBe(false);
+      expect(component.canCreate()).toBe(true);
       expect(component.capabilityBanner()).toBeNull();
       await vi.advanceTimersByTimeAsync(1000);
       expect(caps).toHaveBeenCalledTimes(3);
-      expect(component.capabilities()?.entitlements.status).toBe('UNAVAILABLE');
-      expect(component.canCreate()).toBe(false);
+      expect(component.canCreate()).toBe(true);
+      expect(component.capabilityBanner()).toBeNull();
       expect(component.clinics()).toEqual(listed);
-      expect(component.capabilityBanner()?.showRetryButton).toBe(true);
+      // Explicit denial (403) must still revoke immediately with zero grace.
+      caps.mockReturnValueOnce(throwError(() => MOCK_CLINIC_ERRORS.managementDisabled()));
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(component.capabilities()?.entitlements.status).toBe('DENIED');
+      expect(component.canCreate()).toBe(false);
     } finally {
       fixture.destroy();
       vi.useRealTimers();
@@ -122,7 +126,7 @@ describe('ClinicsPageComponent', () => {
     }
   });
 
-  it('blocks changes at expiration while a slow renewal is pending', async () => {
+  it('keeps changes usable during a slow background renewal and applies the refreshed lease seamlessly', async () => {
     vi.useFakeTimers();
     try {
       const expiring = structuredClone(component.capabilities()!);
@@ -135,7 +139,7 @@ describe('ClinicsPageComponent', () => {
       await vi.advanceTimersByTimeAsync(19_999);
       expect(component.canCreate()).toBe(true);
       await vi.advanceTimersByTimeAsync(6);
-      expect(component.canCreate()).toBe(false);
+      expect(component.canCreate()).toBe(true);
       expect(component.capabilityBanner()).toBeNull();
       const renewed = structuredClone(expiring);
       renewed.entitlements.validUntil = new Date(Date.now() + 60_000).toISOString();

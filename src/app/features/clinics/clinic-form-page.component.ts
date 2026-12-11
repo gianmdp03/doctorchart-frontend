@@ -40,6 +40,15 @@ import { ClinicalContextService } from '../../core/services/clinical-context.ser
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { BOOKING_COUNTRIES, bookingCountry, localitiesFor } from '../../core/location/booking-locations';
 import {
+  MAX_SILENT_CAPABILITY_RETRIES,
+  canKeepVerifiedGrace,
+  capabilityRetryDelayMs,
+  computeProactiveRenewalDelayMs,
+  extendVerifiedGrace,
+  isAuthOrDenialCapabilityError,
+  isExplicitCapabilityDenial,
+} from './capability-resilience';
+import {
   CLINIC_FIELD_LIMITS,
   COMMON_IANA_TIMEZONES,
   CapabilityBannerDescriptor,
@@ -142,7 +151,23 @@ export class ClinicFormPageComponent implements OnInit {
   private mutationOperationId = 0;
   private destroyed = false;
   private capabilityExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private capabilityRenewalTimer: ReturnType<typeof setTimeout> | null = null;
+  private capabilityRetryCount = 0;
+  private silentRenewalInFlight = false;
   private readonly capabilityExpiryTick = signal(0);
+  private readonly onCapabilitiesResume = () => {
+    if (this.destroyed || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+    if (this.capabilityRetryCount > 0 || this.capabilities()?.entitlements.status === 'UNAVAILABLE') {
+      this.clearCapabilityTimers();
+      void this.refreshCapabilitiesSilently(
+        this.contextGeneration,
+        this.currentOwnerId(),
+        this.isEditMode(),
+        this.clinicId(),
+        0,
+      );
+    }
+  };
 
   readonly limits = CLINIC_FIELD_LIMITS;
   readonly commonTimezones = COMMON_IANA_TIMEZONES;
@@ -199,10 +224,24 @@ export class ClinicFormPageComponent implements OnInit {
   clearLocality(): void { this.form.controls.city.setValue(''); }
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onCapabilitiesResume);
+      window.addEventListener('focus', this.onCapabilitiesResume);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onCapabilitiesResume);
+    }
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.clearCapabilityExpiryTimer();
+      this.clearCapabilityTimers();
       this.readScope.cancel();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', this.onCapabilitiesResume);
+        window.removeEventListener('focus', this.onCapabilitiesResume);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.onCapabilitiesResume);
+      }
     });
   }
 
@@ -302,34 +341,98 @@ export class ClinicFormPageComponent implements OnInit {
     return this.auth.currentUser()?.id ?? null;
   }
 
-  private clearCapabilityExpiryTimer(): void {
+  private clearCapabilityTimers(): void {
     if (this.capabilityExpiryTimer !== null) {
       clearTimeout(this.capabilityExpiryTimer);
       this.capabilityExpiryTimer = null;
     }
+    if (this.capabilityRenewalTimer !== null) {
+      clearTimeout(this.capabilityRenewalTimer);
+      this.capabilityRenewalTimer = null;
+    }
   }
 
-  private setCapabilities(caps: ClinicCapabilities | null): void {
-    this.clearCapabilityExpiryTimer();
+  private scheduleSilentRenewal(
+    delayMs: number,
+    expectedGen: number,
+    expectedOwner: string | null,
+    expectedEditMode: boolean,
+    expectedClinicId: string | null,
+    attempt: number,
+  ): void {
+    if (this.capabilityRenewalTimer !== null) {
+      clearTimeout(this.capabilityRenewalTimer);
+    }
+    this.capabilityRenewalTimer = setTimeout(() => {
+      this.capabilityRenewalTimer = null;
+      void this.refreshCapabilitiesSilently(expectedGen, expectedOwner, expectedEditMode, expectedClinicId, attempt);
+    }, delayMs);
+  }
+
+  private setCapabilities(caps: ClinicCapabilities | null, preserveRetryCount = false): void {
+    this.clearCapabilityTimers();
+    if (!preserveRetryCount) {
+      this.capabilityRetryCount = 0;
+    }
     if (!caps) {
       this.capabilities.set(null);
       return;
     }
-    const normalized = normalizeCapabilities(caps, Date.now());
+    const now = Date.now();
+    const normalized = normalizeCapabilities(caps, now);
     this.capabilities.set(normalized);
-    const delayMs = getCapabilityExpiryDelayMs(normalized, Date.now());
-    if (delayMs !== null && normalized.entitlements.status === 'VERIFIED') {
-      const expectedGen = this.contextGeneration;
-      const expectedOwner = this.currentOwnerId();
-      const expectedEditMode = this.isEditMode();
-      const expectedClinicId = this.clinicId();
-      this.capabilityExpiryTimer = setTimeout(() => {
-        this.capabilityExpiryTimer = null;
-        if (!this.isContextCurrent(expectedGen, expectedOwner, expectedEditMode, expectedClinicId)) return;
-        this.capabilityExpiryTick.update((v) => v + 1);
-        this.capabilities.set(createUnavailableCapabilities(this.capabilities()));
-        void this.refreshCapabilitiesSilently(expectedGen, expectedOwner, expectedEditMode, expectedClinicId);
-      }, delayMs);
+    const expectedGen = this.contextGeneration;
+    const expectedOwner = this.currentOwnerId();
+    const expectedEditMode = this.isEditMode();
+    const expectedClinicId = this.clinicId();
+    if (normalized.entitlements.status === 'VERIFIED') {
+      const renewalDelay = computeProactiveRenewalDelayMs(normalized.entitlements.validUntil, now);
+      if (renewalDelay !== null) {
+        this.scheduleSilentRenewal(
+          renewalDelay,
+          expectedGen,
+          expectedOwner,
+          expectedEditMode,
+          expectedClinicId,
+          this.capabilityRetryCount,
+        );
+      }
+      const delayMs = getCapabilityExpiryDelayMs(normalized, now);
+      if (delayMs !== null) {
+        this.capabilityExpiryTimer = setTimeout(() => {
+          this.capabilityExpiryTimer = null;
+          if (!this.isContextCurrent(expectedGen, expectedOwner, expectedEditMode, expectedClinicId)) return;
+          const currentCaps = this.capabilities();
+          if (
+            this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES &&
+            canKeepVerifiedGrace(currentCaps, this.auth)
+          ) {
+            this.capabilities.set(extendVerifiedGrace(currentCaps, Date.now()));
+          }
+          this.capabilityExpiryTick.update((v) => v + 1);
+          if (!this.capabilityRenewalTimer && !this.silentRenewalInFlight) {
+            void this.refreshCapabilitiesSilently(
+              expectedGen,
+              expectedOwner,
+              expectedEditMode,
+              expectedClinicId,
+              this.capabilityRetryCount,
+            );
+          }
+        }, delayMs);
+      }
+    } else if (
+      normalized.entitlements.status === 'UNAVAILABLE' &&
+      this.capabilityRetryCount < MAX_SILENT_CAPABILITY_RETRIES
+    ) {
+      this.scheduleSilentRenewal(
+        capabilityRetryDelayMs(this.capabilityRetryCount + 1),
+        expectedGen,
+        expectedOwner,
+        expectedEditMode,
+        expectedClinicId,
+        this.capabilityRetryCount,
+      );
     }
   }
 
@@ -352,7 +455,8 @@ export class ClinicFormPageComponent implements OnInit {
   private resetOnAccountChange(): void {
     this.contextGeneration += 1;
     this.mutationOperationId += 1;
-    this.clearCapabilityExpiryTimer();
+    this.clearCapabilityTimers();
+    this.capabilityRetryCount = 0;
     this.clinic.set(null);
     this.capabilities.set(null);
     this.isLoading.set(false);
@@ -826,19 +930,64 @@ export class ClinicFormPageComponent implements OnInit {
     expectedOwner: string | null,
     expectedEditMode: boolean,
     expectedClinicId: string | null,
+    retryAttempt = 0,
   ): Promise<void> {
+    if (this.silentRenewalInFlight) return;
+    this.silentRenewalInFlight = true;
+    const previous = this.capabilities();
     try {
-      const caps = await firstValueFrom(this.clinicsService.getCapabilities());
+      const raw = await firstValueFrom(this.clinicsService.getCapabilities());
       if (!this.isContextCurrent(expectedGen, expectedOwner, expectedEditMode, expectedClinicId)) {
         return;
       }
-      this.setCapabilities(caps);
-    } catch {
+      if (isExplicitCapabilityDenial(raw)) {
+        this.capabilityRetryCount = 0;
+        this.setCapabilities({ ...raw, entitlements: { ...raw.entitlements, status: 'DENIED', clinicManagement: false } });
+        return;
+      }
+      const caps = normalizeCapabilities(raw, Date.now());
+      if (caps.entitlements.status !== 'UNAVAILABLE') {
+        this.capabilityRetryCount = 0;
+        this.setCapabilities(caps);
+        this.loadError.set(null);
+        return;
+      }
+    } catch (error) {
       if (!this.isContextCurrent(expectedGen, expectedOwner, expectedEditMode, expectedClinicId)) {
         return;
       }
-      this.setCapabilities(createUnavailableCapabilities(this.capabilities()));
+      if (isAuthOrDenialCapabilityError(error)) {
+        const parsed = parseClinicHttpError(error, '');
+        this.capabilityRetryCount = 0;
+        this.setCapabilities(invalidateCapabilitiesForError(previous, parsed));
+        return;
+      }
+    } finally {
+      this.silentRenewalInFlight = false;
     }
+    if (!this.isContextCurrent(expectedGen, expectedOwner, expectedEditMode, expectedClinicId)) {
+      return;
+    }
+    const nextAttempt = retryAttempt + 1;
+    this.capabilityRetryCount = nextAttempt;
+    if (nextAttempt <= MAX_SILENT_CAPABILITY_RETRIES) {
+      if (canKeepVerifiedGrace(previous, this.auth)) {
+        const now = Date.now();
+        if (!isCapabilityVerified(previous, now)) {
+          this.capabilities.set(extendVerifiedGrace(previous, now));
+        }
+      }
+      this.scheduleSilentRenewal(
+        capabilityRetryDelayMs(nextAttempt),
+        expectedGen,
+        expectedOwner,
+        expectedEditMode,
+        expectedClinicId,
+        nextAttempt,
+      );
+      return;
+    }
+    this.setCapabilities(createUnavailableCapabilities(previous), true);
   }
 
   private async refreshClinicMetadataPreserveInputs(

@@ -74,7 +74,7 @@ describe('ClinicFormPageComponent', () => {
     const calls = capsSpy.mock.calls.length;
     await vi.advanceTimersByTimeAsync(1005);
     expect(capsSpy).toHaveBeenCalledTimes(calls + 1);
-    expect(component.isReadOnly()).toBe(true);
+    expect(component.isReadOnly()).toBe(false);
     const renewed = structuredClone(expiring);
     renewed.entitlements.validUntil = new Date(Date.now() + 1000).toISOString();
     renewal.next(renewed);renewal.complete();
@@ -88,7 +88,7 @@ describe('ClinicFormPageComponent', () => {
     expect(component.form.getRawValue()).toEqual(before);
   });
 
-  it('preserves form data and blocks writes if automatic renewal fails', async () => {
+  it('keeps form editable during transient renewal failures and blocks immediately on explicit denial', async () => {
     vi.useFakeTimers();
     const expiring = structuredClone(MOCK_CAPABILITIES_BY_SCENARIO.VERIFIED);
     expiring.entitlements.validUntil = new Date(Date.now() + 1000).toISOString();
@@ -100,6 +100,11 @@ describe('ClinicFormPageComponent', () => {
     const createSpy = vi.spyOn(mockBackend, 'createClinic');
     await vi.advanceTimersByTimeAsync(1005);
     expect(capsSpy).toHaveBeenCalledTimes(2);
+    expect(component.isReadOnly()).toBe(false);
+    expect(component.form.getRawValue()).toEqual(before);
+    // Explicit 403 denial must lock the form immediately while preserving inputs.
+    capsSpy.mockReturnValueOnce(throwError(() => MOCK_CLINIC_ERRORS.managementDisabled()));
+    await vi.advanceTimersByTimeAsync(1005);
     expect(component.isReadOnly()).toBe(true);
     expect(component.form.getRawValue()).toEqual(before);
     await component.submit();

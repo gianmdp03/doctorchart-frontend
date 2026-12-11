@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, untracked } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { ActivePatientService } from './active-patient.service';
@@ -14,13 +14,56 @@ export class SessionCoordinatorService {
   private readonly router = inject(Router);
   private readonly activePatient = inject(ActivePatientService);
   private readonly clinicalEncounters = inject(ClinicalEncounterService);
+  private readonly destroyRef = inject(DestroyRef);
   private identity: string | null = null;
   private adminIdentity = false;
   private planActive = false;
   private entryPath = '/';
+  private setupRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private setupRetryCount = 0;
+  private readonly onOnlineRetry = () => {
+    if (this.setupRetryCount > 0 && this.authService.hasDoctorchartPlan() && !this.authService.isSuperAdmin()) {
+      this.clearSetupRetry();
+      void this.loadIdentity();
+    }
+  };
   setEntryPath(path: string): void { this.entryPath = path; }
 
+  private clearSetupRetry(): void {
+    if (this.setupRetryTimer !== null) {
+      clearTimeout(this.setupRetryTimer);
+      this.setupRetryTimer = null;
+    }
+  }
+
+  private scheduleSetupRetry(identity: string): void {
+    if (this.setupRetryCount >= 8) return;
+    this.clearSetupRetry();
+    const delays = [1_500, 3_000, 5_000, 10_000, 15_000];
+    const delay = delays[Math.min(this.setupRetryCount, delays.length - 1)];
+    this.setupRetryCount += 1;
+    this.setupRetryTimer = setTimeout(() => {
+      this.setupRetryTimer = null;
+      if (
+        this.authService.currentUser()?.id === identity &&
+        this.authService.hasDoctorchartPlan() &&
+        !this.authService.isSuperAdmin()
+      ) {
+        void this.loadIdentity();
+      }
+    }, delay);
+  }
+
   constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onOnlineRetry);
+    }
+    this.destroyRef.onDestroy(() => {
+      this.clearSetupRetry();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', this.onOnlineRetry);
+      }
+    });
     effect(() => {
       const identity = this.authService.currentUser()?.id ?? null;
       const adminIdentity = this.authService.isSuperAdmin();
@@ -30,6 +73,8 @@ export class SessionCoordinatorService {
       this.adminIdentity = adminIdentity;
       this.planActive = planActive;
       untracked(() => {
+        this.clearSetupRetry();
+        this.setupRetryCount = 0;
         if (adminIdentity || !planActive) this.activePatient.clear();
         this.clinicalEncounters.clear();
         this.doctorProfileService.clearProfile();
@@ -61,8 +106,15 @@ export class SessionCoordinatorService {
       this.doctorProfileService.loadProfile(),
       this.workspaceStore.loadSetup().then(setup => setup ? this.workspaceStore.loadPreferences() : null),
     ]);
-    if (!identity || identity !== this.authService.currentUser()?.id || !this.authService.hasDoctorchartPlan() || this.authService.isSuperAdmin()
-      || results.some(result => result.status === 'rejected')) return;
+    if (!identity || identity !== this.authService.currentUser()?.id || !this.authService.hasDoctorchartPlan() || this.authService.isSuperAdmin()) {
+      return;
+    }
+    if (results.some(result => result.status === 'rejected')) {
+      this.scheduleSetupRetry(identity);
+      return;
+    }
+    this.clearSetupRetry();
+    this.setupRetryCount = 0;
     // Resume a cancelled initial navigation without replacing its requested medical route.
     const path = this.router.url.split(/[?#]/)[0];
     const restoringPrivateEntry = path === '/' && !['/', '/professionals', '/login'].includes(this.entryPath)

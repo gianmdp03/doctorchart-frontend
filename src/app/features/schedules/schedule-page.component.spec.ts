@@ -75,10 +75,10 @@ describe('Schedule editor interaction and concurrency',()=>{
   await c.save();expect(api.save).toHaveBeenCalledTimes(1);
   expect(fixture.nativeElement.querySelector('[data-testid=schedule-version-conflict]')).not.toBeNull();
  });
- it('retries capabilities without discarding entered values',async()=>{
+ it('retries capabilities silently without locking or discarding entered values on transient 503',async()=>{
   const fixture=await create(),c=fixture.componentInstance;c.draft.weekly[0].ranges[0].slotMinutes=45;
   clinics.getCapabilities.mockReturnValueOnce(throwError(()=>({status:503,error:{code:'ENTITLEMENTS_UNAVAILABLE'}})));
-  await c.retryCapabilities();expect(c.canSave()).toBe(false);expect(c.draft.weekly[0].ranges[0].slotMinutes).toBe(45);
+  await c.retryCapabilities();expect(c.canSave()).toBe(true);expect(c.draft.weekly[0].ranges[0].slotMinutes).toBe(45);
   await c.retryCapabilities();expect(c.draft.weekly[0].ranges[0].slotMinutes).toBe(45);expect(c.canSave()).toBe(true);
  });
  it('does not apply a late save to a different selected clinic',async()=>{
@@ -93,7 +93,7 @@ describe('Schedule editor interaction and concurrency',()=>{
   const caps=c.capabilities()!;caps.entitlements.validUntil=new Date(Date.now()-1).toISOString();
   expect(c.canSave()).toBe(false);await c.save();expect(api.save).not.toHaveBeenCalled();
  });
- it('automatically renews expired permissions and preserves the draft while awaiting verification',async()=>{
+ it('automatically renews permissions seamlessly and preserves the draft while awaiting verification',async()=>{
   const fixture=await create(),c=fixture.componentInstance;
   vi.useFakeTimers();
   const expiring=structuredClone(c.capabilities()!);
@@ -107,7 +107,7 @@ describe('Schedule editor interaction and concurrency',()=>{
   const calls=clinics.getCapabilities.mock.calls.length;
   await vi.advanceTimersByTimeAsync(1010);
   expect(clinics.getCapabilities).toHaveBeenCalledTimes(calls+1);
-  expect(c.canSave()).toBe(false);
+  expect(c.canSave()).toBe(true);
   expect(c.draft).toEqual(before);
   const renewed=structuredClone(expiring);
   renewed.entitlements.validUntil=new Date(Date.now()+1000).toISOString();
@@ -120,7 +120,7 @@ describe('Schedule editor interaction and concurrency',()=>{
   expect(c.canSave()).toBe(true);
   expect(api.save).not.toHaveBeenCalled();
  });
- it('keeps the draft and blocks editing when automatic permission renewal fails',async()=>{
+ it('keeps the draft editable on transient renewal failures and blocks immediately on explicit denial',async()=>{
   const fixture=await create(),c=fixture.componentInstance;
   vi.useFakeTimers();
   const expiring=structuredClone(c.capabilities()!);
@@ -133,6 +133,10 @@ describe('Schedule editor interaction and concurrency',()=>{
   const calls=clinics.getCapabilities.mock.calls.length;
   await vi.advanceTimersByTimeAsync(1010);
   expect(clinics.getCapabilities).toHaveBeenCalledTimes(calls+1);
+  expect(c.canEdit()).toBe(true);
+  expect(c.draft).toEqual(before);
+  clinics.getCapabilities.mockReturnValueOnce(throwError(()=>({status:403,error:{code:'CLINIC_MANAGEMENT_DISABLED'}})));
+  await vi.advanceTimersByTimeAsync(1010);
   expect(c.canEdit()).toBe(false);
   expect(c.draft).toEqual(before);
   await c.save();expect(api.save).not.toHaveBeenCalled();

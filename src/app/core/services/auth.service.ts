@@ -90,7 +90,13 @@ export class AuthService {
   private planRefreshGeneration?: number;
   private cancelPlanRefresh?: () => void;
   private lastPlanRefresh = -Infinity;
+  private planRefreshFailures = 0;
   private sessionGeneration = 0;
+  private readonly onPlanOnline = () => {
+    if (!this.destroyed && this.currentUser() && document.visibilityState === 'visible') {
+      void this.refreshPlanQuietly();
+    }
+  };
   private readonly onPlanFocus = () => {
     this.schedulePlanRefresh();
     if (document.visibilityState === 'visible' && Date.now() - this.lastPlanRefresh >= 15_000) {
@@ -224,12 +230,14 @@ export class AuthService {
       this.cancelPlanRefresh?.();
       if (this.isBrowser) {
         window.removeEventListener('focus', this.onPlanFocus);
+        window.removeEventListener('online', this.onPlanOnline);
         document.removeEventListener('visibilitychange', this.onPlanVisibility);
       }
       this.authSubscription?.unsubscribe();
     });
     if (this.isBrowser) {
       window.addEventListener('focus', this.onPlanFocus);
+      window.addEventListener('online', this.onPlanOnline);
       document.addEventListener('visibilitychange', this.onPlanVisibility);
       effect(() => {
         this.currentUser();
@@ -258,14 +266,24 @@ export class AuthService {
   private schedulePlanRefresh(): void {
     clearTimeout(this.planTimer);
     if (this.destroyed || !this.isBrowser || document.visibilityState !== 'visible' || !this.currentUser()) return;
-    this.planTimer = setTimeout(() => void this.refreshPlanQuietly(), 60_000);
+    const retryDelays = [5_000, 10_000, 20_000, 60_000];
+    const delay = this.planRefreshFailures > 0
+      ? retryDelays[Math.min(this.planRefreshFailures - 1, retryDelays.length - 1)]
+      : 60_000;
+    this.planTimer = setTimeout(() => void this.refreshPlanQuietly(), delay);
   }
 
   private async refreshPlanQuietly(): Promise<void> {
     if (!this.currentUser() || this.destroyed || document.visibilityState !== 'visible') return;
-    try { await this.refreshPlan(false); }
-    catch { /* Keep the last server-confirmed session; the next visible check can retry. */ }
-    finally { this.schedulePlanRefresh(); }
+    try {
+      await this.refreshPlan(false);
+      this.planRefreshFailures = 0;
+    } catch {
+      this.planRefreshFailures = Math.min(this.planRefreshFailures + 1, 20);
+      /* Keep the last server-confirmed session; schedule an automatic silent retry with backoff. */
+    } finally {
+      this.schedulePlanRefresh();
+    }
   }
 
   private expiryTime(value: string | null): number {

@@ -44,6 +44,16 @@ export class AccountPlanComponent {
   private readonly owner = this.auth.currentUser()?.id;
   private readonly latestPayment = signal<PlanPayment | null>(null);
   private readonly availablePlans = signal<CatalogOption[]>([]);
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryCount = 0;
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly onResume = () => {
+    if (this.destroy.destroyed || !this.sessionMatches() || this.loading()) return;
+    if (this.billingUnavailable() || this.catalogUnavailable()) {
+      this.retryCount = 0;
+      void this.load(true);
+    }
+  };
 
   protected readonly loading = signal(true);
   protected readonly billingUnavailable = signal(false);
@@ -70,15 +80,45 @@ export class AccountPlanComponent {
   });
 
   constructor() {
-    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.load();
+    if (this.isBrowser) {
+      window.addEventListener('online', this.onResume);
+      window.addEventListener('focus', this.onResume);
+      this.destroy.onDestroy(() => {
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        window.removeEventListener('online', this.onResume);
+        window.removeEventListener('focus', this.onResume);
+      });
+      void this.load();
+    }
   }
 
-  protected async load(): Promise<void> {
-    this.loading.set(true);
-    this.billingUnavailable.set(false);
-    this.catalogUnavailable.set(false);
-    this.latestPayment.set(null);
-    this.availablePlans.set([]);
+  private scheduleSilentRetry(): void {
+    if (!this.isBrowser || this.destroy.destroyed || this.retryCount >= 12) return;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    const delays = [2_000, 4_000, 8_000, 15_000, 30_000];
+    const delay = delays[Math.min(this.retryCount, delays.length - 1)];
+    this.retryCount += 1;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (!this.destroy.destroyed && this.sessionMatches() && (this.billingUnavailable() || this.catalogUnavailable())) {
+        void this.load(true);
+      }
+    }, delay);
+  }
+
+  protected async load(silent = false): Promise<void> {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    if (!silent) {
+      this.retryCount = 0;
+      this.loading.set(true);
+      this.billingUnavailable.set(false);
+      this.catalogUnavailable.set(false);
+      this.latestPayment.set(null);
+      this.availablePlans.set([]);
+    }
 
     const token = this.auth.getAccessToken();
     if (!token || !this.sessionMatches()) {
@@ -94,11 +134,24 @@ export class AccountPlanComponent {
       firstValueFrom(this.http.get<CatalogOption[]>(this.api + 'plans/contextual', options)),
     ]);
     if (this.destroy.destroyed || !this.sessionMatches()) return;
-    if (payment.status === 'fulfilled') this.latestPayment.set(payment.value);
-    else this.billingUnavailable.set(true);
-    if (catalog.status === 'fulfilled') this.availablePlans.set(catalog.value);
-    else this.catalogUnavailable.set(true);
+    if (payment.status === 'fulfilled') {
+      this.latestPayment.set(payment.value);
+      this.billingUnavailable.set(false);
+    } else {
+      this.billingUnavailable.set(true);
+    }
+    if (catalog.status === 'fulfilled') {
+      this.availablePlans.set(catalog.value);
+      this.catalogUnavailable.set(false);
+    } else {
+      this.catalogUnavailable.set(true);
+    }
     this.loading.set(false);
+    if (this.billingUnavailable() || this.catalogUnavailable()) {
+      this.scheduleSilentRetry();
+    } else {
+      this.retryCount = 0;
+    }
   }
 
   protected tierName(tier: string): string {
