@@ -13,6 +13,21 @@
   }
 
   <nav class="turnos-tabs" aria-label="Secciones del módulo de turnos">
+    <a
+      routerLink="/scheduling/setup"
+      class="turnos-tab turnos-tab--setup"
+      [class.is-active]="active() === 'setup'"
+      [class.is-pending]="setupIncomplete()"
+      [attr.aria-current]="active() === 'setup' ? 'page' : null"
+      data-testid="turnos-subnav-setup"
+    >
+      <ng-icon name="lucideListChecks" size="16" aria-hidden="true" />
+      <span>Configurar turnos</span>
+      @if (setupIncomplete() && active() !== 'setup') {
+        <span class="setup-pending-dot" aria-label="Configuración incompleta">Pendiente</span>
+      }
+    </a>
+
     @if (calendarEnabled()) {
       <a
         routerLink="/calendar"

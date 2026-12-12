@@ -403,3 +403,15 @@
   color: var(--dc-brand-ink);
 }
 .clinic-specialties input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--dc-brand); flex: none; }
+
+.clinic-form-page.is-embedded {
+  max-width: none;
+  padding: 0;
+}
+
+.clinic-form-page.is-embedded .page-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--dc-text);
+}

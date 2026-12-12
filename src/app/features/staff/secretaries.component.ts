@@ -1,7 +1,7 @@
 import { PhoneDisplayPipe } from '../../shared/phone-input/phone-display.pipe';
 import { AsyncPipe } from '@angular/common';
 import { PhoneInputComponent } from '../../shared/phone-input/phone-input.component';
-import {Component,DestroyRef,ElementRef,inject,signal,viewChild} from '@angular/core';
+import {Component,DestroyRef,ElementRef,inject,input,output,signal,viewChild} from '@angular/core';
 import {DOCUMENT} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
@@ -23,18 +23,31 @@ import {
 } from '../clinics/capability-resilience';
 import {AuthService} from '../../core/services/auth.service';
 import {StaffAccess,StaffPermission,staffError} from './staff.service';
+import {TurnosReadinessBannerComponent} from '../scheduling/turnos-readiness-banner.component';
 import {TurnosSubnavComponent} from '../scheduling/turnos-subnav.component';
 
 interface StaffAccessList {items:StaffAccess[];capabilities:{manage:boolean;reason:string|null;validUntil:string|null};}
 interface Invitation {url:string;phone:string;expiresAt:string;email:string;emailQueued:boolean;}
-@Component({selector:'app-secretaries',imports:[FormsModule,PhoneDisplayPipe,AsyncPipe,PhoneInputComponent,RouterLink,CdkMenuModule,NgIconComponent,TurnosSubnavComponent],
+@Component({selector:'app-secretaries',imports:[FormsModule,PhoneDisplayPipe,AsyncPipe,PhoneInputComponent,RouterLink,CdkMenuModule,NgIconComponent,TurnosSubnavComponent,TurnosReadinessBannerComponent],
  providers:[provideIcons({lucideArrowLeft,lucideCalendarDays,lucideCheck,lucideCopy,lucideEllipsis,lucideLink2,lucideMessageCircle,lucidePencil,lucideRefreshCw,lucideShieldCheck,lucideUserPlus,lucideUsers,lucideUserRoundX})],styleUrl:'./staff.css',template:`
-<div class="staff-page secretaries">
-  <app-turnos-subnav active="secretaries" />
+<div class="staff-page secretaries" [class.is-embedded]="embedded()">
+  @if (!embedded()) {
+    <app-turnos-subnav active="secretaries" />
+    @if (capabilities() && !clinics().length) {
+      <app-turnos-readiness-banner context="secretaries" />
+    }
+  }
   <header class="page-heading secretaries-heading">
     <div class="team-heading-copy">
       <span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span>
-      <div><h1>Secretaría</h1><p>Invitá a tu equipo administrativo y elegí con claridad qué agendas puede ver o gestionar.</p></div>
+      <div>
+        @if (embedded()) {
+          <h2>Personas con acceso de secretaría</h2>
+        } @else {
+          <h1>Secretaría</h1>
+        }
+        <p>Invitá a tu equipo administrativo y elegí con claridad qué agendas puede ver o gestionar.</p>
+      </div>
     </div>
     <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy() || !canManage()">
       <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
@@ -143,7 +156,11 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
         <div class="empty-state">
           <h3>Primero, creá un consultorio</h3>
           <p class="muted">Cada invitación debe incluir al menos un consultorio o agenda activa.</p>
-          <a routerLink="/clinics" [queryParams]="{ returnTo: '/secretaries' }">Ir a Consultorios y horarios →</a>
+          @if (embedded()) {
+            <button type="button" class="dc-button dc-button--primary primary" (click)="closeDialog(); missingClinicsRequested.emit()">Ir a configurar consultorios</button>
+          } @else {
+            <a routerLink="/clinics" [queryParams]="{ returnTo: '/secretaries' }">Ir a Consultorios y horarios →</a>
+          }
         </div>
       }@else{
         <form ngNativeValidate (ngSubmit)="form.valid && save()" #form="ngForm">
@@ -188,6 +205,9 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
   </dialog>
 </div>`})
 export class SecretariesComponent {
+ readonly embedded = input(false);
+ readonly secretariesChanged = output<StaffAccess[]>();
+ readonly missingClinicsRequested = output<void>();
  readonly formatClinicWithModality = formatClinicWithModality;
  initials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0] ?? '').join('').toLocaleUpperCase('es-AR');
@@ -214,7 +234,7 @@ export class SecretariesComponent {
  private applyCapabilities(caps:StaffAccessList['capabilities']|null,preserveRetry=false){if(this.capRenewalTimer){clearTimeout(this.capRenewalTimer);this.capRenewalTimer=null;}if(!preserveRetry)this.capRetryCount=0;this.capabilities.set(caps);if(caps?.manage){const delay=computeProactiveRenewalDelayMs(caps.validUntil,Date.now());if(delay!==null)this.scheduleCapRenewal(delay,this.capRetryCount);}else if(caps?.reason==='ENTITLEMENTS_UNAVAILABLE'&&this.capRetryCount<MAX_SILENT_CAPABILITY_RETRIES){this.scheduleCapRenewal(capabilityRetryDelayMs(this.capRetryCount+1),this.capRetryCount);}}
  private async refreshCapabilitiesSilently(attempt:number){const generation=this.epoch;const previous=this.capabilities();try{const list=await firstValueFrom(this.http.get<StaffAccessList>(this.base));if(generation!==this.epoch)return;if(list.capabilities?.reason!=='ENTITLEMENTS_UNAVAILABLE'){this.items.set(list.items);this.capRetryCount=0;this.applyCapabilities(list.capabilities);return;}}catch(e){if(generation!==this.epoch)return;if(isAuthOrDenialCapabilityError(e)){this.capRetryCount=0;this.applyCapabilities({manage:false,reason:'SECRETARY_MANAGEMENT_DISABLED',validUntil:null});return;}}if(generation!==this.epoch)return;const nextAttempt=attempt+1;this.capRetryCount=nextAttempt;if(nextAttempt<=MAX_SILENT_CAPABILITY_RETRIES){if(previous?.manage&&hasActivePlanSession(this.auth)){this.capabilities.set({...previous,validUntil:new Date(Date.now()+CAPABILITY_GRACE_EXTENSION_MS).toISOString()});}this.scheduleCapRenewal(capabilityRetryDelayMs(nextAttempt),nextAttempt);return;}this.applyCapabilities({manage:false,reason:'ENTITLEMENTS_UNAVAILABLE',validUntil:null},true);}
  canManage(){const c=this.capabilities();return !!c&&c.manage&&Date.parse(c.validUntil??'')>this.now();}
- async load(){const generation=++this.epoch;try{const [list,first]=await Promise.all([firstValueFrom(this.http.get<StaffAccessList>(this.base)),firstValueFrom(this.clinicsApi.listClinics({size:100,page:0}))]);let all=first.items;for(let page=1;all.length<first.totalElements;page++){const next=await firstValueFrom(this.clinicsApi.listClinics({size:100,page}));all=[...all,...next.items];if(!next.items.length)break;}if(generation!==this.epoch)return;this.items.set(list.items);this.applyCapabilities(list.capabilities);this.error.set('');this.clinics.set(all.filter(c=>c.status!=='ARCHIVED'));if(!this.selected()&&!this.clinicIds.length&&this.clinics().length===1)this.clinicIds=[this.clinics()[0].id];}catch(e){if(generation===this.epoch){this.applyCapabilities(null);this.error.set(staffError(e));}}}
+ async load(){const generation=++this.epoch;try{const [list,first]=await Promise.all([firstValueFrom(this.http.get<StaffAccessList>(this.base)),firstValueFrom(this.clinicsApi.listClinics({size:100,page:0}))]);let all=first.items;for(let page=1;all.length<first.totalElements;page++){const next=await firstValueFrom(this.clinicsApi.listClinics({size:100,page}));all=[...all,...next.items];if(!next.items.length)break;}if(generation!==this.epoch)return;this.items.set(list.items);this.secretariesChanged.emit(list.items);this.applyCapabilities(list.capabilities);this.error.set('');this.clinics.set(all.filter(c=>c.status!=='ARCHIVED'));if(!this.selected()&&!this.clinicIds.length&&this.clinics().length===1)this.clinicIds=[this.clinics()[0].id];}catch(e){if(generation===this.epoch){this.applyCapabilities(null);this.error.set(staffError(e));}}}
  edit(a:StaffAccess){if(this.busy())return;this.selected.set(a);this.clinicIds=[...a.clinicIds];this.permissions=[...a.permissions];this.customPermissions.set(false);this.error.set('');}
  async renew(a:StaffAccess){if(this.busy())return;this.selected.set(null);this.email=a.email;this.name=a.name;this.phone=a.phone??'';this.clinicIds=[...a.clinicIds];this.permissions=[...a.permissions];await this.save();}
  clear(){if(this.busy())return;this.selected.set(null);this.name='';this.email='';this.phone=null;this.clinicIds=this.clinics().length===1?[this.clinics()[0].id]:[];this.permissions=['view','create','cancel','reschedule','status'];this.customPermissions.set(false);}

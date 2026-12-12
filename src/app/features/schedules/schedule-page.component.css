@@ -1266,3 +1266,64 @@ button:disabled {
     transition: none;
   }
 }
+
+.schedule-page.is-embedded {
+  max-width: none;
+  padding: 0;
+}
+
+.guided-advanced-panel {
+  border: 1px solid var(--dc-line);
+  border-radius: var(--dc-radius-card);
+  background: var(--dc-subtle);
+  overflow: hidden;
+}
+
+.guided-advanced-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 50px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--dc-text);
+}
+
+.guided-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+.guided-advanced-summary:focus-visible {
+  outline: 2px solid var(--dc-focus);
+  outline-offset: -2px;
+}
+
+.guided-advanced-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guided-advanced-title ng-icon {
+  color: var(--dc-brand-ink);
+  flex: none;
+}
+
+.guided-advanced-meta {
+  font-size: .8125rem;
+  font-weight: 550;
+  color: var(--dc-text-secondary);
+}
+
+.guided-advanced-body {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-top: 1px solid var(--dc-line);
+  background: var(--dc-paper);
+}

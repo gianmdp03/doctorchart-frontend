@@ -50,6 +50,26 @@ export class BrowserUiStorageService {
     return this.write('sessionStorage', this.scheduleKey(owner, clinic), draft);
   }
 
+  readTurnosSetupProgress(owner: string, workspaceScope: string): string | null {
+    if (!owner || !workspaceScope) return null;
+    return this.read('localStorage', this.turnosSetupKey(owner, workspaceScope));
+  }
+
+  writeTurnosSetupProgress(owner: string, workspaceScope: string, value: string | null): boolean {
+    if (!owner || !workspaceScope) return false;
+    return this.write('localStorage', this.turnosSetupKey(owner, workspaceScope), value);
+  }
+
+  readGoogleOAuthReturn(owner: string): string | null {
+    if (!owner) return null;
+    return this.read('sessionStorage', this.googleOAuthReturnKey(owner));
+  }
+
+  writeGoogleOAuthReturn(owner: string, value: string | null): boolean {
+    if (!owner) return false;
+    return this.write('sessionStorage', this.googleOAuthReturnKey(owner), value);
+  }
+
   listScheduleDrafts(owner: string): { clinicId: string; serialized: string }[] {
     if (!this.isBrowser || !owner) return [];
     const prefix = this.scheduleKey(owner, '');
@@ -73,6 +93,14 @@ export class BrowserUiStorageService {
 
   private scheduleKey(owner: string, clinic: string): string {
     return `doctorchart_schedule_draft:${encodeURIComponent(owner)}:${encodeURIComponent(clinic)}`;
+  }
+
+  private turnosSetupKey(owner: string, workspaceScope: string): string {
+    return `doctorchart_turnos_setup:${encodeURIComponent(owner)}:${encodeURIComponent(workspaceScope)}`;
+  }
+
+  private googleOAuthReturnKey(owner: string): string {
+    return `doctorchart_google_oauth_return:${encodeURIComponent(owner)}`;
   }
 
   private read(kind: 'localStorage' | 'sessionStorage', key: string): string | null {

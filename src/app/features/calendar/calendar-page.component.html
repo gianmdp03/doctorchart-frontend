@@ -30,6 +30,7 @@
     </header>
   } @else {
     <app-turnos-subnav active="calendar" />
+    <app-turnos-readiness-banner context="calendar" />
   }
 
   <header class="agenda-heading">
@@ -341,9 +342,12 @@
       </div>
     } @else if (!staff && !clinics().length && !error()) {
       <div class="empty">
-        <h2>Configurá tu primera agenda</h2>
-        <p>Creá un consultorio o activá tu teleconsulta y cargá sus horarios habituales.</p>
-        <a class="dc-button dc-button--primary primary empty-cta" routerLink="/clinics">Ir a Consultorios y horarios</a>
+        <h2>Configurá tu sistema de turnos</h2>
+        <p>Necesitás al menos un consultorio presencial o teleconsulta con horarios cargados para empezar a agendar turnos y publicar tus reservas online.</p>
+        <div class="empty-actions">
+          <a class="dc-button dc-button--primary primary empty-cta" routerLink="/scheduling/setup">Configurar turnos</a>
+          <a class="dc-button dc-button--secondary empty-cta" routerLink="/clinics">Gestionar manualmente</a>
+        </div>
       </div>
     }
 

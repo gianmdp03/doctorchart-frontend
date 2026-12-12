@@ -25,13 +25,13 @@
         <h1 id="google-callback-heading">Cuenta de <span translate="no">Google</span> vinculada</h1>
         <p class="callback-copy" role="status" aria-live="polite">
           @if (connectedEmail(); as email) {
-            Conectamos <strong class="email-token" translate="no">{{ email }}</strong> para generar enlaces de <span translate="no">Google Meet</span>. Redirigiendo a Consultorios y teleconsulta…
+            Conectamos <strong class="email-token" translate="no">{{ email }}</strong> para generar enlaces de <span translate="no">Google Meet</span>. Redirigiendo a {{ returnLabel() }}…
           } @else {
             Ya podés activar y publicar tus teleconsultas con <span translate="no">Google Meet</span>. Redirigiendo…
           }
         </p>
         <div class="callback-actions">
-          <a class="dc-button dc-button--primary" routerLink="/clinics">Ir a Consultorios y teleconsulta</a>
+          <a class="dc-button dc-button--primary" [href]="returnUrl()" (click)="navigateBack($event)">Ir a {{ returnLabel() }}</a>
         </div>
       }
       @case ('cancelled') {
@@ -43,7 +43,7 @@
           <button type="button" class="dc-button dc-button--primary" [disabled]="retrying()" (click)="retryConnect()">
             {{ retrying() ? 'Redirigiendo a Google…' : 'Intentar vincular nuevamente' }}
           </button>
-          <a class="dc-button dc-button--secondary" routerLink="/clinics">Volver a Consultorios y teleconsulta</a>
+          <a class="dc-button dc-button--secondary" [href]="returnUrl()" (click)="navigateBack($event)">Volver a {{ returnLabel() }}</a>
         </div>
       }
       @case ('error') {
@@ -53,7 +53,7 @@
           <button type="button" class="dc-button dc-button--primary" [disabled]="retrying()" (click)="retryConnect()">
             {{ retrying() ? 'Redirigiendo a Google…' : 'Reintentar vinculación' }}
           </button>
-          <a class="dc-button dc-button--secondary" routerLink="/clinics">Volver a Consultorios y teleconsulta</a>
+          <a class="dc-button dc-button--secondary" [href]="returnUrl()" (click)="navigateBack($event)">Volver a {{ returnLabel() }}</a>
         </div>
       }
     }

@@ -9,11 +9,13 @@ import {
   lucideChevronRight,
   lucideContact,
   lucideGlobe,
+  lucideListChecks,
 } from '@ng-icons/lucide';
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 import { WorkspaceStore } from '../../core/services/workspace.store';
+import { TurnosSetupService } from './turnos-setup.service';
 
-export type TurnosSection = 'calendar' | 'clinics' | 'schedules' | 'publication' | 'secretaries';
+export type TurnosSection = 'setup' | 'calendar' | 'clinics' | 'schedules' | 'publication' | 'secretaries';
 
 @Component({
   selector: 'app-turnos-subnav',
@@ -27,6 +29,7 @@ export type TurnosSection = 'calendar' | 'clinics' | 'schedules' | 'publication'
       lucideChevronRight,
       lucideContact,
       lucideGlobe,
+      lucideListChecks,
     }),
   ],
   templateUrl: './turnos-subnav.component.html',
@@ -37,6 +40,11 @@ export class TurnosSubnavComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly workspace = inject(WorkspaceStore);
+  private readonly setup = inject(TurnosSetupService, { optional: true });
+
+  readonly setupIncomplete = computed(
+    () => !!this.setup?.loaded() && !this.setup.readiness().initialSetupCompleted,
+  );
 
   readonly active = input.required<TurnosSection>();
   readonly backUrl = input<string | null>(null);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
@@ -120,6 +120,19 @@ export class WeeklyScheduleOverviewComponent {
   readonly loading = input(false);
   readonly returnTo = input('/schedules');
   readonly compact = input(false);
+  readonly embedded = input(false);
+  readonly interceptEdit = input(false);
+  readonly editAgenda = output<{ clinicId: string; teleconsultationContextId?: string }>();
+
+  onAgendaEditClick(event: MouseEvent, clinicId: string, teleconsultationContextId?: string): void {
+    if (!this.interceptEdit()) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    this.editAgenda.emit({
+      clinicId,
+      ...(teleconsultationContextId ? { teleconsultationContextId } : {}),
+    });
+  }
 
   readonly modalityFilter = signal<'ALL' | AppointmentModality>('ALL');
   readonly specialtyFilter = signal<string>('ALL');

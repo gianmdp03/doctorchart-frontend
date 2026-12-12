@@ -1,5 +1,6 @@
 <div class="clinics-page">
   <app-turnos-subnav active="clinics" />
+  <app-turnos-readiness-banner context="clinics" />
 
   <header class="page-header">
     <div class="section-copy">
@@ -398,7 +399,10 @@
                 Ver todos los consultorios
               </button>
             } @else if (canCreate()) {
-              <button type="button" class="dc-button dc-button--primary btn-primary" (click)="navigateToCreate()">
+              <a class="dc-button dc-button--primary btn-primary" routerLink="/scheduling/setup">
+                <span>Configurar turnos</span>
+              </a>
+              <button type="button" class="dc-button btn-secondary" (click)="navigateToCreate()">
                 <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
                 <span>Crear primer consultorio</span>
               </button>

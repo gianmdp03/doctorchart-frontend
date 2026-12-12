@@ -1,7 +1,7 @@
 import { InteractionStatusService } from '../../core/services/interaction-status.service';
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { ClinicalContextService } from '../../core/services/clinical-context.service';
-import { Component, DestroyRef, computed, untracked, effect, inject, signal, viewChildren } from '@angular/core';
+import { Component, DestroyRef, computed, untracked, effect, inject, input, output, signal, viewChildren } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -62,6 +62,7 @@ import {
 import { addDays, civilDate, localTime, offsetLabel } from '../calendar/bookings.models';
 import { SchedulesService } from './schedules.service';
 import { TurnosNavService } from '../scheduling/turnos-nav.service';
+import { TurnosReadinessBannerComponent } from '../scheduling/turnos-readiness-banner.component';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 import { WeeklyScheduleOverviewComponent } from '../scheduling/weekly-schedule-overview.component';
 
@@ -112,6 +113,7 @@ function emptyDraft(): Draft {
     TimePickerComponent,
     NgIconComponent,
     TurnosSubnavComponent,
+    TurnosReadinessBannerComponent,
     WeeklyScheduleOverviewComponent,
   ],
   providers: [
@@ -134,7 +136,17 @@ function emptyDraft(): Draft {
   styleUrl: './schedule-page.component.css',
 })
 export class SchedulePageComponent {
+  readonly embedded = input(false);
+  readonly clinicIdInput = input<string | null>(null);
+  readonly teleconsultationContextIdInput = input<string | null>(null);
+  readonly scheduleSaved = output<ClinicSchedule>();
+  readonly dirtyChange = output<boolean>();
+
   readonly durationPresets = [15, 20, 30, 45, 60] as const;
+
+  hasExceptionErrors(): boolean {
+    return this.draft.exceptions.some(exception => !!this.exceptionDateError(exception) || !!this.rangesError(exception.ranges));
+  }
 
   // Presentation only: the overview reflects the same scoped blocks as the editor.
   visibleRanges(day: ScheduleDay): ScheduleRange[] {
@@ -218,7 +230,9 @@ export class SchedulePageComponent {
   readonly teleconsultationScope = computed(() => {
     if (!this.isTeleconsultation()) return null;
     const active =
-      this.clinicalContext.id() ?? this.route.snapshot?.queryParamMap?.get('teleconsultationContextId');
+      this.teleconsultationContextIdInput() ??
+      this.clinicalContext.id() ??
+      this.route.snapshot?.queryParamMap?.get('teleconsultationContextId');
     return this.readySpecialties().find(context => context.id === String(active)) ?? null;
   });
   readonly configuredSpecialties = signal(new Set<string>());
@@ -395,8 +409,23 @@ export class SchedulePageComponent {
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      if (this.embedded()) return;
       this.id = params.get('id') ?? '';
       void this.load();
+    });
+    effect(() => {
+      if (!this.embedded()) return;
+      const targetId = this.clinicIdInput() ?? '';
+      untracked(() => {
+        if (targetId !== this.id || (!this.clinic() && !this.busy() && targetId)) {
+          this.id = targetId;
+          void this.load();
+        }
+      });
+    });
+    effect(() => {
+      const dirty = this.draftStatus() === 'stored';
+      if (this.embedded()) this.dirtyChange.emit(dirty);
     });
     effect(() => {
       const next = this.auth.currentUser()?.id ?? null;
@@ -866,6 +895,7 @@ export class SchedulePageComponent {
       this.apply(result);
       this.interaction.notifySuccess('La agenda se guardó correctamente.');
       this.availability.set(null);
+      if (this.embedded()) this.scheduleSaved.emit(result);
     } catch (e) {
       if (!this.current(generation, owner, id)) return;
       const parsed = parseClinicHttpError(e, 'No pudimos guardar. Los campos ingresados se conservaron.');

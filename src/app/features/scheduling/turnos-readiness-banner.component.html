@@ -1,0 +1,50 @@
+@if (variant() !== 'none') {
+  <section
+    class="readiness-banner"
+    [class.is-initial]="variant() === 'initial'"
+    [class.is-publication]="variant() === 'partial_publication'"
+    [class.is-compact]="compact()"
+    role="status"
+    [attr.data-testid]="'turnos-readiness-' + variant()"
+  >
+    <div class="readiness-main">
+      <span class="readiness-icon" aria-hidden="true">
+        <ng-icon [name]="variant() === 'partial_publication' ? 'lucideGlobe' : 'lucideListChecks'" size="20" />
+      </span>
+      <div class="readiness-copy">
+        <h2>{{ heading() }}</h2>
+        <p>{{ description() }}</p>
+        @if (variant() !== 'partial_publication') {
+          <div class="readiness-checklist" aria-label="Progreso de configuración">
+            <span class="check-item" [class.is-done]="readiness().hasOperationalModality">
+              <ng-icon [name]="readiness().hasOperationalModality ? 'lucideCheckCircle2' : 'lucideAlertCircle'" size="14" aria-hidden="true" />
+              <span>Modalidades</span>
+            </span>
+            <span class="check-item" [class.is-done]="readiness().hasConfiguredSchedule">
+              <ng-icon [name]="readiness().hasConfiguredSchedule ? 'lucideCheckCircle2' : 'lucideAlertCircle'" size="14" aria-hidden="true" />
+              <span>Horarios</span>
+            </span>
+            @if (readiness().onlineBookingAvailable) {
+              <span class="check-item" [class.is-done]="readiness().onlineBookingReadiness === 'published_active'">
+                <ng-icon [name]="readiness().onlineBookingReadiness === 'published_active' ? 'lucideCheckCircle2' : 'lucideAlertCircle'" size="14" aria-hidden="true" />
+                <span>Reservas online</span>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="readiness-actions">
+      <a
+        class="dc-button dc-button--primary"
+        routerLink="/scheduling/setup"
+        [queryParams]="{ step: targetStep() }"
+        data-testid="readiness-setup-cta"
+      >
+        <span>{{ ctaLabel() }}</span>
+        <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+      </a>
+    </div>
+  </section>
+}

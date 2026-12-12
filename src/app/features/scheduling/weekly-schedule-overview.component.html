@@ -10,12 +10,14 @@
       </p>
     </div>
 
-    <div class="overview-actions">
-      <a class="overview-calendar-link" routerLink="/calendar" [queryParams]="calendarQueryParams()">
-        <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
-        <span>Ver en Agenda de turnos</span>
-      </a>
-    </div>
+    @if (!embedded()) {
+      <div class="overview-actions">
+        <a class="overview-calendar-link" routerLink="/calendar" [queryParams]="calendarQueryParams()">
+          <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
+          <span>Ver en Agenda de turnos</span>
+        </a>
+      </div>
+    }
   </header>
 
   <div class="overview-toolbar">
@@ -86,6 +88,7 @@
             class="missing-link"
             [routerLink]="['/clinics', item.clinicId, 'schedule']"
             [queryParams]="item.queryParams"
+            (click)="onAgendaEditClick($event, item.clinicId, item.modality === 'TELECONSULTATION' ? item.queryParams['teleconsultationContextId'] : undefined)"
           >
             <ng-icon [name]="item.modality === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
             <span>{{ item.label }}</span>
@@ -138,6 +141,7 @@
                     [class.is-inactive]="block.inactive"
                     [routerLink]="['/clinics', block.clinicId, 'schedule']"
                     [queryParams]="block.queryParams"
+                    (click)="onAgendaEditClick($event, block.clinicId, block.modality === 'TELECONSULTATION' ? block.specialtyContextId : undefined)"
                     [attr.aria-label]="'Editar horario ' + day.label + ' ' + block.start + ' a ' + block.end + ' en ' + block.clinicName"
                   >
                     <div class="block-time-row">

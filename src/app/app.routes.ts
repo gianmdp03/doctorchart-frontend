@@ -246,6 +246,21 @@ const baseRoutes: Routes = [
     loadComponent:()=>import('./features/calendar/calendar-page.component').then(m=>m.CalendarPageComponent),
   },
   {
+    path: 'scheduling/setup',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
+    canDeactivate: [
+      (component: import('./features/scheduling/turnos-setup-wizard.component').TurnosSetupWizardComponent, currentRoute, currentState, nextState) =>
+        import('./features/scheduling/turnos-setup-wizard.component').then(m =>
+          m.turnosSetupCanDeactivateGuard(component, currentRoute, currentState, nextState),
+        ),
+    ],
+    loadComponent: () =>
+      import('./features/scheduling/turnos-setup-wizard.component').then(
+        (m) => m.TurnosSetupWizardComponent,
+      ),
+  },
+  {
     path: 'clinics',
     runGuardsAndResolvers: 'always',
     canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
@@ -348,6 +363,7 @@ const pageTitles: Record<string, string> = {
   'onboarding/setup': 'Configuración de fichas y consultas',
   'plan-required': 'Plan requerido',
   'booking-publication': 'Reservas online',
+  'scheduling/setup': 'Configurar turnos',
   calendar: 'Agenda de turnos',
   clinics: 'Consultorios y teleconsulta',
   'clinics/google-callback': 'Vinculación con Google Meet',

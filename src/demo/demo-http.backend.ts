@@ -1411,6 +1411,7 @@ export class DemoHttpBackend implements HttpBackend {
     const isTurnosPath =
       path.startsWith('/clinics') ||
       path.startsWith('/teleconsultations') ||
+      path.startsWith('/integrations/google') ||
       path.startsWith('/bookings') ||
       path.startsWith('/booking-publication') ||
       path.startsWith('/secretaries') ||

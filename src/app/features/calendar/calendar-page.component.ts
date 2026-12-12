@@ -83,6 +83,7 @@ import { AgendaComponent, type AgendaView } from './agenda.component';
 import type { AgendaDay } from './agenda-timeline';
 import { staffError } from '../staff/staff.service';
 import { TurnosNavService } from '../scheduling/turnos-nav.service';
+import { TurnosReadinessBannerComponent } from '../scheduling/turnos-readiness-banner.component';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 
 interface Slot {
@@ -115,6 +116,7 @@ export interface ActiveFilterChip {
     StaffAccountComponent,
     NgIconComponent,
     TurnosSubnavComponent,
+    TurnosReadinessBannerComponent,
   ],
   providers: [
     StaffAgenda,

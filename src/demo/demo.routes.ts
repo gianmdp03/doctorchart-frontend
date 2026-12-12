@@ -144,6 +144,16 @@ const baseDemoRoutes: Routes = [
       ),
   },
   {
+    path: 'scheduling/setup',
+    title: 'Configurar turnos (Vista visual) | DemoChart',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorOnboardingGuard],
+    loadComponent: () =>
+      import('../app/features/scheduling/turnos-setup-wizard.component').then(
+        (m) => m.TurnosSetupWizardComponent,
+      ),
+  },
+  {
     path: 'calendar',
     title: 'Agenda de turnos (Vista visual) | DemoChart',
     runGuardsAndResolvers: 'always',

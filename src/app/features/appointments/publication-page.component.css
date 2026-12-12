@@ -309,3 +309,106 @@ p { margin: 6px 0 0; }
   h1 { font-size: 1.5rem; }
   .offer-list strong { width: 100%; }
 }
+
+.publication-page.is-embedded {
+  max-width: none;
+  padding-bottom: 0;
+}
+
+.embedded-publication {
+  display: grid;
+  gap: 16px;
+}
+
+.embedded-publication > .publication-overview,
+.embedded-publication > .publication-panel {
+  margin-bottom: 0;
+}
+
+.embedded-section fieldset {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.embedded-section legend {
+  font-size: .9375rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
+.embedded-questions-disclosure {
+  padding: 0;
+  overflow: hidden;
+}
+
+.embedded-questions-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 52px;
+  padding: 14px clamp(16px, 2.5vw, 22px);
+  cursor: pointer;
+  list-style: none;
+}
+
+.embedded-questions-summary::-webkit-details-marker { display: none; }
+.embedded-questions-summary strong { display: block; font-size: .9375rem; color: var(--dc-text); }
+.embedded-questions-summary small { display: block; margin-top: 2px; }
+
+.embedded-questions-count {
+  padding: 4px 10px;
+  border-radius: var(--dc-radius-pill);
+  background: var(--dc-raised);
+  color: var(--dc-text-secondary);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.embedded-questions-body {
+  padding: 0 clamp(16px, 2.5vw, 22px) clamp(16px, 2.5vw, 22px);
+  border-top: 1px solid var(--dc-line);
+}
+
+.embedded-questions-body fieldset {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.embedded-questions-body legend {
+  font-size: .9375rem;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.embedded-publish-box {
+  background: var(--dc-subtle);
+}
+
+.embedded-publish-actions {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.embedded-pause-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--dc-radius-control);
+  border: 1px solid color-mix(in srgb, var(--dc-caution) 35%, var(--dc-line));
+  background: var(--dc-caution-soft);
+  color: var(--dc-caution);
+  font-size: .875rem;
+  font-weight: 550;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }

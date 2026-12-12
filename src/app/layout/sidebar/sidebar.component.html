@@ -54,6 +54,18 @@
 
     @if (schedulingMenuVisible()) {
       <div class="nav-group-label" [class.sr-only]="isCollapsed() && !narrowViewport">Turnos</div>
+      <a
+        routerLink="/scheduling/setup"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        class="nav-item"
+        title="Configurar turnos"
+        aria-label="Configurar turnos"
+        data-testid="sidebar-turnos-setup-link"
+      >
+        <ng-icon name="lucideListChecks" class="nav-icon" aria-hidden="true" />
+        <span class="nav-label">Configurar turnos</span>
+      </a>
       @if (calendarEnabled()) {
         <a routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Agenda de turnos" data-testid="sidebar-calendar-link">
           <ng-icon name="lucideCalendarClock" class="nav-icon" aria-hidden="true" /><span class="nav-label">Agenda de turnos</span>

@@ -5,8 +5,12 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
+  input,
+  output,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -120,11 +124,18 @@ function clinicTimezoneValidator(): ValidatorFn {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClinicFormPageComponent implements OnInit {
+  readonly embedded = input(false);
+  readonly clinicIdInput = input<string | null>(null);
+  readonly saved = output<Clinic>();
+  readonly cancelled = output<void>();
+  readonly statusChanged = output<Clinic>();
+  readonly dirtyChange = output<boolean>();
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly interaction = inject(InteractionStatusService);
   private readonly fb = inject(FormBuilder);
-  private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router);
   private readonly clinicsService = inject(ClinicsService);
   private readonly auth = inject(AuthService);
@@ -224,6 +235,11 @@ export class ClinicFormPageComponent implements OnInit {
   clearLocality(): void { this.form.controls.city.setValue(''); }
 
   constructor() {
+    effect(() => {
+      if (!this.embedded()) return;
+      const id = this.clinicIdInput();
+      untracked(() => this.initializeMode(id));
+    });
     if (typeof window !== 'undefined') {
       window.addEventListener('online', this.onCapabilitiesResume);
       window.addEventListener('focus', this.onCapabilitiesResume);
@@ -306,35 +322,47 @@ export class ClinicFormPageComponent implements OnInit {
         });
     }
 
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params.get('id');
-      this.submissionAttempted.set(false);
-      this.submitError.set(null);
-      this.submitFeedback.set(null);
-      this.versionConflict.set(false);
-      this.serverFieldErrors.set({});
+    this.form.statusChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.embedded()) this.dirtyChange.emit(this.form.dirty);
+      });
 
-      if (id !== null) {
-        this.isEditMode.set(true);
-        this.clinicId.set(id);
-        void this.loadForEdit(id);
-      } else {
-        this.isEditMode.set(false);
-        this.clinicId.set(null);
-        this.clinic.set(null);
-        this.virtualDraft.set(this.route.snapshot?.queryParamMap?.get('modality') === 'teleconsultation');
-        this.form.reset({
-          name: this.isVirtual() ? 'Teleconsulta' : '',
-          country: DEFAULT_CLINIC_COUNTRY,
-          province: '',
-          city: '',
-          address: '',
-          timezone: DEFAULT_CLINIC_TIMEZONE,
-        });
-        this.setLocationControls(this.isVirtual());
-        void this.loadCapabilitiesOnly();
-      }
-    });
+    if (!this.embedded() && this.route) {
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+        this.initializeMode(params.get('id'));
+      });
+    }
+  }
+
+  private initializeMode(id: string | null): void {
+    this.submissionAttempted.set(false);
+    this.submitError.set(null);
+    this.submitFeedback.set(null);
+    this.versionConflict.set(false);
+    this.serverFieldErrors.set({});
+    if (this.embedded()) this.dirtyChange.emit(false);
+
+    if (id !== null) {
+      this.isEditMode.set(true);
+      this.clinicId.set(id);
+      void this.loadForEdit(id);
+    } else {
+      this.isEditMode.set(false);
+      this.clinicId.set(null);
+      this.clinic.set(null);
+      this.virtualDraft.set(!this.embedded() && this.route?.snapshot?.queryParamMap?.get('modality') === 'teleconsultation');
+      this.form.reset({
+        name: this.isVirtual() ? 'Teleconsulta' : '',
+        country: DEFAULT_CLINIC_COUNTRY,
+        province: '',
+        city: '',
+        address: '',
+        timezone: DEFAULT_CLINIC_TIMEZONE,
+      });
+      this.setLocationControls(this.isVirtual());
+      void this.loadCapabilitiesOnly();
+    }
   }
 
   private currentOwnerId(): string | null {
@@ -486,6 +514,7 @@ export class ClinicFormPageComponent implements OnInit {
 
   toggleSpecialty(id: string): void {
     this.selectedSpecialtyIds.update(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
+    if (this.embedded()) this.dirtyChange.emit(true);
   }
 
   async loadCapabilitiesOnly(): Promise<void> {
@@ -755,8 +784,14 @@ export class ClinicFormPageComponent implements OnInit {
           return;
         }
         this.clinic.set(created);
+        this.form.markAsPristine();
+        if (this.embedded()) this.dirtyChange.emit(false);
         this.interaction.notifySuccess(virtual ? 'La agenda de teleconsultas se creó correctamente.' : 'El consultorio se creó correctamente.');
-        void this.router.navigate(virtual ? ['/clinics', created.id, 'schedule'] : ['/clinics']);
+        if (this.embedded()) {
+          this.saved.emit(created);
+        } else {
+          void this.router.navigate(virtual ? ['/clinics', created.id, 'schedule'] : ['/clinics']);
+        }
         return;
       }
 
@@ -773,8 +808,12 @@ export class ClinicFormPageComponent implements OnInit {
         return;
       }
       this.applyServerClinicToForm(updated);
+      if (this.embedded()) this.dirtyChange.emit(false);
       this.interaction.notifySuccess('Los datos del consultorio se guardaron correctamente.');
       await this.refreshCapabilitiesSilently(opGen, opOwner, opEditMode, opClinicId);
+      if (this.embedded()) {
+        this.saved.emit(updated);
+      }
     } catch (error) {
       if (!isMutationCurrent()) {
         return;
@@ -841,6 +880,9 @@ export class ClinicFormPageComponent implements OnInit {
         `El estado se actualizó a ${formatClinicStatusLabel(updated.status)}.${preservedBookingsNotice(updated)}`,
       );
       await this.refreshCapabilitiesSilently(opGen, opOwner, true, opClinicId);
+      if (this.embedded()) {
+        this.statusChanged.emit(updated);
+      }
     } catch (error) {
       if (!isMutationCurrent()) {
         return;

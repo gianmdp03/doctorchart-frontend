@@ -103,6 +103,33 @@
   flex: none;
 }
 
+.turnos-tab--setup {
+  color: var(--dc-brand-ink);
+  border-color: color-mix(in srgb, var(--dc-brand) 28%, transparent);
+  background: color-mix(in srgb, var(--dc-brand-soft) 55%, transparent);
+}
+
+.turnos-tab--setup:hover {
+  background: var(--dc-brand-soft);
+  border-color: var(--dc-brand);
+  color: var(--dc-brand-ink);
+}
+
+.turnos-tab--setup.is-active {
+  background: var(--dc-paper);
+  border-color: var(--dc-brand);
+  color: var(--dc-brand-ink);
+}
+
+.setup-pending-dot {
+  padding: 1px 6px;
+  border-radius: var(--dc-radius-pill);
+  background: var(--dc-caution-soft);
+  color: var(--dc-caution);
+  font-size: .6875rem;
+  font-weight: 700;
+}
+
 @media (max-width: 640px) {
   .turnos-chrome {
     margin-bottom: 14px;

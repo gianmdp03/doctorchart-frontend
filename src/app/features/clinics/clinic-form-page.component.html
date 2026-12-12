@@ -1,14 +1,20 @@
-<div class="clinic-form-page">
-  <app-turnos-subnav
-    active="clinics"
-    [backUrl]="returnDestination().url"
-    [backLabel]="returnDestination().label"
-    [currentTrail]="pageTitle()"
-  />
+<div class="clinic-form-page" [class.is-embedded]="embedded()">
+  @if (!embedded()) {
+    <app-turnos-subnav
+      active="clinics"
+      [backUrl]="returnDestination().url"
+      [backLabel]="returnDestination().label"
+      [currentTrail]="pageTitle()"
+    />
+  }
 
   <header class="page-header">
     <div class="header-main">
-      <h1>{{ pageTitle() }}</h1>
+      @if (embedded()) {
+        <h2>{{ pageTitle() }}</h2>
+      } @else {
+        <h1>{{ pageTitle() }}</h1>
+      }
       <p class="subtitle">
         @if (isVirtual()) {
           Configurá el nombre y la zona horaria de tu atención virtual.
@@ -38,7 +44,7 @@
           <p role="status">Si desactivás esta agenda, {{ count === 1 ? 'el turno futuro seguirá visible' : 'los ' + count + ' turnos futuros seguirán visibles' }} en el calendario.</p>
         }
         <div class="status-actions">
-          @if (current.status !== 'ARCHIVED') {
+          @if (!embedded() && current.status !== 'ARCHIVED') {
             <a
               class="dc-button btn-secondary btn-sm"
               [routerLink]="['/clinics', current.id, 'schedule']"
@@ -412,7 +418,11 @@
       }
 
       <footer class="form-footer">
-        <a routerLink="/clinics" class="dc-button btn-secondary">Cancelar</a>
+        @if (embedded()) {
+          <button type="button" class="dc-button btn-secondary" [disabled]="isSubmitting()" (click)="cancelled.emit()">Cancelar</button>
+        } @else {
+          <a routerLink="/clinics" class="dc-button btn-secondary">Cancelar</a>
+        }
         <button
           type="submit"
           class="dc-button dc-button--primary btn-primary"

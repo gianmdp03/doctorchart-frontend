@@ -1,0 +1,1187 @@
+<div class="setup-shell">
+  <header class="setup-topbar">
+    <div class="setup-topbar-copy">
+      <div class="setup-topbar-title-row">
+        <span class="setup-mode-pill" [class.is-complete]="readiness().initialSetupCompleted">
+          @if (readiness().initialSetupCompleted) {
+            <ng-icon name="lucideCheckCircle2" size="14" aria-hidden="true" />
+            <span>Sistema de turnos configurado</span>
+          } @else if (readiness().mode === 'resume_partial') {
+            <ng-icon name="lucideClock" size="14" aria-hidden="true" />
+            <span>Configuración en progreso</span>
+          } @else {
+            <ng-icon name="lucideListChecks" size="14" aria-hidden="true" />
+            <span>Configuración guiada de turnos</span>
+          }
+        </span>
+        <span class="setup-progress-text tabular-nums" aria-live="polite">
+          {{ readiness().mandatoryCompletedCount }} de {{ readiness().mandatoryTotalCount }} requisitos obligatorios listos ({{ readiness().progressPercent }}%)
+        </span>
+      </div>
+      <div
+        class="setup-progress-track"
+        role="progressbar"
+        aria-label="Progreso de requisitos obligatorios de turnos"
+        [attr.aria-valuenow]="readiness().progressPercent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div class="setup-progress-fill" [style.width.%]="readiness().progressPercent"></div>
+      </div>
+    </div>
+
+    <div class="setup-topbar-actions">
+      <button
+        type="button"
+        class="dc-button dc-button--quiet refresh-state-btn"
+        aria-label="Actualizar estado de configuración"
+        title="Actualizar estado"
+        (click)="setup.load(true)"
+        [disabled]="setup.loading()"
+      >
+        <ng-icon name="lucideRefreshCw" size="15" aria-hidden="true" />
+        <span class="refresh-state-label">Actualizar</span>
+      </button>
+      <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()">
+        <ng-icon name="lucideArrowLeft" size="15" aria-hidden="true" />
+        <span>{{ readiness().initialSetupCompleted ? 'Volver a Turnos' : 'Salir' }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (setup.loadError(); as err) {
+    <div class="setup-alert setup-alert--danger" role="alert">
+      <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
+      <span>{{ err }}</span>
+      <button type="button" class="dc-button dc-button--secondary" (click)="setup.load(true)">Reintentar</button>
+    </div>
+  }
+
+  @if (pendingStepTransition(); as targetStep) {
+    <section class="setup-alert setup-alert--warning" role="alert" aria-label="Cambios sin guardar">
+      <ng-icon name="lucideAlertCircle" size="18" aria-hidden="true" />
+      <div class="setup-alert-body">
+        <strong>Tenés cambios sin guardar en este paso</strong>
+        <p>Guardá tus cambios antes de cambiar de paso para no perderlos, o continuá igualmente.</p>
+      </div>
+      <div class="setup-alert-actions">
+        <button type="button" class="dc-button dc-button--secondary" (click)="cancelPendingStepTransition()">
+          Quedarme aquí
+        </button>
+        <button type="button" class="dc-button dc-button--primary" (click)="confirmPendingStepTransition()">
+          Continuar sin guardar
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="setup-layout">
+    <nav class="setup-rail" aria-label="Pasos del asistente de configuración de turnos">
+      <ol class="step-list">
+        @for (step of steps(); track step.key) {
+          <li class="step-list-item">
+            <button
+              type="button"
+              class="step-nav-btn"
+              [class.is-current]="currentStep() === step.key"
+              [class.is-completed]="step.status === 'completed'"
+              [class.is-attention]="step.status === 'needs_attention'"
+              [class.is-unavailable]="step.status === 'unavailable'"
+              [attr.aria-current]="currentStep() === step.key ? 'step' : null"
+              [attr.data-testid]="'wizard-step-nav-' + step.key"
+              (click)="goToStep(step.key)"
+            >
+              <span class="step-badge" aria-hidden="true">
+                @if (step.status === 'completed') {
+                  <ng-icon name="lucideCheck" size="14" />
+                } @else if (step.status === 'needs_attention') {
+                  <ng-icon name="lucideAlertCircle" size="14" />
+                } @else if (step.status === 'unavailable') {
+                  <ng-icon name="lucideLock" size="13" />
+                } @else {
+                  <span class="tabular-nums">{{ step.number }}</span>
+                }
+              </span>
+              <span class="step-nav-copy">
+                <span class="step-nav-title-row">
+                  <span class="step-nav-title">{{ step.shortTitle }}</span>
+                  @if (step.required) {
+                    <span class="step-tag step-tag--required">Obligatorio</span>
+                  } @else if (step.key === 'teleconsultation' || step.key === 'secretaries') {
+                    <span class="step-tag step-tag--optional">Opcional</span>
+                  }
+                </span>
+                <span class="step-nav-meta">{{ step.statusLabel }} · {{ step.summary }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <main class="setup-workspace" [attr.aria-busy]="setup.loading()">
+      @if (setup.loading() && !setup.loaded()) {
+        <div class="setup-skeleton" role="status" aria-live="polite">
+          <div class="skeleton-line skeleton-line--lg"></div>
+          <div class="skeleton-line skeleton-line--md"></div>
+          <div class="skeleton-grid">
+            <div class="skeleton-block"></div>
+            <div class="skeleton-block"></div>
+            <div class="skeleton-block"></div>
+          </div>
+          <p class="muted">Cargando tu configuración real de consultorios, horarios y reservas…</p>
+        </div>
+      } @else {
+        <!-- STEP 1: WELCOME -->
+        @if (currentStep() === 'welcome') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">
+                @if (readiness().mode === 'reconfigure') {
+                  Revisá o modificá tu sistema de turnos
+                } @else if (readiness().mode === 'resume_partial') {
+                  Retomá la configuración de tus turnos
+                } @else {
+                  Configurá tus turnos paso a paso
+                }
+              </h1>
+              <p class="step-lead">
+                @if (readiness().mode === 'reconfigure') {
+                  Tus consultorios, horarios y reservas ya están activos. Podés recorrer el asistente o saltar directo a la sección que quieras actualizar; todo lo que no modifiques se conserva intacto.
+                } @else if (readiness().mode === 'resume_partial') {
+                  Ya avanzaste con parte de la configuración y conservamos tus datos guardados. Revisá el estado actual y continuá desde lo que falta completar.
+                } @else {
+                  Te acompañamos a dejar lista tu agenda médica y tu página pública para que tus pacientes consulten horarios y reserven turnos por internet. Podés pausar o modificar cualquier decisión cuando quieras.
+                }
+              </p>
+            </header>
+
+            <section class="flow-diagram" aria-label="Cómo funciona el sistema de turnos de DoctorChart">
+              <h2>Cómo funciona el sistema de turnos</h2>
+              <ol class="flow-stages">
+                <li>
+                  <span class="flow-icon" aria-hidden="true"><ng-icon name="lucideBuilding2" size="18" /></span>
+                  <div>
+                    <strong>1. Modalidades y sedes</strong>
+                    <p>Definís si atendés en consultorio presencial, por teleconsulta con Google Meet o ambas.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="flow-icon" aria-hidden="true"><ng-icon name="lucideClock" size="18" /></span>
+                  <div>
+                    <strong>2. Días y horarios</strong>
+                    <p>Cargás tus franjas semanales, duración de cada turno y excepciones o feriados.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="flow-icon" aria-hidden="true"><ng-icon name="lucideGlobe" size="18" /></span>
+                  <div>
+                    <strong>3. Publicación online</strong>
+                    <p>Activás tu perfil público para generar tu enlace oficial de reservas por internet.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="flow-icon" aria-hidden="true"><ng-icon name="lucideCalendarClock" size="18" /></span>
+                  <div>
+                    <strong>4. Reservas y agenda</strong>
+                    <p>Tus pacientes reservan horarios libres y vos (o tu secretaría) gestionás todo desde la agenda.</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            @if (readiness().mode !== 'first_time') {
+              <section class="current-snapshot" aria-labelledby="snapshot-heading">
+                <h2 id="snapshot-heading">Estado actual de tu configuración</h2>
+                <ul class="snapshot-list" role="list">
+                  @for (step of steps(); track step.key) {
+                    @if (step.key !== 'welcome' && step.key !== 'summary') {
+                      <li>
+                        <div class="snapshot-row-copy">
+                          <strong>{{ step.title }}</strong>
+                          <span>{{ step.summary }}</span>
+                        </div>
+                        <div class="snapshot-row-right">
+                          <span
+                            class="status-pill"
+                            [class.status-pill--done]="step.status === 'completed'"
+                            [class.status-pill--warn]="step.status === 'needs_attention'"
+                            [class.status-pill--muted]="step.status === 'optional_unconfigured' || step.status === 'skipped' || step.status === 'unavailable'"
+                          >
+                            {{ step.statusLabel }}
+                          </span>
+                          <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep(step.key)">
+                            {{ step.status === 'completed' ? 'Revisar' : 'Abrir' }}
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  }
+                </ul>
+              </section>
+            } @else {
+              <section class="welcome-notes" aria-label="Qué podés configurar">
+                <div class="note-item">
+                  <ng-icon name="lucideCheckCircle2" size="18" aria-hidden="true" />
+                  <div>
+                    <strong>Obligatorio para empezar:</strong>
+                    <span>al menos una modalidad de atención, horarios de atención y publicar tus reservas online.</span>
+                  </div>
+                </div>
+                <div class="note-item">
+                  <ng-icon name="lucideInfo" size="18" aria-hidden="true" />
+                  <div>
+                    <strong>Opcional cuando lo necesites:</strong>
+                    <span>teleconsultas con Google Meet (si atendés presencial) y accesos de secretaría.</span>
+                  </div>
+                </div>
+              </section>
+            }
+          </section>
+        }
+
+        <!-- STEP 2: MODALITIES & IN-PERSON CLINICS -->
+        @if (currentStep() === 'modalities') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Modalidades de atención y consultorios</h1>
+              <p class="step-lead">
+                Elegí cómo atendés a tus pacientes. En DoctorChart, un consultorio representa cada lugar físico donde atendés y se vincula con tus especialidades y horarios.
+              </p>
+            </header>
+
+            <fieldset class="modality-selector">
+              <legend>¿Cómo querés atender turnos?</legend>
+              <div class="modality-grid">
+                <label class="modality-option" [class.is-selected]="wantsInPerson()">
+                  <input
+                    type="checkbox"
+                    [checked]="wantsInPerson()"
+                    [disabled]="setup.isBasicPlan()"
+                    (change)="toggleInPersonModality($any($event.target).checked)"
+                  />
+                  <span class="modality-option-icon" aria-hidden="true">
+                    <ng-icon name="lucideBuilding2" size="20" />
+                  </span>
+                  <span class="modality-option-copy">
+                    <strong>Atención presencial</strong>
+                    <span>Atendés en uno o más consultorios físicos con dirección y horarios propios.</span>
+                  </span>
+                </label>
+
+                <label class="modality-option" [class.is-selected]="wantsTeleconsultation()" [class.is-disabled]="setup.isBasicPlan()">
+                  <input
+                    type="checkbox"
+                    [checked]="wantsTeleconsultation()"
+                    [disabled]="setup.isBasicPlan()"
+                    (change)="toggleTeleconsultationModality($any($event.target).checked)"
+                  />
+                  <span class="modality-option-icon modality-option-icon--tele" aria-hidden="true">
+                    <ng-icon name="lucideVideo" size="20" />
+                  </span>
+                  <span class="modality-option-copy">
+                    <strong>Teleconsulta por videollamada</strong>
+                    <span>
+                      @if (setup.isBasicPlan()) {
+                        Disponible en planes con Turnos y videollamadas habilitados.
+                      } @else {
+                        Atendés a distancia con enlaces automáticos de Google Meet. Podés usarla sola o junto a consultorios presenciales.
+                      }
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            @if (!wantsInPerson() && inPersonClinics().length === 0) {
+              <div class="setup-callout setup-callout--info" role="status">
+                <ng-icon name="lucideVideo" size="18" aria-hidden="true" />
+                <div>
+                  <strong>Modalidad 100% por teleconsulta</strong>
+                  <p>No necesitás crear consultorios presenciales. Avanzá al siguiente paso para vincular Google Meet y activar tu agenda de teleconsulta.</p>
+                </div>
+              </div>
+            } @else {
+              @if (capabilityBanner(); as banner) {
+                <section
+                  class="setup-callout"
+                  [class.setup-callout--info]="banner.tone === 'info'"
+                  [class.setup-callout--warning]="banner.tone === 'warning'"
+                  [class.setup-callout--danger]="banner.tone === 'danger'"
+                  role="status"
+                >
+                  <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
+                  <div class="setup-callout-body">
+                    <strong>{{ banner.title }}</strong>
+                    <p>{{ banner.description }}</p>
+                  </div>
+                  @if (banner.showUpgradeLink) {
+                    <a class="dc-button dc-button--secondary btn-compact" routerLink="/pricing">Ver planes</a>
+                  }
+                </section>
+              }
+
+              @if (clinicActionError(); as cErr) {
+                <div class="setup-alert setup-alert--danger" role="alert">
+                  <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
+                  <span>{{ cErr }}</span>
+                </div>
+              }
+
+              @if (clinicEditorOpen()) {
+                <section class="embedded-editor-surface" aria-label="Formulario de consultorio">
+                  <app-clinic-form-page
+                    [embedded]="true"
+                    [clinicIdInput]="editingClinicId()"
+                    (saved)="onClinicSaved()"
+                    (statusChanged)="onClinicSaved()"
+                    (cancelled)="closeClinicEditor()"
+                    (dirtyChange)="clinicFormDirty.set($event)"
+                  />
+                </section>
+              } @else {
+                <section class="step-subpanel" aria-labelledby="in-person-list-heading">
+                  <div class="subpanel-header">
+                    <div>
+                      <h2 id="in-person-list-heading">Tus consultorios presenciales</h2>
+                      <p class="muted">{{ quotaSummary() }}</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="dc-button dc-button--primary"
+                      data-testid="wizard-new-clinic-btn"
+                      [disabled]="!canCreateInPerson() || setup.loading()"
+                      (click)="openCreateClinic()"
+                    >
+                      <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
+                      <span>Nuevo consultorio</span>
+                    </button>
+                  </div>
+
+                  @if (inPersonClinics().length) {
+                    <ul class="clinic-list" role="list">
+                      @for (clinic of inPersonClinics(); track clinic.id) {
+                        @let hours = clinicScheduleSummary(clinic.id);
+                        @let specs = clinicSpecialtyLabels(clinic);
+                        <li class="clinic-item" [attr.data-testid]="'wizard-clinic-' + clinic.id">
+                          <div class="clinic-item-main">
+                            <div class="clinic-item-title-row">
+                              <strong>{{ clinic.name }}</strong>
+                              <span
+                                class="status-pill"
+                                [class.status-pill--done]="clinic.status === 'ACTIVE'"
+                                [class.status-pill--muted]="clinic.status !== 'ACTIVE'"
+                              >
+                                {{ clinicStatusLabel(clinic.status) }}
+                              </span>
+                            </div>
+                            <p class="clinic-item-address">
+                              <ng-icon name="lucideMapPin" size="14" aria-hidden="true" />
+                              <span>{{ clinic.address }} · {{ clinic.city }}, {{ clinic.province }}</span>
+                            </p>
+                            <div class="clinic-item-meta">
+                              @if (hours.summary) {
+                                <span class="meta-chip" [class.meta-chip--warn]="hours.blockCount === 0">
+                                  <ng-icon [name]="hours.blockCount > 0 ? 'lucideClock' : 'lucideAlertCircle'" size="13" aria-hidden="true" />
+                                  <span>{{ hours.summary }}</span>
+                                </span>
+                              }
+                              @for (label of specs; track label) {
+                                <span class="meta-chip">{{ label }}</span>
+                              }
+                            </div>
+                          </div>
+
+                          <div class="clinic-item-actions">
+                            <button
+                              type="button"
+                              class="dc-button dc-button--secondary btn-compact"
+                              (click)="openEditClinic(clinic)"
+                            >
+                              <ng-icon name="lucidePencil" size="14" aria-hidden="true" />
+                              <span>{{ canEditClinicItem(clinic) ? 'Editar' : 'Ver detalle' }}</span>
+                            </button>
+                            @if (clinic.status === 'ACTIVE') {
+                              <button
+                                type="button"
+                                class="dc-button dc-button--quiet btn-compact"
+                                [disabled]="!canTransitionClinicItem(clinic, 'INACTIVE')"
+                                (click)="changeClinicStatus(clinic, 'INACTIVE')"
+                              >
+                                <ng-icon name="lucidePauseCircle" size="14" aria-hidden="true" />
+                                <span>Desactivar</span>
+                              </button>
+                            } @else if (clinic.status === 'INACTIVE') {
+                              <button
+                                type="button"
+                                class="dc-button dc-button--quiet btn-compact"
+                                [disabled]="!canTransitionClinicItem(clinic, 'ACTIVE')"
+                                (click)="changeClinicStatus(clinic, 'ACTIVE')"
+                              >
+                                <ng-icon name="lucidePlayCircle" size="14" aria-hidden="true" />
+                                <span>Activar</span>
+                              </button>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <div class="inline-empty-box">
+                      <ng-icon name="lucideBuilding2" size="24" aria-hidden="true" />
+                      <div>
+                        <strong>Todavía no creaste un consultorio presencial</strong>
+                        <p>Registrá tu primera sede física para poder cargar sus horarios de atención y recibir turnos presenciales.</p>
+                      </div>
+                      @if (canCreateInPerson()) {
+                        <button type="button" class="dc-button dc-button--primary" (click)="openCreateClinic()">
+                          <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
+                          <span>Crear primer consultorio</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            }
+          </section>
+        }
+
+        <!-- STEP 3: TELECONSULTATION & GOOGLE MEET -->
+        @if (currentStep() === 'teleconsultation') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Teleconsultas y <span translate="no">Google Meet</span></h1>
+              <p class="step-lead">
+                @if (!readiness().hasInPersonOperational) {
+                  Como elegiste atender sin consultorios presenciales, necesitás habilitar la teleconsulta para completar tu configuración.
+                } @else {
+                  ¿También querés atender pacientes mediante videollamadas? Este paso es opcional si ya tenés consultorios presenciales activos.
+                }
+              </p>
+            </header>
+
+            @if (googleOAuthNotice(); as notice) {
+              <div
+                class="setup-alert"
+                [class.setup-alert--success]="notice.tone === 'success'"
+                [class.setup-alert--warning]="notice.tone === 'warning'"
+                [class.setup-alert--danger]="notice.tone === 'error'"
+                [attr.role]="notice.tone === 'error' ? 'alert' : 'status'"
+              >
+                <ng-icon [name]="notice.tone === 'success' ? 'lucideCheckCircle2' : 'lucideAlertCircle'" size="18" aria-hidden="true" />
+                <span>{{ notice.message }}</span>
+                <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="googleOAuthNotice.set(null)" aria-label="Cerrar aviso">
+                  <ng-icon name="lucideX" size="15" aria-hidden="true" />
+                </button>
+              </div>
+            }
+
+            @if (setup.isBasicPlan()) {
+              <section class="setup-callout setup-callout--warning" role="status">
+                <ng-icon name="lucideLock" size="18" aria-hidden="true" />
+                <div class="setup-callout-body">
+                  <strong>Teleconsultas no incluidas en tu plan actual</strong>
+                  <p>Tu Plan Básico no incluye gestión de teleconsultas ni integración con Google Meet. Podés ampliar tu plan o continuar con el resto de tu configuración.</p>
+                </div>
+                <a class="dc-button dc-button--secondary btn-compact" routerLink="/pricing">Ver planes</a>
+              </section>
+            } @else {
+              @let google = setup.googleMeetStatus();
+              <section class="step-subpanel" aria-labelledby="google-meet-step-heading">
+                <div class="subpanel-header">
+                  <div>
+                    <h2 id="google-meet-step-heading">Conexión con <span translate="no">Google Meet</span></h2>
+                    <p class="muted">
+                      DoctorChart usa tu propia cuenta de <span translate="no">Google</span> para crear un enlace único de videollamada en cada teleconsulta reservada.
+                    </p>
+                  </div>
+                  @if (setup.googleMeetLoaded() && google.connected) {
+                    <span class="status-pill status-pill--done" data-testid="wizard-google-connected-pill">
+                      <ng-icon name="lucideCheckCircle2" size="14" aria-hidden="true" />
+                      <span>Conectado</span>
+                    </span>
+                  } @else if (google.needsReauth) {
+                    <span class="status-pill status-pill--warn">Requiere reconexión</span>
+                  } @else if (setup.googleMeetLoaded() && !google.configured) {
+                    <span class="status-pill status-pill--muted">No requerido en este entorno</span>
+                  } @else if (!setup.googleMeetLoaded()) {
+                    <span class="status-pill status-pill--muted">Estado no verificado</span>
+                  } @else {
+                    <span class="status-pill status-pill--muted">Sin vincular</span>
+                  }
+                </div>
+
+                @if (googleError(); as gErr) {
+                  <div class="setup-alert setup-alert--danger" role="alert">
+                    <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
+                    <span>{{ gErr }}</span>
+                  </div>
+                }
+
+                @if (setup.googleMeetLoaded() && google.connected) {
+                  <div class="google-connected-box">
+                    <p>
+                      Cuenta vinculada: <strong translate="no">{{ google.email || 'Cuenta de Google activa' }}</strong>
+                    </p>
+                    <p class="muted">
+                      Ingresá a las videollamadas con esta misma cuenta para entrar como organizador y admitir a cada paciente.
+                    </p>
+                    @if (!confirmingGoogleDisconnect()) {
+                      <div class="inline-actions">
+                        <button type="button" class="dc-button dc-button--secondary btn-compact" [disabled]="googleBusy()" (click)="connectGoogleMeet()">
+                          <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+                          <span>{{ googleBusy() ? 'Redirigiendo…' : 'Cambiar cuenta' }}</span>
+                        </button>
+                        <button type="button" class="dc-button dc-button--quiet btn-compact btn-danger-text" [disabled]="googleBusy()" (click)="confirmingGoogleDisconnect.set(true)">
+                          <ng-icon name="lucideUnlink" size="14" aria-hidden="true" />
+                          <span>Desvincular</span>
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="setup-callout setup-callout--warning" role="region" aria-label="Confirmar desvinculación">
+                        <div class="setup-callout-body">
+                          <strong>¿Confirmás desvincular tu cuenta de Google?</strong>
+                          <p>Las nuevas reservas de teleconsulta quedarán pausadas hasta que vincules otra cuenta. Tus turnos ya reservados se conservan.</p>
+                        </div>
+                        <div class="inline-actions">
+                          <button type="button" class="dc-button dc-button--secondary btn-compact" [disabled]="googleBusy()" (click)="confirmingGoogleDisconnect.set(false)">Conservar cuenta</button>
+                          <button type="button" class="dc-button dc-button--primary btn-compact" [disabled]="googleBusy()" (click)="disconnectGoogleMeet()">
+                            {{ googleBusy() ? 'Desvinculando…' : 'Confirmar desvinculación' }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else if (setup.googleMeetLoaded() && google.configured) {
+                  <div class="google-connect-box" [class.is-reauth]="google.needsReauth">
+                    @if (google.needsReauth) {
+                      <p>
+                        El permiso de <span translate="no">Google Meet</span>
+                        @if (google.email) { de <strong translate="no">{{ google.email }}</strong> }
+                        venció o fue revocado. Conservamos tus horarios y turnos existentes, pero necesitás volver a conectar tu cuenta para nuevas teleconsultas.
+                      </p>
+                    } @else {
+                      <ul class="plain-checklist">
+                        <li>Usá la cuenta de <span translate="no">Google</span> con la que vas a ingresar a tus videollamadas.</li>
+                        <li>Solo pedimos permiso para crear salas de <span translate="no">Google Meet</span>: no leemos correos ni modificamos tu calendario.</li>
+                        <li>Al terminar en Google, volverás automáticamente a este paso conservando tu progreso.</li>
+                      </ul>
+                    }
+                    <div class="inline-actions">
+                      <button
+                        type="button"
+                        class="dc-button dc-button--primary"
+                        data-testid="wizard-connect-google-btn"
+                        [disabled]="googleBusy()"
+                        (click)="connectGoogleMeet()"
+                      >
+                        <ng-icon name="lucideLink2" size="16" aria-hidden="true" />
+                        <span>
+                          {{
+                            googleBusy()
+                              ? 'Redirigiendo a Google…'
+                              : google.needsReauth
+                                ? 'Reconectar cuenta de Google'
+                                : 'Vincular cuenta de Google'
+                          }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                } @else if (!setup.googleMeetLoaded()) {
+                  <div class="google-connect-box">
+                    <p class="muted">No pudimos consultar el estado de vinculación con Google en este momento. Podés reintentar para verificar tu cuenta.</p>
+                    <div class="inline-actions">
+                      <button type="button" class="dc-button dc-button--secondary btn-compact" [disabled]="setup.loading()" (click)="setup.load(true)">
+                        <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+                        <span>Reintentar verificación</span>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </section>
+
+              <section class="step-subpanel" aria-labelledby="tele-specialties-heading">
+                <div class="subpanel-header">
+                  <div>
+                    <h2 id="tele-specialties-heading">Especialidades con teleconsulta</h2>
+                    <p class="muted">Activá o desactivá la atención por videollamada en cada una de tus especialidades configuradas.</p>
+                  </div>
+                </div>
+
+                @if (teleError(); as tErr) {
+                  <div class="setup-alert setup-alert--danger" role="alert">
+                    <ng-icon name="lucideShieldAlert" size="18" aria-hidden="true" />
+                    <span>{{ tErr }}</span>
+                  </div>
+                }
+
+                @if (setup.teleconsultations().length) {
+                  <ul class="tele-list" role="list">
+                    @for (item of setup.teleconsultations(); track item.specialtyContextId) {
+                      @let tcHours = item.clinicId ? clinicScheduleSummary(item.clinicId, item.specialtyContextId) : null;
+                      <li class="tele-row">
+                        <div class="tele-row-copy">
+                          <strong>{{ item.specialty }}</strong>
+                          <span class="muted">
+                            @if (item.enabled && tcHours?.summary) {
+                              {{ tcHours!.summary }}
+                            } @else if (item.enabled) {
+                              Activada · Cargá sus horarios en el paso siguiente.
+                            } @else if (googleMeetRequiredForActivation()) {
+                              Vinculá tu cuenta de Google arriba para poder activarla.
+                            } @else {
+                              Desactivada · Podés activarla cuando quieras.
+                            }
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          class="dc-button btn-compact"
+                          [class.dc-button--primary]="!item.enabled"
+                          [class.dc-button--secondary]="item.enabled"
+                          role="switch"
+                          [attr.aria-checked]="item.enabled"
+                          [attr.aria-label]="'Teleconsulta para ' + item.specialty"
+                          [disabled]="!canManageTeleconsultation(item)"
+                          (click)="toggleTeleconsultation(item)"
+                        >
+                          {{
+                            pendingTeleContextId() === item.specialtyContextId
+                              ? 'Guardando…'
+                              : item.enabled
+                                ? 'Activada'
+                                : 'Activar teleconsulta'
+                          }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="muted">Completá primero la configuración de al menos una especialidad en Mis especialidades para habilitar teleconsultas.</p>
+                }
+
+                @if (readiness().hasInPersonOperational && readiness().enabledTeleconsultations.length === 0) {
+                  <div class="optional-skip-bar">
+                    <p class="muted">Si solo atendés de forma presencial, podés continuar sin activar teleconsultas.</p>
+                    <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="skipTeleconsultationStep()">
+                      Continuar sin teleconsultas
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+          </section>
+        }
+
+        <!-- STEP 4: SCHEDULES -->
+        @if (currentStep() === 'schedules') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Horarios de atención</h1>
+              <p class="step-lead">
+                Elegí en qué días y franjas atendés en cada agenda y cuánto dura cada turno. Las opciones de anticipación y feriados quedan disponibles al pie si necesitás personalizarlas.
+              </p>
+            </header>
+
+            @if (!configurableAgendas().length) {
+              <div class="inline-empty-box">
+                <ng-icon name="lucideClock" size="24" aria-hidden="true" />
+                <div>
+                  <strong>Todavía no hay una agenda activa para cargar horarios</strong>
+                  <p>Primero creá o activá un consultorio presencial o habilitá la teleconsulta en los pasos anteriores.</p>
+                </div>
+                <button type="button" class="dc-button dc-button--primary" (click)="goToStep('modalities')">
+                  Ir a Modalidades y consultorios
+                </button>
+              </div>
+            } @else {
+              <section class="agenda-switcher-bar" aria-label="Estado de tus agendas">
+                <div class="agenda-switcher-header">
+                  <h2>Elegí qué agenda configurar</h2>
+                  <span class="muted tabular-nums">
+                    {{ readiness().agendas.length }} {{ readiness().agendas.length === 1 ? 'agenda' : 'agendas' }}
+                  </span>
+                </div>
+                <div class="agenda-pill-grid" role="tablist" aria-label="Agendas disponibles">
+                  @for (agenda of configurableAgendas(); track agenda.key) {
+                    @let isSelected = selectedAgenda()?.key === agenda.key;
+                    <button
+                      type="button"
+                      class="agenda-select-card"
+                      role="tab"
+                      [attr.aria-selected]="isSelected"
+                      [class.is-selected]="isSelected"
+                      [class.is-tele]="agenda.modality === 'TELECONSULTATION'"
+                      (click)="selectAgendaForSchedule(agenda)"
+                    >
+                      <span class="agenda-select-top">
+                        <ng-icon [name]="agenda.modality === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="16" aria-hidden="true" />
+                        <strong>{{ agenda.name }}</strong>
+                      </span>
+                      <span
+                        class="status-pill status-pill--sm"
+                        [class.status-pill--done]="agenda.status === 'ready'"
+                        [class.status-pill--warn]="agenda.status === 'missing_hours' || agenda.status === 'needs_google'"
+                      >
+                        @switch (agenda.status) {
+                          @case ('ready') { Lista · {{ agenda.daysCount }} {{ agenda.daysCount === 1 ? 'día' : 'días' }} }
+                          @case ('needs_google') { Requiere Google Meet }
+                          @default { Faltan horarios }
+                        }
+                      </span>
+                    </button>
+                  }
+                </div>
+              </section>
+
+              @if (selectedAgenda(); as currentAgenda) {
+                <div class="embedded-schedule-wrap">
+                  <app-schedule-page
+                    [embedded]="true"
+                    [clinicIdInput]="currentAgenda.clinicId"
+                    [teleconsultationContextIdInput]="currentAgenda.modality === 'TELECONSULTATION' ? (currentAgenda.specialtyContextId ?? null) : null"
+                    (scheduleSaved)="onScheduleSaved($event)"
+                    (dirtyChange)="scheduleDirty.set($event)"
+                  />
+                </div>
+              }
+            }
+          </section>
+        }
+
+        <!-- STEP 5: WEEKLY MAP REVIEW -->
+        @if (currentStep() === 'weekly-review') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Revisá tu mapa semanal</h1>
+              <p class="step-lead">
+                Comprobá cómo quedó organizada tu semana completa entre consultorios presenciales y teleconsultas. Tocá cualquier bloque o agenda pendiente para ajustarla y volver aquí.
+              </p>
+            </header>
+
+            <div class="setup-callout setup-callout--info" role="note">
+              <ng-icon name="lucideInfo" size="18" aria-hidden="true" />
+              <div class="setup-callout-body">
+                <strong>Plantilla semanal habitual</strong>
+                <p>Este mapa muestra tus franjas semanales configuradas. La disponibilidad exacta en una fecha puntual puede variar según turnos ya reservados, excepciones/feriados o la anticipación mínima.</p>
+              </div>
+            </div>
+
+            <app-weekly-schedule-overview
+              [clinics]="setup.clinics()"
+              [teleconsultations]="setup.teleconsultations()"
+              [schedulesByClinic]="setup.schedulesByClinic()"
+              [specialties]="setup.readySpecialties()"
+              [loading]="setup.loading()"
+              [embedded]="true"
+              [interceptEdit]="true"
+              returnTo="/scheduling/setup?step=weekly-review"
+              (editAgenda)="onEditAgendaFromReview($event)"
+            />
+          </section>
+        }
+
+        <!-- STEP 6: ONLINE BOOKING & PUBLICATION (MANDATORY) -->
+        @if (currentStep() === 'publication') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Reservas online y publicación</h1>
+              <p class="step-lead">
+                @if (readiness().onlineBookingReadiness === 'published_active') {
+                  Tu perfil público ya está activo y tus pacientes pueden reservar turnos por internet. Podés revisar o actualizar tus datos sin interrumpir tus reservas vigentes.
+                } @else {
+                  Ya configuraste tus consultorios y horarios de atención. Ahora prepará y publicá tu perfil público para que tus pacientes puedan consultar horarios y reservar turnos por internet.
+                }
+              </p>
+            </header>
+
+            @if (!readiness().onlineBookingAvailable) {
+              <section class="setup-callout setup-callout--warning" role="status">
+                <ng-icon name="lucideLock" size="18" aria-hidden="true" />
+                <div class="setup-callout-body">
+                  <strong>Las reservas online no están disponibles en tu plan actual</strong>
+                  <p>Para publicar una página de turnos online necesitás un plan de DoctorChart que incluya esta funcionalidad.</p>
+                </div>
+                <a class="dc-button dc-button--primary btn-compact" routerLink="/pricing">Ver planes</a>
+              </section>
+            } @else {
+              @if (!readiness().hasConfiguredSchedule) {
+                <section class="setup-callout setup-callout--warning" role="status">
+                  <ng-icon name="lucideAlertCircle" size="18" aria-hidden="true" />
+                  <div class="setup-callout-body">
+                    <strong>Primero necesitás al menos una agenda con horarios cargados</strong>
+                    <p>Para que tus pacientes puedan reservar online, primero configurá horarios en al menos un consultorio o teleconsulta activa.</p>
+                  </div>
+                  <button type="button" class="dc-button dc-button--primary btn-compact" (click)="goToStep('schedules')">
+                    Ir a Horarios de atención
+                  </button>
+                </section>
+              }
+
+              <app-publication-page
+                [embedded]="true"
+                (publicationChanged)="onPublicationChanged($event)"
+                (dirtyChange)="publicationDirty.set($event)"
+                (fixScheduleRequested)="onEditAgendaFromReview($event)"
+              />
+            }
+          </section>
+        }
+
+        <!-- STEP 7: SECRETARIES (OPTIONAL) -->
+        @if (currentStep() === 'secretaries') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">Secretaría (opcional)</h1>
+              <p class="step-lead">
+                Si trabajás con recepcionista o secretaria, podés darle acceso independiente para ver o gestionar turnos en las agendas que elijas, sin compartir tu contraseña ni tus historias clínicas.
+              </p>
+            </header>
+
+            @if (setup.isBasicPlan()) {
+              <section class="setup-callout setup-callout--warning" role="status">
+                <ng-icon name="lucideLock" size="18" aria-hidden="true" />
+                <div class="setup-callout-body">
+                  <strong>Secretaría no incluida en tu plan actual</strong>
+                  <p>Podés completar tu configuración de turnos normalmente y sumar accesos de secretaría si ampliás tu plan en el futuro.</p>
+                </div>
+                <a class="dc-button dc-button--secondary btn-compact" routerLink="/pricing">Ver planes</a>
+              </section>
+            } @else {
+              <app-secretaries
+                [embedded]="true"
+                (secretariesChanged)="onSecretariesChanged($event)"
+                (missingClinicsRequested)="goToStep('modalities')"
+              />
+
+              @if (readiness().activeSecretariesCount === 0 && readiness().pendingSecretariesCount === 0) {
+                <div class="optional-skip-bar">
+                  <p class="muted">Podés avanzar al resumen sin agregar secretaría y configurar accesos en cualquier otro momento.</p>
+                  <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="skipSecretariesStep()">
+                    Continuar sin secretaría
+                  </button>
+                </div>
+              }
+            }
+          </section>
+        }
+
+        <!-- STEP 8: SUMMARY & COMPLETION -->
+        @if (currentStep() === 'summary') {
+          <section class="step-section" aria-labelledby="step-heading">
+            <header class="step-header">
+              <h1 #stepHeading id="step-heading" tabindex="-1">
+                @if (readiness().initialSetupCompleted) {
+                  {{ readiness().mode === 'reconfigure' ? 'Configuración de turnos actualizada' : '¡Ya estás listo para recibir turnos!' }}
+                } @else {
+                  Revisá lo que falta para completar tus turnos
+                }
+              </h1>
+              <p class="step-lead">
+                @if (readiness().initialSetupCompleted) {
+                  @if (readiness().onlineBookingReadiness === 'published_active') {
+                    Tus pacientes ya pueden consultar tus horarios disponibles y reservar sus turnos por internet.
+                  } @else {
+                    Tu configuración de consultorios y horarios está operativa.
+                  }
+                } @else {
+                  Todavía tenés requisitos obligatorios pendientes. Completalos para que tu sistema de turnos y reservas online quede operativo.
+                }
+              </p>
+            </header>
+
+            @if (readiness().initialSetupCompleted) {
+              <section class="completion-hero" data-testid="wizard-completion-success" aria-label="Acciones principales">
+                <div class="completion-hero-icon" aria-hidden="true">
+                  <ng-icon name="lucideCheckCircle2" size="28" />
+                </div>
+                <div class="completion-hero-copy">
+                  <h2>
+                    {{ readiness().onlineBookingReadiness === 'published_active' ? 'Tu sistema de turnos está publicado y activo' : 'Tu agenda de turnos está operativa' }}
+                  </h2>
+                  <p>
+                    Podés gestionar turnos manuales y online desde tu agenda, compartir tu enlace con pacientes o volver a este asistente en cualquier momento.
+                  </p>
+                  @if (publicLinkHref(); as href) {
+                    <div class="completion-link-row">
+                      <label class="sr-only" for="summary-public-url">Tu enlace público de reservas</label>
+                      <input id="summary-public-url" readonly [value]="href" (click)="$any($event.target).select()" />
+                    </div>
+                  }
+                </div>
+                <div class="completion-hero-actions">
+                  @if (readiness().canManageManualAgenda) {
+                    <a class="dc-button dc-button--primary" routerLink="/calendar">
+                      <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
+                      <span>Ir a mi agenda de turnos</span>
+                    </a>
+                  }
+                  @if (setup.publication()?.published && setup.publication()?.publicId; as publicId) {
+                    <a class="dc-button dc-button--secondary" [routerLink]="['/appointments', publicId]" target="_blank" rel="noopener">
+                      <ng-icon name="lucideExternalLink" size="16" aria-hidden="true" />
+                      <span>Ver mi página de reservas</span>
+                    </a>
+                    <button type="button" class="dc-button dc-button--secondary" (click)="copyPublicBookingLink()">
+                      <ng-icon [name]="copiedPublicLink() ? 'lucideCheck' : 'lucideCopy'" size="16" aria-hidden="true" />
+                      <span>{{ copiedPublicLink() ? 'Enlace copiado' : 'Copiar mi enlace de reservas' }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            } @else {
+              <section class="completion-incomplete" data-testid="wizard-completion-incomplete" role="status">
+                <div class="completion-incomplete-copy">
+                  <ng-icon name="lucideAlertCircle" size="22" aria-hidden="true" />
+                  <div>
+                    <h2>Tu configuración inicial todavía está incompleta</h2>
+                    <p>
+                      @if (readiness().onlineBookingAvailable && readiness().onlineBookingReadiness !== 'published_active' && readiness().hasOperationalModality && readiness().hasConfiguredSchedule) {
+                        Ya configuraste tus consultorios y horarios, pero todavía no publicaste tus reservas online. Hasta que lo hagas, tus pacientes no podrán reservar turnos por internet.
+                      } @else {
+                        Completá los pasos obligatorios pendientes para finalizar la configuración de Turnos.
+                      }
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="dc-button dc-button--primary"
+                  (click)="goToStep(readiness().recommendedResumeStep)"
+                >
+                  <span>Completar ahora</span>
+                  <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+                </button>
+              </section>
+            }
+
+            @if (readiness().warnings.length) {
+              <section class="summary-warnings" aria-labelledby="warnings-heading">
+                <h2 id="warnings-heading">Avisos y puntos a tener en cuenta</h2>
+                <ul class="warnings-list" role="list">
+                  @for (warn of readiness().warnings; track warn.id) {
+                    <li [class.is-info]="warn.severity === 'info'">
+                      <ng-icon [name]="warn.severity === 'info' ? 'lucideInfo' : 'lucideAlertCircle'" size="17" aria-hidden="true" />
+                      <span>{{ warn.message }}</span>
+                      <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep(warn.step)">
+                        {{ warn.actionLabel }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            <div class="summary-grid">
+              <section class="step-subpanel" aria-labelledby="mandatory-summary-heading">
+                <h2 id="mandatory-summary-heading">Requisitos obligatorios</h2>
+                <ul class="summary-checklist" role="list">
+                  <li>
+                    <div class="summary-item-copy">
+                      <strong>Modalidad de atención</strong>
+                      <span>
+                        @if (readiness().hasInPersonOperational && readiness().hasTeleconsultationOperational) {
+                          Presencial ({{ readiness().activeInPersonClinics.length }}) y Teleconsulta ({{ readiness().enabledTeleconsultations.length }})
+                        } @else if (readiness().hasInPersonOperational) {
+                          {{ readiness().activeInPersonClinics.length }} {{ readiness().activeInPersonClinics.length === 1 ? 'consultorio presencial activo' : 'consultorios presenciales activos' }}
+                        } @else if (readiness().hasTeleconsultationOperational) {
+                          Teleconsulta activa en {{ readiness().enabledTeleconsultations.length }} {{ readiness().enabledTeleconsultations.length === 1 ? 'especialidad' : 'especialidades' }}
+                        } @else {
+                          Falta activar al menos una sede o teleconsulta
+                        }
+                      </span>
+                    </div>
+                    <div class="summary-item-right">
+                      <span class="status-pill" [class.status-pill--done]="readiness().hasOperationalModality" [class.status-pill--warn]="!readiness().hasOperationalModality">
+                        {{ readiness().hasOperationalModality ? 'Listo' : 'Pendiente' }}
+                      </span>
+                      <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep('modalities')">Editar</button>
+                    </div>
+                  </li>
+
+                  <li>
+                    <div class="summary-item-copy">
+                      <strong>Horarios de atención</strong>
+                      <span>
+                        @if (readiness().hasConfiguredSchedule) {
+                          Tenés horarios válidos cargados para recibir turnos.
+                        } @else {
+                          Todavía no cargaste horarios habituales.
+                        }
+                      </span>
+                    </div>
+                    <div class="summary-item-right">
+                      <span class="status-pill" [class.status-pill--done]="readiness().hasConfiguredSchedule" [class.status-pill--warn]="!readiness().hasConfiguredSchedule">
+                        {{ readiness().hasConfiguredSchedule ? 'Listo' : 'Pendiente' }}
+                      </span>
+                      <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep('schedules')">Editar</button>
+                    </div>
+                  </li>
+
+                  @if (readiness().onlineBookingAvailable) {
+                    <li>
+                      <div class="summary-item-copy">
+                        <strong>Reservas online publicadas</strong>
+                        <span>
+                          @switch (readiness().onlineBookingReadiness) {
+                            @case ('published_active') { Perfil publicado y listo para pacientes. }
+                            @case ('paused_by_user') { Pausada voluntariamente · Los pacientes no pueden reservar. }
+                            @case ('published_invalid') { Publicada pero requiere revisar agendas u horarios. }
+                            @default { Todavía no publicaste tu página de turnos online. }
+                          }
+                        </span>
+                      </div>
+                      <div class="summary-item-right">
+                        <span
+                          class="status-pill"
+                          [class.status-pill--done]="readiness().onlineBookingReadiness === 'published_active'"
+                          [class.status-pill--warn]="readiness().onlineBookingReadiness !== 'published_active'"
+                        >
+                          {{ readiness().onlineBookingReadiness === 'published_active' ? 'Publicada' : 'Pendiente' }}
+                        </span>
+                        <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep('publication')">
+                          {{ readiness().onlineBookingReadiness === 'published_active' ? 'Editar' : 'Publicar' }}
+                        </button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+
+              <section class="step-subpanel" aria-labelledby="optional-summary-heading">
+                <h2 id="optional-summary-heading">Funcionalidades opcionales y del plan</h2>
+                <ul class="summary-checklist" role="list">
+                  <li>
+                    <div class="summary-item-copy">
+                      <strong>Teleconsultas y Google Meet</strong>
+                      <span>
+                        @if (setup.isBasicPlan()) {
+                          No incluida en tu Plan Básico.
+                        } @else if (readiness().teleconsultationNeedsGoogle) {
+                          Requiere vincular tu cuenta de Google.
+                        } @else if (readiness().hasTeleconsultationOperational) {
+                          Activa · Google Meet conectado.
+                        } @else {
+                          No configurada (opcional).
+                        }
+                      </span>
+                    </div>
+                    <div class="summary-item-right">
+                      <span
+                        class="status-pill"
+                        [class.status-pill--done]="readiness().hasTeleconsultationOperational"
+                        [class.status-pill--warn]="readiness().teleconsultationNeedsGoogle"
+                        [class.status-pill--muted]="!readiness().hasTeleconsultationOperational && !readiness().teleconsultationNeedsGoogle"
+                      >
+                        @if (setup.isBasicPlan()) { No disponible }
+                        @else if (readiness().teleconsultationNeedsGoogle) { Atención }
+                        @else if (readiness().hasTeleconsultationOperational) { Activa }
+                        @else { Opcional }
+                      </span>
+                      <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep('teleconsultation')">
+                        {{ readiness().hasTeleconsultationOperational ? 'Editar' : 'Configurar' }}
+                      </button>
+                    </div>
+                  </li>
+
+                  <li>
+                    <div class="summary-item-copy">
+                      <strong>Secretaría</strong>
+                      <span>
+                        @if (setup.isBasicPlan()) {
+                          No incluida en tu Plan Básico.
+                        } @else if (readiness().activeSecretariesCount > 0) {
+                          {{ readiness().activeSecretariesCount }} {{ readiness().activeSecretariesCount === 1 ? 'persona activa' : 'personas activas' }}
+                          @if (readiness().pendingSecretariesCount > 0) { · {{ readiness().pendingSecretariesCount }} pendiente }
+                        } @else if (readiness().pendingSecretariesCount > 0) {
+                          {{ readiness().pendingSecretariesCount }} {{ readiness().pendingSecretariesCount === 1 ? 'invitación pendiente' : 'invitaciones pendientes' }}
+                        } @else {
+                          Sin accesos delegados (opcional).
+                        }
+                      </span>
+                    </div>
+                    <div class="summary-item-right">
+                      <span
+                        class="status-pill"
+                        [class.status-pill--done]="readiness().activeSecretariesCount > 0"
+                        [class.status-pill--muted]="readiness().activeSecretariesCount === 0"
+                      >
+                        @if (setup.isBasicPlan()) { No disponible }
+                        @else if (readiness().activeSecretariesCount > 0) { Activa }
+                        @else if (readiness().pendingSecretariesCount > 0) { Pendiente }
+                        @else { Opcional }
+                      </span>
+                      <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="goToStep('secretaries')">
+                        {{ readiness().activeSecretariesCount > 0 || readiness().pendingSecretariesCount > 0 ? 'Gestionar' : 'Configurar' }}
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </section>
+        }
+
+        <footer class="setup-footer">
+          <div class="setup-footer-left">
+            @if (!isFirstStep()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="goPrevious()">
+                <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
+                <span>Anterior</span>
+              </button>
+            }
+          </div>
+
+          <div class="setup-footer-right">
+            @if (currentStep() === 'welcome') {
+              <button
+                type="button"
+                class="dc-button dc-button--primary"
+                data-testid="wizard-welcome-start-btn"
+                (click)="startOrContinue()"
+              >
+                <span>
+                  @if (readiness().mode === 'reconfigure') {
+                    Comenzar revisión
+                  } @else if (readiness().mode === 'resume_partial') {
+                    Continuar configuración
+                  } @else {
+                    Empezar configuración
+                  }
+                </span>
+                <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+              </button>
+            } @else if (!isLastStep()) {
+              <button
+                type="button"
+                class="dc-button dc-button--primary"
+                data-testid="wizard-next-btn"
+                (click)="goNext()"
+              >
+                <span>
+                  @switch (currentStep()) {
+                    @case ('modalities') { Continuar a Teleconsultas }
+                    @case ('teleconsultation') { Continuar a Horarios }
+                    @case ('schedules') { Revisar mapa semanal }
+                    @case ('weekly-review') { Ir a Reservas online }
+                    @case ('publication') {
+                      {{ readiness().onlineBookingReadiness === 'published_active' ? 'Continuar a Secretaría' : 'Ver pasos restantes' }}
+                    }
+                    @case ('secretaries') { Ver resumen final }
+                    @default { Siguiente }
+                  }
+                </span>
+                <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+              </button>
+            } @else {
+              <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()">
+                <span>Cerrar asistente</span>
+              </button>
+            }
+          </div>
+        </footer>
+      }
+    </main>
+  </div>
+</div>

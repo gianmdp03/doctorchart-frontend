@@ -81,6 +81,7 @@ import {
 import { httpErrorMessage } from '../../core/utils/user-error';
 import { SchedulesService } from '../schedules/schedules.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
+import { TurnosReadinessBannerComponent } from '../scheduling/turnos-readiness-banner.component';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 import {
   WeeklyScheduleOverviewComponent,
@@ -99,6 +100,7 @@ interface StatusFilterOption {
     NgIconComponent,
     NgTemplateOutlet,
     TurnosSubnavComponent,
+    TurnosReadinessBannerComponent,
     WeeklyScheduleOverviewComponent,
   ],
   providers: [

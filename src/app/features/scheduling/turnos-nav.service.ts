@@ -26,6 +26,7 @@ export interface ReturnDestination {
 }
 
 const ALLOWED_RETURN_PREFIXES: readonly { prefix: string; label: string }[] = [
+  { prefix: '/scheduling/setup', label: 'Configurar turnos' },
   { prefix: '/calendar', label: 'Agenda de turnos' },
   { prefix: '/booking-publication', label: 'Reservas online' },
   { prefix: '/schedules', label: 'Mapa de horarios' },

@@ -1,10 +1,15 @@
-<div class="publication-page">
-  <app-turnos-subnav active="publication" />
+<div class="publication-page" [class.is-embedded]="embedded()">
+  @if (!embedded()) {
+    <app-turnos-subnav active="publication" />
+    @if (loaded() && !published() && !readinessChecks().hasReadyAgenda) {
+      <app-turnos-readiness-banner context="publication" />
+    }
 
-  <header class="page-heading">
-    <h1 #pageTitle tabindex="-1">Reservas online</h1>
-    <p class="muted">Elegí qué agendas y especialidades pueden reservar tus pacientes por internet y compartí tu enlace público.</p>
-  </header>
+    <header class="page-heading">
+      <h1 #pageTitle tabindex="-1">Reservas online</h1>
+      <p class="muted">Elegí qué agendas y especialidades pueden reservar tus pacientes por internet y compartí tu enlace público.</p>
+    </header>
+  }
 
   @if (feedback()) {
     <p class="dc-feedback dc-feedback--success" role="status">{{ feedback() }}</p>
@@ -22,6 +27,260 @@
 
   @if (busy()) {
     <p class="loading-box" role="status">Cargando reservas online…</p>
+  } @else if (loaded() && embedded()) {
+    <div class="embedded-publication">
+      @if (published() && publicLinkId(); as publicId) {
+        <section class="publication-overview is-live" aria-labelledby="embedded-live-heading">
+          <div class="overview-copy">
+            <span class="state active">Reservas activas</span>
+            <h2 id="embedded-live-heading">Tu página pública de turnos está activa</h2>
+            <p class="muted">
+              Tus pacientes ya pueden consultar tus horarios disponibles y reservar turnos online.
+              @if (publicVerification() === 'verified') {
+                Perfil verificado en el portal público.
+              } @else if (publicVerification() === 'failed') {
+                No pudimos confirmar el acceso público en este momento; revisá que tengas al menos una agenda con horarios activos.
+              }
+            </p>
+          </div>
+          <div class="actions">
+            <button type="button" class="dc-button dc-button--primary" (click)="copyLink(publicId)">
+              <ng-icon [name]="copiedTarget() === 'main' ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+              <span>{{ copiedTarget() === 'main' ? 'Enlace copiado' : 'Copiar enlace' }}</span>
+            </button>
+            <a class="dc-button dc-button--secondary" [routerLink]="['/appointments', publicId]" target="_blank" rel="noopener">
+              <ng-icon name="lucideExternalLink" aria-hidden="true" />
+              <span>Ver como paciente</span>
+            </a>
+          </div>
+          <div class="link-preview-box">
+            <label class="sr-only" for="embedded-public-url">Enlace público de reservas</label>
+            <input id="embedded-public-url" readonly [value]="publicLinkHref(publicId)" (click)="$any($event.target).select()" />
+          </div>
+          <details class="specialty-links">
+            <summary>Compartir enlace directo por especialidad</summary>
+            @for (row of offer(); track row.id) {
+              @if (row.ready.length) {
+                <div class="specialty-link-row">
+                  <span>{{ row.name }}</span>
+                  <button
+                    class="dc-button dc-button--quiet"
+                    type="button"
+                    [attr.aria-label]="'Copiar enlace de ' + row.name"
+                    (click)="copyLink(publicId, row.id)"
+                  >
+                    <ng-icon [name]="copiedTarget() === row.id ? 'lucideCheck' : 'lucideCopy'" aria-hidden="true" />
+                    <span>{{ copiedTarget() === row.id ? 'Copiado' : 'Copiar enlace' }}</span>
+                  </button>
+                </div>
+              }
+            } @empty {
+              <p class="muted">Todavía no hay especialidades seleccionadas.</p>
+            }
+          </details>
+        </section>
+      } @else if (hasPublication() && !published()) {
+        <section class="publication-overview" aria-labelledby="embedded-paused-heading">
+          <div class="overview-copy">
+            <span class="state">Reservas pausadas</span>
+            <h2 id="embedded-paused-heading">Tus reservas online están pausadas</h2>
+            <p class="muted">Respetamos tu pausa: los pacientes no pueden reservar nuevos turnos por internet hasta que decidas reactivar la publicación. Tus turnos ya reservados se mantienen intactos.</p>
+          </div>
+        </section>
+      }
+
+      <section class="publication-panel embedded-section" aria-labelledby="embedded-offer-title">
+        <h2 id="embedded-offer-title">Agendas y especialidades disponibles online</h2>
+        <p class="muted">Elegí qué agendas y especialidades querés ofrecer a tus pacientes. Solo se muestran las combinaciones con horarios configurados.</p>
+        <fieldset [disabled]="saving()">
+          <legend>Agendas activas</legend>
+          <div class="choice-grid">
+            @for (entry of activeClinics(); track entry.clinicId) {
+              @if (clinic(entry.clinicId); as item) {
+                <label class="choice">
+                  <input type="checkbox" [(ngModel)]="entry.enabled" (ngModelChange)="notifyDirty()" />
+                  <ng-icon [name]="isVirtual(item.id) ? 'lucideVideo' : 'lucideBuilding2'" aria-hidden="true" />
+                  <span>
+                    <strong>{{ clinicName(item.id) }}</strong>
+                    @if (!isVirtual(item.id)) {
+                      <small>{{ modalityLabel(item.modality) }} · {{ item.city }}</small>
+                    }
+                  </span>
+                </label>
+              }
+            } @empty {
+              <p class="muted">Todavía no hay agendas activas configuradas. Volvé al paso de consultorios o teleconsultas para habilitar al menos una modalidad.</p>
+            }
+          </div>
+        </fieldset>
+        <fieldset [disabled]="saving()">
+          <legend>Especialidades</legend>
+          <div class="choice-grid">
+            @for (context of workspace.contexts(); track context.id) {
+              @if (context.ready) {
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    [ngModel]="draft.specialtyContextIds?.includes('' + context.id) ?? false"
+                    (ngModelChange)="toggleContext('' + context.id, $event)"
+                  />
+                  <span>{{ context.specialty.name }}</span>
+                </label>
+              }
+            }
+          </div>
+        </fieldset>
+        <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{ rows: offer(draft) }" />
+      </section>
+
+      <section class="publication-panel embedded-section" aria-labelledby="embedded-profile-title">
+        <h2 id="embedded-profile-title">Cómo te ven tus pacientes</h2>
+        <p class="muted">Completá el nombre visible y la dirección pública que verán tus pacientes al buscar un turno.</p>
+        <fieldset [disabled]="saving()">
+          <label class="field">
+            <span>Nombre que verán tus pacientes</span>
+            <input id="embedded-publication-name" name="embeddedName" [(ngModel)]="draft.name" (ngModelChange)="notifyDirty()" required maxlength="160" placeholder="Ej.: Dra. María González…" />
+          </label>
+          <label class="field">
+            <span>Presentación breve (opcional)</span>
+            <textarea id="embedded-publication-description" name="embeddedDescription" [(ngModel)]="draft.description" (ngModelChange)="notifyDirty()" maxlength="1200" rows="3" placeholder="Ej.: Atención clínica general y controles preventivos…"></textarea>
+          </label>
+          @for (entry of draft.clinics; track entry.clinicId) {
+            @if (entry.enabled && !isVirtual(entry.clinicId)) {
+              <label class="field">
+                <span>Dirección pública de {{ clinicName(entry.clinicId) }}</span>
+                <input [name]="'embedded-address-' + entry.clinicId" [(ngModel)]="entry.address" (ngModelChange)="notifyDirty()" required maxlength="255" placeholder="Ej.: Av. Santa Fe 2450, Piso 4…" />
+              </label>
+            }
+          }
+        </fieldset>
+      </section>
+
+      <details class="publication-panel embedded-questions-disclosure" [open]="draft.questions.length > 0">
+        <summary class="embedded-questions-summary">
+          <span>
+            <strong>Preguntas adicionales al paciente (opcional)</strong>
+            <small class="muted">DoctorChart ya solicita nombre, DNI, teléfono y correo electrónico automáticamente.</small>
+          </span>
+          <span class="embedded-questions-count tabular-nums">
+            {{ draft.questions.length ? draft.questions.length + (draft.questions.length === 1 ? ' pregunta' : ' preguntas') : 'Sin preguntas extra' }}
+          </span>
+        </summary>
+        <div class="embedded-questions-body">
+          <ng-container [ngTemplateOutlet]="standardFields" />
+          <fieldset [disabled]="saving()">
+            <legend>Preguntas administrativas adicionales</legend>
+            <p class="muted">Agregá datos útiles antes del turno, como obra social o prepaga. Evitá pedir síntomas o información clínica.</p>
+            @for (question of draft.questions; track question.key; let i = $index) {
+              <div class="question">
+                <label class="field">
+                  <span>Pregunta {{ i + 1 }}</span>
+                  <input [id]="'embedded-publication-question-' + i" [name]="'emb-' + question.key" [(ngModel)]="question.label" (ngModelChange)="notifyDirty()" required maxlength="120" placeholder="Ej.: Obra social o prepaga…" />
+                </label>
+                <div class="question-controls">
+                  <label class="choice">
+                    <input type="checkbox" [name]="'emb-' + question.key + '-required'" [(ngModel)]="question.required" (ngModelChange)="notifyDirty()" />
+                    <span>Respuesta obligatoria</span>
+                  </label>
+                  <button type="button" class="dc-button dc-button--quiet remove-question-btn" (click)="removeQuestion(i)">
+                    <ng-icon name="lucideTrash2" aria-hidden="true" />
+                    <span>Quitar pregunta</span>
+                  </button>
+                </div>
+              </div>
+            }
+            <button type="button" class="dc-button dc-button--secondary" (click)="addQuestion()" [disabled]="draft.questions.length >= 8">
+              <ng-icon name="lucidePlus" aria-hidden="true" />
+              <span>Agregar pregunta</span>
+            </button>
+          </fieldset>
+        </div>
+      </details>
+
+      @let draftChecks = readinessChecks(draft);
+      <section class="publication-panel embedded-publish-box" aria-labelledby="embedded-publish-title">
+        <h2 id="embedded-publish-title">
+          {{ published() ? 'Actualizar configuración publicada' : hasPublication() ? 'Reactivar tus turnos online' : 'Publicar tus turnos online' }}
+        </h2>
+        <p class="muted">
+          @if (published()) {
+            Podés modificar tus datos y guardar cambios sin interrumpir tus reservas activas.
+          } @else {
+            Al publicar, tus pacientes podrán ver tus horarios libres y reservar turnos por internet usando tu enlace público.
+          }
+        </p>
+        <ul class="readiness-list" aria-label="Requisitos para publicar">
+          <li [class.is-done]="draftChecks.hasSpecialties">
+            <ng-icon [name]="draftChecks.hasSpecialties ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+            <span>{{ draftChecks.hasSpecialties ? 'Especialidades elegidas' : 'Elegí al menos una especialidad' }}</span>
+          </li>
+          <li [class.is-done]="draftChecks.hasReadyAgenda">
+            <ng-icon [name]="draftChecks.hasReadyAgenda ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+            <span>{{ draftChecks.hasReadyAgenda ? 'Agenda activa con horarios listos' : 'Seleccioná una agenda con horarios cargados' }}</span>
+          </li>
+          <li [class.is-done]="draftChecks.hasProfile">
+            <ng-icon [name]="draftChecks.hasProfile ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+            <span>{{ draftChecks.hasProfile ? 'Nombre y direcciones completos' : 'Completá el nombre visible y la dirección' }}</span>
+          </li>
+        </ul>
+
+        <div class="actions embedded-publish-actions">
+          @if (published()) {
+            <button
+              type="button"
+              class="dc-button dc-button--primary"
+              data-testid="wizard-publish-save-btn"
+              (click)="save(true)"
+              [disabled]="saving() || conflict() || !draftChecks.ready || !hasUnsavedChanges()"
+            >
+              {{ saving() ? 'Guardando…' : hasUnsavedChanges() ? 'Guardar cambios' : 'Configuración al día' }}
+            </button>
+            @if (hasUnsavedChanges()) {
+              <button type="button" class="dc-button dc-button--secondary" (click)="cancelEdit()" [disabled]="saving()">
+                Descartar cambios
+              </button>
+            }
+            @if (!confirmingPause()) {
+              <button type="button" class="dc-button dc-button--quiet" (click)="confirmingPause.set(true)" [disabled]="saving()">
+                <ng-icon name="lucidePauseCircle" aria-hidden="true" />
+                <span>Pausar reservas</span>
+              </button>
+            } @else {
+              <div class="embedded-pause-confirm" role="region" aria-label="Confirmar pausa de reservas online">
+                <span>¿Confirmás pausar las reservas online? Los turnos ya tomados se conservan.</span>
+                <button type="button" class="dc-button dc-button--secondary" (click)="confirmingPause.set(false)" [disabled]="saving()">Cancelar</button>
+                <button type="button" class="dc-button dc-button--primary" (click)="save(false)" [disabled]="saving() || conflict()">
+                  {{ saving() ? 'Pausando…' : 'Confirmar pausa' }}
+                </button>
+              </div>
+            }
+          } @else {
+            <button
+              type="button"
+              class="dc-button dc-button--primary"
+              data-testid="wizard-publish-btn"
+              (click)="save(true)"
+              [disabled]="saving() || conflict() || !draftChecks.ready"
+            >
+              <ng-icon name="lucideGlobe" aria-hidden="true" />
+              <span>
+                {{ saving() ? 'Publicando…' : hasPublication() ? 'Reactivar mis turnos online' : 'Publicar mis turnos online' }}
+              </span>
+            </button>
+            @if (hasUnsavedChanges()) {
+              <button
+                type="button"
+                class="dc-button dc-button--secondary"
+                (click)="save(false)"
+                [disabled]="saving() || conflict() || !draft.name.trim()"
+              >
+                {{ hasPublication() ? 'Guardar manteniendo pausado' : 'Guardar borrador sin publicar' }}
+              </button>
+            }
+          }
+        </div>
+      </section>
+    </div>
   } @else if (loaded()) {
     @if (stage() === 'overview') {
       <section class="publication-overview" [class.is-live]="published()" aria-labelledby="publication-share">
@@ -408,6 +667,7 @@
             class="fix-hours-link"
             [routerLink]="['/clinics', item.id, 'schedule']"
             [queryParams]="isVirtual(item.id) ? { specialtyContextId: row.id, teleconsultationContextId: row.id, returnTo: '/booking-publication' } : { returnTo: '/booking-publication' }"
+            (click)="onFixScheduleClick($event, item.id, isVirtual(item.id) ? row.id : undefined)"
           >
             Configurar horarios de {{ clinicName(item.id) }}
           </a>

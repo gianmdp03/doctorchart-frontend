@@ -1,23 +1,28 @@
-<div class="schedule-page">
-  <app-turnos-subnav
-    [active]="clinic() ? 'clinics' : 'schedules'"
-    [backUrl]="clinic() ? returnDestination().url : null"
-    [backLabel]="clinic() ? returnDestination().label : null"
-    [currentTrail]="currentTrail()"
-  />
-
-  <header class="page-heading">
-    @if (teleconsultationScope(); as scope) {
-      <h1>Horarios de teleconsulta · {{ scope.name }}</h1>
-      <p class="muted">Elegí en qué días y horarios atendés por videollamada. Revisá tus otras agendas para evitar superposiciones.</p>
-    } @else if (clinic(); as selected) {
-      <h1>Horarios de {{ selected.modality === 'TELECONSULTATION' ? 'Teleconsulta' : selected.name }}</h1>
-      <p class="muted">Organizá tu semana habitual, cargá excepciones y comprobá qué turnos quedan disponibles para reservar.</p>
-    } @else {
-      <h1>Mapa semanal de horarios</h1>
-      <p class="muted">Visualizá toda tu disponibilidad presencial y por teleconsulta en una sola semana y elegí cualquier agenda para editarla.</p>
+<div class="schedule-page" [class.is-embedded]="embedded()">
+  @if (!embedded()) {
+    <app-turnos-subnav
+      [active]="clinic() ? 'clinics' : 'schedules'"
+      [backUrl]="clinic() ? returnDestination().url : null"
+      [backLabel]="clinic() ? returnDestination().label : null"
+      [currentTrail]="currentTrail()"
+    />
+    @if (!clinic()) {
+      <app-turnos-readiness-banner context="schedules" />
     }
-  </header>
+
+    <header class="page-heading">
+      @if (teleconsultationScope(); as scope) {
+        <h1>Horarios de teleconsulta · {{ scope.name }}</h1>
+        <p class="muted">Elegí en qué días y horarios atendés por videollamada. Revisá tus otras agendas para evitar superposiciones.</p>
+      } @else if (clinic(); as selected) {
+        <h1>Horarios de {{ selected.modality === 'TELECONSULTATION' ? 'Teleconsulta' : selected.name }}</h1>
+        <p class="muted">Organizá tu semana habitual, cargá excepciones y comprobá qué turnos quedan disponibles para reservar.</p>
+      } @else {
+        <h1>Mapa semanal de horarios</h1>
+        <p class="muted">Visualizá toda tu disponibilidad presencial y por teleconsulta en una sola semana y elegí cualquier agenda para editarla.</p>
+      }
+    </header>
+  }
 
   @if (busy()) {
     <p class="loading-banner" role="status">Cargando horarios…</p>
@@ -87,14 +92,17 @@
     } @else if (!error()) {
       <section class="panel empty-schedule-state">
         <h2>Todavía no tenés consultorios configurados</h2>
-        <p class="muted">Creá tu primer consultorio o activá la teleconsulta para comenzar a cargar tus horarios de atención.</p>
-        <a class="dc-button dc-button--primary primary" routerLink="/clinics">Ir a Consultorios y horarios</a>
+        <p class="muted">Configurá tu primer consultorio o habilitá la teleconsulta para cargar tus horarios de atención y publicar tus turnos online.</p>
+        <div class="actions">
+          <a class="dc-button dc-button--primary primary" routerLink="/scheduling/setup">Configurar turnos</a>
+          <a class="dc-button dc-button--secondary" routerLink="/clinics">Ir a Consultorios y horarios</a>
+        </div>
       </section>
     }
   }
 
   @if (clinic(); as selected) {
-    @if (!teleconsultationScope()) {
+    @if (!embedded() && !teleconsultationScope()) {
       <section class="selected-clinic" aria-label="Lugar de atención seleccionado">
         <div class="clinic-identity">
           <span class="identity-avatar" [class.is-tele]="selected.modality === 'TELECONSULTATION'" aria-hidden="true">
@@ -114,7 +122,7 @@
             </div>
           </div>
         </div>
-        @if (choiceTotal() > 1) {
+        @if (!embedded() && choiceTotal() > 1) {
           <label class="switch-clinic-field">
             <span>Cambiar de agenda</span>
             <select [ngModel]="selected.id" (ngModelChange)="selectClinic($event)" [disabled]="saving()">
@@ -155,25 +163,27 @@
       </div>
     }
 
-    <nav class="schedule-nav" aria-label="Secciones de la agenda">
-      <a href="#add-block-heading" (click)="scrollToSection($event, 'add-block-heading')">
-        <ng-icon name="lucidePlus" aria-hidden="true" /> Agregar horario
-      </a>
-      <a href="#weekly-heading" (click)="scrollToSection($event, 'weekly-heading')">
-        <ng-icon name="lucideCalendarDays" aria-hidden="true" /> Semana habitual
-      </a>
-      @if (!teleconsultationScope()) {
-        <a href="#rules-heading" (click)="scrollToSection($event, 'rules-heading')">
-          <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" /> Reglas
+    @if (!embedded()) {
+      <nav class="schedule-nav" aria-label="Secciones de la agenda">
+        <a href="#add-block-heading" (click)="scrollToSection($event, 'add-block-heading')">
+          <ng-icon name="lucidePlus" aria-hidden="true" /> Agregar horario
         </a>
-        <a href="#exceptions-heading" (click)="scrollToSection($event, 'exceptions-heading')">
-          <ng-icon name="lucideCalendarOff" aria-hidden="true" /> Excepciones
+        <a href="#weekly-heading" (click)="scrollToSection($event, 'weekly-heading')">
+          <ng-icon name="lucideCalendarDays" aria-hidden="true" /> Semana habitual
         </a>
-      }
-      <a href="#preview-heading" (click)="scrollToSection($event, 'preview-heading')">
-        <ng-icon name="lucideScanEye" aria-hidden="true" /> Ver disponibilidad
-      </a>
-    </nav>
+        @if (!teleconsultationScope()) {
+          <a href="#rules-heading" (click)="scrollToSection($event, 'rules-heading')">
+            <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" /> Reglas
+          </a>
+          <a href="#exceptions-heading" (click)="scrollToSection($event, 'exceptions-heading')">
+            <ng-icon name="lucideCalendarOff" aria-hidden="true" /> Excepciones
+          </a>
+        }
+        <a href="#preview-heading" (click)="scrollToSection($event, 'preview-heading')">
+          <ng-icon name="lucideScanEye" aria-hidden="true" /> Ver disponibilidad
+        </a>
+      </nav>
+    }
 
     <section class="week-glance" aria-label="Resumen de la semana en edición">
       <div class="glance-top">
@@ -540,146 +550,25 @@
         </section>
 
         @if (!teleconsultationScope()) {
-          <section class="panel rules-panel" aria-labelledby="rules-heading">
-            <h2 id="rules-heading"><ng-icon name="lucideSlidersHorizontal" aria-hidden="true" /> Reglas de los turnos</h2>
-            <p class="muted">Definí con cuánta anticipación pueden reservarse tus turnos. Cada bloque tiene su propia duración.</p>
-            <div class="settings">
-              <label>
-                <span>Anticipación mínima (minutos)</span>
-                <input
-                  id="schedule-notice"
-                  type="number"
-                  min="0"
-                  max="525600"
-                  step="1"
-                  [ngModel]="draft.minNoticeMinutes"
-                  (ngModelChange)="draft.minNoticeMinutes = $event; keepDraft()"
-                  placeholder="0 permite disponibilidad inmediata"
-                />
-                <small class="muted">Tiempo mínimo entre la reserva y la consulta.</small>
-              </label>
-              <label>
-                <span>Horizonte máximo (días)</span>
-                <input
-                  id="schedule-horizon"
-                  type="number"
-                  min="1"
-                  max="366"
-                  step="1"
-                  [ngModel]="draft.maxAdvanceDays"
-                  (ngModelChange)="draft.maxAdvanceDays = $event; keepDraft()"
-                  placeholder="Ingresá el horizonte"
-                />
-                <small class="muted">Hasta cuántos días hacia adelante se puede reservar.</small>
-              </label>
-            </div>
-          </section>
-
-          <section class="panel exceptions-panel" aria-labelledby="exceptions-heading">
-            <h2 id="exceptions-heading"><ng-icon name="lucideCalendarOff" aria-hidden="true" /> Excepciones y feriados</h2>
-            <p class="muted">Cerrá un día por feriado o cargá horarios especiales. La excepción reemplaza el horario habitual en esas fechas.</p>
-            @if (!draft.exceptions.length) {
-              <p class="exception-empty">
-                <ng-icon name="lucideCalendarDays" aria-hidden="true" />
-                <span>
-                  Tu semana habitual se mantiene sin excepciones.
-                  <small>Agregá una excepción para feriados, vacaciones u horarios especiales.</small>
+          @if (embedded()) {
+            <details class="guided-advanced-panel" [open]="draft.exceptions.length > 0 || hasExceptionErrors()">
+              <summary class="guided-advanced-summary">
+                <span class="guided-advanced-title">
+                  <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+                  <span>Opciones avanzadas: anticipación, horizonte y feriados/excepciones</span>
                 </span>
-              </p>
-            }
-            @for (exception of draft.exceptions; track $index; let e = $index) {
-              <div class="exception">
-                <div class="settings">
-                  <label>
-                    <span>Motivo</span>
-                    <input
-                      [ngModel]="exception.label"
-                      (ngModelChange)="exception.label = $event; keepDraft()"
-                      maxlength="160"
-                      placeholder="Ej.: vacaciones…"
-                    />
-                  </label>
-                  <div class="picker-field">
-                    <label [attr.for]="'exception-from-' + e">Fecha inicial</label>
-                    <app-date-picker
-                      [ngModel]="exception.from"
-                      (ngModelChange)="exception.from = $event; keepDraft()"
-                      [inputId]="'exception-from-' + e"
-                      [inputLabel]="'Fecha inicial de la excepción ' + (e + 1)"
-                    />
-                  </div>
-                  <div class="picker-field">
-                    <label [attr.for]="'exception-through-' + e">Fecha final (opcional)</label>
-                    <app-date-picker
-                      [ngModel]="exception.through"
-                      (ngModelChange)="exception.through = $event; keepDraft()"
-                      [inputId]="'exception-through-' + e"
-                      [inputLabel]="'Fecha final (opcional) de la excepción ' + (e + 1)"
-                    />
-                    <small class="muted">Dejala vacía para un solo día.</small>
-                  </div>
-                </div>
-                @if (exceptionDateError(exception); as message) {
-                  <p class="date-error" role="alert">{{ message }}</p>
-                }
-                <div class="ranges">
-                  @if (!exception.ranges.length) {
-                    <span class="closed-badge">Sin atención en esas fechas</span>
-                  }
-                  @for (range of exception.ranges; track $index; let r = $index) {
-                    <div class="block-card">
-                      <p>
-                        <strong>{{ specialtyName(range.specialtyContextId) }}</strong> · {{ selected.name }} · {{ range.slotMinutes }} min por turno
-                      </p>
-                      <div class="range">
-                        <label>
-                          <span>Minutos por turno</span>
-                          <input
-                            type="number"
-                            min="5"
-                            max="480"
-                            [ngModel]="range.slotMinutes"
-                            (ngModelChange)="range.slotMinutes = $event; keepDraft()"
-                          />
-                        </label>
-                        <div class="picker-field">
-                          <span aria-hidden="true">Desde</span>
-                          <app-time-picker
-                            [ngModel]="range.start"
-                            (ngModelChange)="range.start = $event; keepDraft()"
-                            [label]="'Inicio del bloque de excepción ' + (r + 1) + ' del período ' + (e + 1)"
-                          />
-                        </div>
-                        <div class="picker-field">
-                          <span aria-hidden="true">Hasta</span>
-                          <app-time-picker
-                            [ngModel]="range.end"
-                            (ngModelChange)="range.end = $event; keepDraft()"
-                            [label]="'Fin del bloque de excepción ' + (r + 1) + ' del período ' + (e + 1)"
-                            [allowEndOfDay]="true"
-                          />
-                        </div>
-                        <button type="button" class="remove" (click)="removeRange(exception, r)">Quitar bloque</button>
-                      </div>
-                    </div>
-                  }
-                </div>
-                @if (rangesError(exception.ranges); as message) {
-                  <p class="date-error" role="alert">{{ message }}</p>
-                }
-                <div class="actions">
-                  <button type="button" (click)="addRange(exception)" [disabled]="exception.ranges.length >= 16">
-                    Añadir horario especial
-                  </button>
-                  <button type="button" class="remove" (click)="removeException(e)">Quitar excepción</button>
-                </div>
+                <span class="guided-advanced-meta tabular-nums">
+                  {{ draft.minNoticeMinutes ?? 0 }} min anticipación · {{ draft.maxAdvanceDays ?? 30 }} días máximo
+                  @if (draft.exceptions.length) { · {{ draft.exceptions.length }} {{ draft.exceptions.length === 1 ? 'excepción' : 'excepciones' }} }
+                </span>
+              </summary>
+              <div class="guided-advanced-body">
+                <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
               </div>
-            }
-            <button type="button" class="add-exception-btn" (click)="addException()" [disabled]="draft.exceptions.length >= 100">
-              <ng-icon name="lucidePlus" size="15" aria-hidden="true" />
-              <span>Añadir excepción</span>
-            </button>
-          </section>
+            </details>
+          } @else {
+            <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
+          }
         }
       </fieldset>
     </div>
@@ -737,6 +626,149 @@
     </section>
   }
 </div>
+
+<ng-template #rulesAndExceptions let-selected>
+  <section class="panel rules-panel" aria-labelledby="rules-heading">
+    <h2 id="rules-heading"><ng-icon name="lucideSlidersHorizontal" aria-hidden="true" /> Reglas de los turnos</h2>
+    <p class="muted">Definí con cuánta anticipación pueden reservarse tus turnos. Cada bloque tiene su propia duración.</p>
+    <div class="settings">
+      <label>
+        <span>Anticipación mínima (minutos)</span>
+        <input
+          id="schedule-notice"
+          type="number"
+          min="0"
+          max="525600"
+          step="1"
+          [ngModel]="draft.minNoticeMinutes"
+          (ngModelChange)="draft.minNoticeMinutes = $event; keepDraft()"
+          placeholder="0 permite disponibilidad inmediata"
+        />
+        <small class="muted">Tiempo mínimo entre la reserva y la consulta.</small>
+      </label>
+      <label>
+        <span>Horizonte máximo (días)</span>
+        <input
+          id="schedule-horizon"
+          type="number"
+          min="1"
+          max="366"
+          step="1"
+          [ngModel]="draft.maxAdvanceDays"
+          (ngModelChange)="draft.maxAdvanceDays = $event; keepDraft()"
+          placeholder="Ingresá el horizonte"
+        />
+        <small class="muted">Hasta cuántos días hacia adelante se puede reservar.</small>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel exceptions-panel" aria-labelledby="exceptions-heading">
+    <h2 id="exceptions-heading"><ng-icon name="lucideCalendarOff" aria-hidden="true" /> Excepciones y feriados</h2>
+    <p class="muted">Cerrá un día por feriado o cargá horarios especiales. La excepción reemplaza el horario habitual en esas fechas.</p>
+    @if (!draft.exceptions.length) {
+      <p class="exception-empty">
+        <ng-icon name="lucideCalendarDays" aria-hidden="true" />
+        <span>
+          Tu semana habitual se mantiene sin excepciones.
+          <small>Agregá una excepción para feriados, vacaciones u horarios especiales.</small>
+        </span>
+      </p>
+    }
+    @for (exception of draft.exceptions; track $index; let e = $index) {
+      <div class="exception">
+        <div class="settings">
+          <label>
+            <span>Motivo</span>
+            <input
+              [ngModel]="exception.label"
+              (ngModelChange)="exception.label = $event; keepDraft()"
+              maxlength="160"
+              placeholder="Ej.: vacaciones…"
+            />
+          </label>
+          <div class="picker-field">
+            <label [attr.for]="'exception-from-' + e">Fecha inicial</label>
+            <app-date-picker
+              [ngModel]="exception.from"
+              (ngModelChange)="exception.from = $event; keepDraft()"
+              [inputId]="'exception-from-' + e"
+              [inputLabel]="'Fecha inicial de la excepción ' + (e + 1)"
+            />
+          </div>
+          <div class="picker-field">
+            <label [attr.for]="'exception-through-' + e">Fecha final (opcional)</label>
+            <app-date-picker
+              [ngModel]="exception.through"
+              (ngModelChange)="exception.through = $event; keepDraft()"
+              [inputId]="'exception-through-' + e"
+              [inputLabel]="'Fecha final (opcional) de la excepción ' + (e + 1)"
+            />
+            <small class="muted">Dejala vacía para un solo día.</small>
+          </div>
+        </div>
+        @if (exceptionDateError(exception); as message) {
+          <p class="date-error" role="alert">{{ message }}</p>
+        }
+        <div class="ranges">
+          @if (!exception.ranges.length) {
+            <span class="closed-badge">Sin atención en esas fechas</span>
+          }
+          @for (range of exception.ranges; track $index; let r = $index) {
+            <div class="block-card">
+              <p>
+                <strong>{{ specialtyName(range.specialtyContextId) }}</strong> · {{ selected.name }} · {{ range.slotMinutes }} min por turno
+              </p>
+              <div class="range">
+                <label>
+                  <span>Minutos por turno</span>
+                  <input
+                    type="number"
+                    min="5"
+                    max="480"
+                    [ngModel]="range.slotMinutes"
+                    (ngModelChange)="range.slotMinutes = $event; keepDraft()"
+                  />
+                </label>
+                <div class="picker-field">
+                  <span aria-hidden="true">Desde</span>
+                  <app-time-picker
+                    [ngModel]="range.start"
+                    (ngModelChange)="range.start = $event; keepDraft()"
+                    [label]="'Inicio del bloque de excepción ' + (r + 1) + ' del período ' + (e + 1)"
+                  />
+                </div>
+                <div class="picker-field">
+                  <span aria-hidden="true">Hasta</span>
+                  <app-time-picker
+                    [ngModel]="range.end"
+                    (ngModelChange)="range.end = $event; keepDraft()"
+                    [label]="'Fin del bloque de excepción ' + (r + 1) + ' del período ' + (e + 1)"
+                    [allowEndOfDay]="true"
+                  />
+                </div>
+                <button type="button" class="remove" (click)="removeRange(exception, r)">Quitar bloque</button>
+              </div>
+            </div>
+          }
+        </div>
+        @if (rangesError(exception.ranges); as message) {
+          <p class="date-error" role="alert">{{ message }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="addRange(exception)" [disabled]="exception.ranges.length >= 16">
+            Añadir horario especial
+          </button>
+          <button type="button" class="remove" (click)="removeException(e)">Quitar excepción</button>
+        </div>
+      </div>
+    }
+    <button type="button" class="add-exception-btn" (click)="addException()" [disabled]="draft.exceptions.length >= 100">
+      <ng-icon name="lucidePlus" size="15" aria-hidden="true" />
+      <span>Añadir excepción</span>
+    </button>
+  </section>
+</ng-template>
 
 <ng-template #scheduleError let-overlap let-message="message" let-title="title" let-savingAgenda="savingAgenda">
   <div class="schedule-alert" role="alert">

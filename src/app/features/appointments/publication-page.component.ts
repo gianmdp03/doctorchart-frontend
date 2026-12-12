@@ -1,5 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -33,6 +33,7 @@ import { AppointmentsService } from './appointments.service';
 import { SchedulesService } from '../schedules/schedules.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
 import { civilDate } from '../calendar/bookings.models';
+import { TurnosReadinessBannerComponent } from '../scheduling/turnos-readiness-banner.component';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
 
 const emptyPublication = (): Publication => ({
@@ -46,7 +47,7 @@ const emptyPublication = (): Publication => ({
 
 @Component({
   selector: 'app-publication-page',
-  imports: [FormsModule, RouterLink, NgTemplateOutlet, NgIcon, TurnosSubnavComponent],
+  imports: [FormsModule, RouterLink, NgTemplateOutlet, NgIcon, TurnosSubnavComponent, TurnosReadinessBannerComponent],
   providers: [
     provideIcons({
       lucideAlertCircle,
@@ -73,6 +74,11 @@ const emptyPublication = (): Publication => ({
   styleUrl: './publication-page.component.css',
 })
 export class PublicationPageComponent {
+  readonly embedded = input(false);
+  readonly publicationChanged = output<Publication>();
+  readonly dirtyChange = output<boolean>();
+  readonly fixScheduleRequested = output<{ clinicId: string; teleconsultationContextId?: string }>();
+
   readonly workspace = inject(WorkspaceStore);
   private readonly api = inject(AppointmentsService);
   private readonly clinicsApi = inject(ClinicsService);
@@ -100,6 +106,8 @@ export class PublicationPageComponent {
   readonly feedback = signal('');
   readonly conflict = signal(false);
   readonly copiedTarget = signal<string | null>(null);
+  readonly publicVerification = signal<'idle' | 'checking' | 'verified' | 'failed'>('idle');
+  readonly confirmingPause = signal(false);
   draft = emptyPublication();
 
   constructor() {
@@ -118,6 +126,8 @@ export class PublicationPageComponent {
       this.publicLinkId.set(null);
       this.published.set(false);
       this.hasPublication.set(false);
+      this.publicVerification.set('idle');
+      this.confirmingPause.set(false);
       this.stage.set('overview');
       this.saved = emptyPublication();
       this.clinics = [];
@@ -166,7 +176,14 @@ export class PublicationPageComponent {
       this.setSavedPublication(publication);
       this.stage.set('overview');
       this.conflict.set(false);
+      this.confirmingPause.set(false);
       this.loaded.set(true);
+      this.notifyDirty();
+      if (publication.published && publication.publicId) {
+        void this.verifyPublicEndpoint(publication.publicId, generation);
+      } else {
+        this.publicVerification.set('idle');
+      }
     } catch (err) {
       if (isCurrent()) {
         this.error.set(parseClinicHttpError(err, 'No pudimos cargar la configuración de reservas.').userMessage);
@@ -183,13 +200,13 @@ export class PublicationPageComponent {
     return url.href;
   }
 
-  readinessChecks() {
-    const rows = this.offer(this.saved);
-    const hasSpecialties = (this.saved.specialtyContextIds?.length ?? 0) > 0;
+  readinessChecks(target: Publication = this.saved) {
+    const rows = this.offer(target);
+    const hasSpecialties = (target.specialtyContextIds?.length ?? 0) > 0;
     const hasReadyAgenda = rows.some(row => row.ready.length > 0 || row.unverified);
     const hasProfile =
-      !!this.saved.name.trim() &&
-      !this.saved.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim());
+      !!target.name.trim() &&
+      !target.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim());
     return {
       hasSpecialties,
       hasReadyAgenda,
@@ -198,9 +215,52 @@ export class PublicationPageComponent {
     };
   }
 
+  hasUnsavedChanges(): boolean {
+    if (!this.loaded()) return false;
+    const normalize = (p: Publication) => ({
+      name: p.name.trim(),
+      description: p.description.trim(),
+      specialtyContextIds: [...(p.specialtyContextIds ?? [])].sort(),
+      clinics: p.clinics.map(c => ({ clinicId: c.clinicId, enabled: c.enabled, address: c.address.trim() })),
+      questions: p.questions.map(q => ({ key: q.key, label: q.label.trim(), required: q.required })),
+    });
+    return JSON.stringify(normalize(this.draft)) !== JSON.stringify(normalize(this.saved));
+  }
+
+  notifyDirty(): void {
+    if (this.embedded()) {
+      this.dirtyChange.emit(this.hasUnsavedChanges());
+    }
+  }
+
+  onFixScheduleClick(event: MouseEvent, clinicId: string, teleconsultationContextId?: string): void {
+    if (!this.embedded()) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    this.fixScheduleRequested.emit({
+      clinicId,
+      ...(teleconsultationContextId ? { teleconsultationContextId } : {}),
+    });
+  }
+
+  private async verifyPublicEndpoint(publicId: string, generation: number): Promise<void> {
+    if (typeof this.api.profile !== 'function') return;
+    this.publicVerification.set('checking');
+    try {
+      const profile = await firstValueFrom(this.api.profile(publicId));
+      if (!this.isCurrent(generation)) return;
+      this.publicVerification.set(profile?.id ? 'verified' : 'idle');
+    } catch (error) {
+      if (!this.isCurrent(generation)) return;
+      const status = (error as { status?: number } | null)?.status;
+      this.publicVerification.set(status === 404 ? 'failed' : 'idle');
+    }
+  }
+
   toggleContext(id: string, enabled: boolean) {
     const ids = this.draft.specialtyContextIds ?? [];
     this.draft.specialtyContextIds = enabled ? [...new Set([...ids, id])] : ids.filter(value => value !== id);
+    this.notifyDirty();
   }
 
   addQuestion() {
@@ -210,7 +270,13 @@ export class PublicationPageComponent {
         label: '',
         required: false,
       });
+      this.notifyDirty();
     }
+  }
+
+  removeQuestion(index: number) {
+    this.draft.questions.splice(index, 1);
+    this.notifyDirty();
   }
 
   setStage(stage: ReturnType<typeof this.stage>) {
@@ -224,6 +290,8 @@ export class PublicationPageComponent {
 
   cancelEdit() {
     this.draft = structuredClone(this.saved);
+    this.confirmingPause.set(false);
+    this.notifyDirty();
     this.setStage('overview');
   }
 
@@ -341,7 +409,15 @@ export class PublicationPageComponent {
       );
       if (!this.isCurrent(generation)) return;
       this.setSavedPublication(publication);
+      this.confirmingPause.set(false);
       this.setStage('overview');
+      this.notifyDirty();
+      this.publicationChanged.emit(publication);
+      if (publication.published && publication.publicId) {
+        void this.verifyPublicEndpoint(publication.publicId, generation);
+      } else {
+        this.publicVerification.set('idle');
+      }
       this.feedback.set(
         publication.published ? 'Reservas online activas.' : 'Cambios guardados. Las reservas online están pausadas.',
       );
@@ -381,5 +457,24 @@ export class PublicationPageComponent {
       ),
     };
     this.draft = structuredClone(this.saved);
+    if (this.embedded() && publication.version === '0' && !publication.published) {
+      const readyContextIds = this.workspace
+        .contexts()
+        .filter(context => context.ready)
+        .map(context => String(context.id));
+      if (!this.draft.specialtyContextIds?.length && readyContextIds.length) {
+        this.draft.specialtyContextIds = readyContextIds;
+      }
+      if (this.draft.clinics.every(entry => !entry.enabled)) {
+        for (const entry of this.draft.clinics) {
+          const clinic = this.clinic(entry.clinicId);
+          if (!clinic || clinic.status !== 'ACTIVE') continue;
+          const hasAnyHours = readyContextIds.some(ctxId => this.assignedTo(clinic, ctxId) && this.hasHours(clinic, ctxId));
+          if (hasAnyHours) {
+            entry.enabled = true;
+          }
+        }
+      }
+    }
   }
 }
