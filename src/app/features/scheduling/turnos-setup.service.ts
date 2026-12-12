@@ -159,7 +159,7 @@ export class TurnosSetupService {
 
   async load(force = true): Promise<void> {
     const owner = this.auth?.currentUser?.()?.id ?? null;
-    if (!owner || !this.clinicsApi) {
+    if (!owner || !this.clinicsApi || typeof this.clinicsApi.listClinics !== 'function') {
       this.reset();
       return;
     }

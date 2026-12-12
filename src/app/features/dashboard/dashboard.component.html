@@ -35,6 +35,10 @@
   </section>
   </section>
 
+  @if (showTurnosSetupBanner()) {
+    <app-turnos-readiness-banner context="dashboard" class="is-flush" />
+  }
+
   <div class="day-layout">
     <section
       class="panel recent-activity-card"

@@ -6,6 +6,7 @@ import { SidebarComponent } from './sidebar.component';
 import { DoctorSpecialtyService } from '../../core/services/doctor-specialty.service';
 import { DoctorProfileService } from '../../core/services/doctor-profile.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TurnosSetupService } from '../../features/scheduling/turnos-setup.service';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
@@ -105,18 +106,18 @@ describe('SidebarComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.sidebar-nav a')[3].getAttribute('href')).toBe('/vaccination-calendar');
   });
 
-  it('shows the 3 consolidated scheduling entries in Basic, Pro and Unlimited', () => {
+  it('shows the 3 consolidated scheduling entries with Configurar turnos first in Basic, Pro and Unlimited', () => {
     clinicsEnabled.set(true);
     for (const tier of ['BASIC', 'PRO', 'UNLIMITED']) {
       authServiceMock.doctorchartPlanTier.set(tier);
       fixture.detectChanges();
       const links = fixture.nativeElement.querySelectorAll(
-        'a[href="/calendar"], a[href="/scheduling/overview"], a[href="/scheduling/setup"]',
+        'a[href="/scheduling/setup"], a[href="/calendar"], a[href="/scheduling/overview"]',
       );
       expect(links).toHaveLength(3);
-      expect(links[0].textContent).toContain('Agenda de turnos');
-      expect(links[1].textContent).toContain('Panel de turnos');
-      expect(links[2].textContent).toContain('Configurar turnos');
+      expect(links[0].textContent).toContain('Configurar turnos');
+      expect(links[1].textContent).toContain('Agenda de turnos');
+      expect(links[2].textContent).toContain('Panel de turnos');
     }
   });
 
@@ -177,6 +178,50 @@ describe('SidebarComponent', () => {
     expect(links[0].getAttribute('href')).toBe('/admin/specialties');
     expect(fixture.nativeElement.textContent).toContain('Administración');
     expect(fixture.nativeElement.textContent).not.toContain('Pacientes');
+  });
+
+  it('highlights Configurar turnos with progress when setup is incomplete and softens it once completed', () => {
+    clinicsEnabled.set(true);
+    const setup = TestBed.inject(TurnosSetupService);
+    setup.loaded.set(true);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('[data-testid="sidebar-turnos-setup-link"]') as HTMLAnchorElement;
+    expect(link.classList.contains('is-setup-pending')).toBe(true);
+    expect(link.textContent).toContain('Empezá acá');
+
+    // Simulate completed setup -> pending prominence softens automatically
+    setup.clinics.set([
+      {
+        id: '10',
+        name: 'Consultorio Palermo',
+        modality: 'IN_PERSON',
+        status: 'ACTIVE',
+        country: 'Argentina',
+        province: 'CABA',
+        city: 'Buenos Aires',
+        address: 'Av. Santa Fe 1234',
+        timezone: 'America/Argentina/Buenos_Aires',
+        version: '1',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    setup.applyScheduleUpdate('10', {
+      clinicId: '10',
+      version: '1',
+      configured: true,
+      slotMinutes: 30,
+      minNoticeMinutes: 0,
+      maxAdvanceDays: 30,
+      weekly: [{ weekday: 1, ranges: [{ start: '09:00', end: '12:00', specialtyContextId: '101', slotMinutes: 30 }] }],
+      exceptions: [],
+    });
+    authServiceMock.doctorchartPlanTier.set('BASIC');
+    fixture.detectChanges();
+
+    expect(link.classList.contains('is-setup-pending')).toBe(false);
+    expect(link.textContent).not.toContain('Empezá acá');
   });
 
   it('does not expose the admin link to a doctor', () => {

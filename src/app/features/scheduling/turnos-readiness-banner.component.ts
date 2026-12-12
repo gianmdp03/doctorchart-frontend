@@ -11,7 +11,7 @@ import {
 import { TurnosSetupStepKey } from './turnos-setup.models';
 import { TurnosSetupService } from './turnos-setup.service';
 
-export type ReadinessBannerContext = 'calendar' | 'clinics' | 'schedules' | 'publication' | 'secretaries';
+export type ReadinessBannerContext = 'dashboard' | 'calendar' | 'clinics' | 'schedules' | 'publication' | 'secretaries';
 
 @Component({
   selector: 'app-turnos-readiness-banner',
@@ -45,7 +45,9 @@ export class TurnosReadinessBannerComponent implements OnInit {
 
     const ctx = this.context();
     if (!r.hasOperationalModality || !r.hasConfiguredSchedule) {
-      return ctx === 'calendar' || ctx === 'schedules' || ctx === 'publication' ? 'initial' : 'partial_progress';
+      return ctx === 'dashboard' || ctx === 'calendar' || ctx === 'schedules' || ctx === 'publication'
+        ? 'initial'
+        : 'partial_progress';
     }
     if (r.onlineBookingAvailable && r.onlineBookingReadiness !== 'published_active') {
       return 'partial_publication';
@@ -71,6 +73,8 @@ export class TurnosReadinessBannerComponent implements OnInit {
       return 'Te faltan pocos pasos para completar tus turnos';
     }
     switch (ctx) {
+      case 'dashboard':
+        return 'Configurá tus turnos para empezar a recibir pacientes';
       case 'calendar':
         return 'Configurá tus turnos para empezar a usar la agenda';
       case 'schedules':

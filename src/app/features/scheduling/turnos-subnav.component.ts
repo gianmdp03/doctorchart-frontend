@@ -47,6 +47,14 @@ export class TurnosSubnavComponent {
     () => !!this.setup?.loaded() && !this.setup.readiness().initialSetupCompleted,
   );
 
+  readonly setupBadgeLabel = computed(() => {
+    if (!this.setupIncomplete() || !this.setup) return 'Pendiente';
+    const r = this.setup.readiness();
+    if (r.mode === 'first_time') return 'Empezá acá';
+    if (r.onlineBookingReadiness === 'paused_by_user') return 'Pausada';
+    return 'Pendiente';
+  });
+
   readonly active = input.required<TurnosSection>();
   readonly backUrl = input<string | null>(null);
   readonly backLabel = input<string | null>(null);

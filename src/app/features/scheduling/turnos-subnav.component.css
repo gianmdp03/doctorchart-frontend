@@ -123,11 +123,23 @@
   color: var(--dc-brand-ink);
 }
 
+.turnos-tab--setup.is-pending:not(.is-active) {
+  background: var(--dc-brand);
+  border-color: var(--dc-brand);
+  color: var(--dc-on-brand);
+}
+
+.turnos-tab--setup.is-pending:not(.is-active):hover {
+  background: var(--dc-brand-hover);
+  border-color: var(--dc-brand-hover);
+  color: var(--dc-on-brand);
+}
+
 .setup-pending-dot {
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: var(--dc-radius-pill);
-  background: var(--dc-caution-soft);
-  color: var(--dc-caution);
+  background: color-mix(in srgb, var(--dc-on-brand) 20%, transparent);
+  color: var(--dc-on-brand);
   font-size: .6875rem;
   font-weight: 700;
 }

@@ -17,6 +17,10 @@
   color: var(--dc-text);
 }
 
+:host(.is-flush) .readiness-banner {
+  margin-bottom: 0;
+}
+
 .readiness-banner.is-publication {
   border-color: color-mix(in srgb, var(--dc-caution) 36%, var(--dc-line));
   background: var(--dc-caution-soft);

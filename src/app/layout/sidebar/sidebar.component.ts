@@ -1,10 +1,11 @@
 import { WorkspaceStore } from '../../core/services/workspace.store';
-import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { ClinicalNavigationService } from '../../core/services/clinical-navigation.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideArrowRight,
   lucideBuilding2,
   lucideBookOpen,
   lucideCalendarDays,
@@ -26,12 +27,14 @@ import {
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 import { DoctorSpecialtyService } from '../../core/services/doctor-specialty.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TurnosSetupService } from '../../features/scheduling/turnos-setup.service';
 
 @Component({
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive, NgIcon, MatSelectModule],
   providers: [
     provideIcons({
+      lucideArrowRight,
       lucideBuilding2,
       lucideBookOpen,
       lucideCalendarDays,
@@ -63,6 +66,7 @@ export class SidebarComponent {
   readonly workspace = inject(WorkspaceStore);
   private readonly router = inject(Router);
   private readonly clinicalNavigation = inject(ClinicalNavigationService);
+  private readonly turnosSetup = inject(TurnosSetupService, { optional: true });
 
   async changeSpecialty({ source, value: id }: MatSelectChange): Promise<void> {
     const previous = this.workspace.specialtyContextId();
@@ -88,6 +92,31 @@ export class SidebarComponent {
     this.clinicsEnabled() && this.workspace.hasReadyContext(),
   );
 
+  readonly turnosSetupPending = computed(
+    () => !!this.turnosSetup?.loaded() && !this.turnosSetup.readiness().initialSetupCompleted,
+  );
+
+  readonly turnosSetupProgress = computed(
+    () => this.turnosSetup?.readiness().progressPercent ?? 0,
+  );
+
+  readonly turnosSetupHint = computed<string | null>(() => {
+    if (!this.turnosSetupPending() || !this.turnosSetup) return null;
+    const r = this.turnosSetup.readiness();
+    if (r.mode === 'first_time') return 'Empezá acá';
+    if (
+      r.hasOperationalModality &&
+      r.hasConfiguredSchedule &&
+      r.onlineBookingAvailable &&
+      r.onlineBookingReadiness !== 'published_active'
+    ) {
+      return r.onlineBookingReadiness === 'paused_by_user'
+        ? 'Publicación pausada'
+        : 'Falta publicar online';
+    }
+    return `${r.mandatoryCompletedCount} de ${r.mandatoryTotalCount} pasos listos`;
+  });
+
   readonly isCollapsed = signal<boolean>(false);
   narrowViewport = false;
   private desktopCollapsed = false;
@@ -107,6 +136,11 @@ export class SidebarComponent {
 
   constructor() {
     afterNextRender(() => this.syncViewport());
+    effect(() => {
+      if (this.schedulingMenuVisible() && !this.authService.isSuperAdmin()) {
+        untracked(() => void this.turnosSetup?.ensureLoaded());
+      }
+    });
   }
 
   syncViewport(): void {

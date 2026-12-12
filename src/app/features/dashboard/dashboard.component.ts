@@ -33,6 +33,7 @@ import { Booking, BookingState, bookingState, bookingStatusLabel } from '../cale
 import { BookingsService } from '../calendar/bookings.service';
 import { isCapabilityVerified } from '../clinics/clinics.models';
 import { ClinicsService } from '../clinics/clinics.service';
+import { TurnosReadinessBannerComponent } from '../scheduling/turnos-readiness-banner.component';
 
 interface AgendaRow {
   id: string;
@@ -48,7 +49,7 @@ const monthLabel = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'nume
 
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, RouterLink, NgIcon, DashboardAtmosphereComponent],
+  imports: [FormsModule, RouterLink, NgIcon, DashboardAtmosphereComponent, TurnosReadinessBannerComponent],
   providers: [
     provideIcons({
       lucideArrowRight,
@@ -89,6 +90,9 @@ export class DashboardComponent implements OnInit {
   private readonly clock = inject(UserClockService);
   private readonly destroyRef = inject(DestroyRef);
   readonly specialtyContextId = this.clinicalContext.id;
+  readonly showTurnosSetupBanner = computed(
+    () => (this.workspace.clinicsEnabled?.() ?? FEATURE_FLAGS.CLINICS_ENABLED) && this.workspace.hasReadyContext(),
+  );
 
   readonly activity = signal<ClinicalEncounterDashboard | null>(null);
   readonly activityLoading = signal(true);
