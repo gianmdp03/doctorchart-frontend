@@ -96,7 +96,7 @@
         <p class="muted">Configurá tu primer consultorio o habilitá la teleconsulta para cargar tus horarios de atención y publicar tus turnos online.</p>
         <div class="actions">
           <a class="dc-button dc-button--primary primary" routerLink="/scheduling/setup">Configurar turnos</a>
-          <a class="dc-button dc-button--secondary" routerLink="/clinics">Ir a Consultorios y horarios</a>
+          <a class="dc-button dc-button--secondary" routerLink="/scheduling/overview">Ver Panel de turnos</a>
         </div>
       </section>
     }
@@ -137,13 +137,6 @@
             />
           </div>
         }
-        @if (choiceTotal() > 100) {
-          <div class="actions">
-            <button type="button" (click)="nextChoices(-1)" [disabled]="choicePage() === 0 || choicesBusy()">Anteriores</button>
-            <span>Página {{ choicePage() + 1 }}</span>
-            <button type="button" (click)="nextChoices(1)" [disabled]="(choicePage() + 1) * 100 >= choiceTotal() || choicesBusy()">Siguientes</button>
-          </div>
-        }
       </section>
     }
 
@@ -165,91 +158,138 @@
       </div>
     }
 
-    @if (!embedded()) {
-      <nav class="schedule-nav" aria-label="Secciones de la agenda">
-        <a href="#add-block-heading" (click)="scrollToSection($event, 'add-block-heading')">
-          <ng-icon name="lucidePlus" aria-hidden="true" /> Agregar horario
-        </a>
-        <a href="#weekly-heading" (click)="scrollToSection($event, 'weekly-heading')">
-          <ng-icon name="lucideCalendarDays" aria-hidden="true" /> Semana habitual
-        </a>
-        @if (!teleconsultationScope()) {
-          <a href="#rules-heading" (click)="scrollToSection($event, 'rules-heading')">
-            <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" /> Reglas
-          </a>
-          <a href="#exceptions-heading" (click)="scrollToSection($event, 'exceptions-heading')">
-            <ng-icon name="lucideCalendarOff" aria-hidden="true" /> Excepciones
-          </a>
-        }
-        <a href="#preview-heading" (click)="scrollToSection($event, 'preview-heading')">
-          <ng-icon name="lucideScanEye" aria-hidden="true" /> Ver disponibilidad
-        </a>
-      </nav>
-    }
-
-    <section class="week-glance" aria-label="Resumen de la semana en edición">
-      <div class="glance-top">
-        <div class="glance-heading">
-          <ng-icon name="lucideCalendarDays" aria-hidden="true" />
-          <div>
-            <strong>Tu semana de un vistazo</strong>
-            <span>Distribución de 00 a 24 h · tocá cualquier día para editar sus bloques</span>
+    <!-- COMPACT TOP BAR: DURATION + OPTIONAL SPECIALTY + QUICK FILL -->
+    <fieldset [disabled]="!canEdit()" class="editor quick-setup-fieldset">
+      <legend class="sr-only">Duración y carga rápida de horarios</legend>
+      <section class="panel add-block-panel quick-toolbar" aria-labelledby="quick-setup-heading">
+        <div class="quick-toolbar-row">
+          <div class="duration-control">
+            <span id="quick-setup-heading" class="toolbar-label">
+              <ng-icon name="lucideClock" size="15" aria-hidden="true" />
+              <span>Duración habitual del turno</span>
+            </span>
+            <div class="duration-inline">
+              <div class="duration-presets" role="group" aria-label="Duraciones frecuentes">
+                @for (mins of durationPresets; track mins) {
+                  <button
+                    type="button"
+                    class="preset-chip"
+                    [class.is-active]="blockMinutes === mins"
+                    [attr.aria-pressed]="blockMinutes === mins"
+                    (click)="setBlockMinutes(mins)"
+                  >
+                    {{ mins }} min
+                  </button>
+                }
+              </div>
+              <label class="custom-duration-field">
+                <span class="sr-only">Minutos personalizados</span>
+                <input
+                  id="schedule-duration"
+                  type="number"
+                  min="5"
+                  max="480"
+                  step="1"
+                  [(ngModel)]="blockMinutes"
+                  aria-label="Minutos por turno"
+                />
+                <span class="unit" aria-hidden="true">min</span>
+              </label>
+            </div>
           </div>
-        </div>
-        <div class="glance-legend" aria-label="Referencias de la barra horaria">
-          <span class="glance-key glance-key--current"><i aria-hidden="true"></i> Esta agenda</span>
-          @if (showOccupied()) {
-            <span class="glance-key glance-key--other"><i aria-hidden="true"></i> Otras agendas</span>
+
+          @if (!isTeleconsultation() && readySpecialties().length > 1) {
+            <div class="specialty-control">
+              <span id="add-block-specialty-label" class="toolbar-label">Especialidad de las franjas nuevas</span>
+              <app-searchable-select
+                ariaLabelledBy="add-block-specialty-label"
+                [options]="readySpecialtyOptions()"
+                [searchThreshold]="6"
+                placeholder="Elegí una especialidad"
+                searchPlaceholder="Buscar especialidad…"
+                [ngModel]="specialty()?.id ?? ''"
+                (ngModelChange)="chooseSpecialty($event ?? '')"
+              />
+            </div>
+          }
+          @if (!isTeleconsultation() && !readySpecialties().length) {
+            <p class="notice">Asigná una especialidad configurada desde Editar consultorio.</p>
           }
         </div>
-      </div>
-      <div class="glance-days">
-        @for (day of draft.weekly; track day.weekday) {
-          @let otherBlocks = occupiedRangesForWeekday(day.weekday);
-          <a
-            href="#schedule-day-{{ day.weekday }}"
-            (click)="scrollToSection($event, 'schedule-day-' + day.weekday)"
-            [class.has-ranges]="visibleRanges(day).length > 0"
-          >
-            <strong>{{ weekdays[day.weekday - 1].slice(0, 3) }}</strong>
-            <span class="glance-track" aria-hidden="true">
-              @for (other of otherBlocks; track $index) {
-                <em
-                  class="glance-other"
-                  [style.left.%]="timePosition(other.start)"
-                  [style.width.%]="barWidth(other.start, other.end)"
-                ></em>
-              }
-              @for (range of visibleRanges(day); track $index) {
-                <i
-                  [style.left.%]="timePosition(range.start)"
-                  [style.width.%]="barWidth(range.start, range.end)"
-                ></i>
-              }
-            </span>
-            <span class="glance-times">
-              @for (range of visibleRanges(day); track $index) {
-                <span>{{ range.start }}–{{ range.end }}</span>
-              } @empty {
-                <span class="glance-empty">Sin horarios</span>
-              }
-              @if (otherBlocks.length) {
-                <small class="glance-other-note">{{ otherBlocks.length }} en otra agenda</small>
-              }
-            </span>
-            <span class="sr-only">{{ weekdays[day.weekday - 1] }}. Editar horarios.</span>
-          </a>
-        }
-      </div>
-    </section>
 
+        <div class="quick-fill-strip">
+          <div class="quick-fill-presets" role="group" aria-label="Cargar rápido varios días juntos">
+            <span class="quick-fill-label">Cargar varios días:</span>
+            <button
+              type="button"
+              class="preset-chip"
+              [class.is-active]="selectedDays.length === 5 && selectedDays.includes(1) && selectedDays.includes(5)"
+              (click)="applyDayPreset([1, 2, 3, 4, 5])"
+            >
+              Lun a Vie
+            </button>
+            <button
+              type="button"
+              class="preset-chip"
+              [class.is-active]="selectedDays.length === 3 && selectedDays.includes(1) && selectedDays.includes(3) && selectedDays.includes(5)"
+              (click)="applyDayPreset([1, 3, 5])"
+            >
+              Lun, Mié y Vie
+            </button>
+            <button
+              type="button"
+              class="preset-chip"
+              [class.is-active]="selectedDays.length === 2 && selectedDays.includes(2) && selectedDays.includes(4)"
+              (click)="applyDayPreset([2, 4])"
+            >
+              Mar y Jue
+            </button>
+          </div>
+
+          <div class="quick-fill-times">
+            <div class="compact-time-pair">
+              <app-time-picker [(ngModel)]="blockStart" label="Inicio de carga rápida" />
+              <span class="time-sep" aria-hidden="true">a</span>
+              <app-time-picker [(ngModel)]="blockEnd" label="Fin de carga rápida" [allowEndOfDay]="true" />
+            </div>
+            <button
+              type="button"
+              class="dc-button dc-button--secondary quick-apply-btn"
+              [disabled]="validatingBlocks() || !selectedDays.length"
+              (click)="addBlocks()"
+              data-testid="quick-fill-apply"
+            >
+              <ng-icon name="lucidePlus" size="15" aria-hidden="true" />
+              <span>{{ validatingBlocks() ? 'Comprobando…' : 'Aplicar' }}</span>
+            </button>
+          </div>
+        </div>
+
+        @if (blockError() || blockConflict()) {
+          <ng-container
+            *ngTemplateOutlet="scheduleError; context: {
+              $implicit: blockConflict(),
+              message: blockError(),
+              title: 'No se pudo aplicar el horario',
+              savingAgenda: false
+            }"
+          />
+        }
+      </section>
+    </fieldset>
+
+    <!-- SAVE BAR -->
+    @let weekStats = activeWeekSummary();
     <div class="save-bar" [class.has-unsaved]="draftStatus() === 'stored'">
       <div class="save-bar-status" aria-live="polite">
         @if (draftStatus() === 'stored') {
           <span class="unsaved-dot" aria-hidden="true"></span>
           <div>
             <strong>Cambios sin guardar</strong>
-            <span>Pulsá Guardar agenda para aplicar los horarios nuevos.</span>
+            <span class="tabular-nums">
+              {{ weekStats.days }} {{ weekStats.days === 1 ? 'día activo' : 'días activos' }}
+              @if (weekStats.slots > 0) { · {{ weekStats.slots }} turnos por semana }
+            </span>
           </div>
         } @else if (draftStatus() === 'unavailable') {
           <div>
@@ -258,8 +298,14 @@
           </div>
         } @else {
           <div>
-            <strong>Horarios de atención</strong>
-            <span>Los cambios que hagas abajo se aplican cuando pulsás Guardar agenda.</span>
+            <strong>Semana habitual</strong>
+            <span class="tabular-nums">
+              @if (weekStats.days > 0) {
+                {{ weekStats.days }} {{ weekStats.days === 1 ? 'día activo' : 'días activos' }} · {{ weekStats.slots }} turnos por semana
+              } @else {
+                Activá los días en los que atendés o usá la carga rápida arriba.
+              }
+            </span>
           </div>
         }
       </div>
@@ -277,7 +323,7 @@
           [disabled]="!canSave()"
           (click)="save()"
         >
-          {{ saving() ? 'Guardando…' : 'Guardar agenda' }}
+          {{ saving() ? 'Guardando…' : 'Guardar horarios' }}
         </button>
       </div>
     </div>
@@ -288,118 +334,228 @@
           *ngTemplateOutlet="scheduleError; context: {
             $implicit: scheduleConflict(),
             message: error(),
-            title: 'No se guardó la agenda',
+            title: 'No se guardaron los horarios',
             savingAgenda: true
           }"
         />
       </div>
     }
 
-    <div class="schedule-workspace" [class.has-occupied]="showOccupied()">
-      <fieldset [disabled]="!canEdit()" class="editor add-editor">
-        <legend class="sr-only">Agregar horarios</legend>
-        <section class="panel add-block-panel" aria-labelledby="add-block-heading">
-          <h2 id="add-block-heading"><ng-icon name="lucidePlus" aria-hidden="true" /> Agregar un horario</h2>
-          @if (!isTeleconsultation()) {
-            <div class="picker-field">
-              <span id="add-block-specialty-label">Especialidad del nuevo bloque</span>
-              <app-searchable-select
-                ariaLabelledBy="add-block-specialty-label"
-                [options]="readySpecialtyOptions()"
-                [searchThreshold]="6"
-                placeholder="Elegí una especialidad"
-                searchPlaceholder="Buscar especialidad…"
-                [ngModel]="specialty()?.id ?? ''"
-                (ngModelChange)="chooseSpecialty($event ?? '')"
-              />
-            </div>
-            @if (!readySpecialties().length) {
-              <p class="notice">Asigná una especialidad configurada desde Editar consultorio.</p>
-            } @else if (specialty(); as context) {
-              @if (!configuredSpecialties().has(context.id)) {
-                <p class="notice">{{ context.name }} todavía no tiene horarios habituales guardados en esta sede.</p>
-              }
-            }
-          }
+    <!-- MAIN WORKSPACE: SINGLE CLEAN WEEKLY SCHEDULE TABLE -->
+    <div class="schedule-workspace" [class.has-occupied]="!embedded() && showOccupied()">
+      <fieldset [disabled]="!canEdit()" class="editor week-editor">
+        <legend class="sr-only">Horarios por día de la semana</legend>
+        <section class="panel weekly-panel" aria-labelledby="weekly-heading">
+          <header class="weekly-panel-header">
+            <h2 id="weekly-heading"><ng-icon name="lucideCalendarDays" aria-hidden="true" /> Días y horarios habituales</h2>
+            <p class="muted">Activá cada día en el que atendés. Podés sumar más de una franja o copiar un horario a otros días.</p>
+          </header>
 
-          <p class="muted">Elegí los días, el rango horario y cuánto dura cada turno.</p>
+          <div class="weekly-rows">
+            @for (day of draft.weekly; track day.weekday) {
+              @let dayVisible = visibleRanges(day);
+              @let otherAgendaBlocks = occupiedRangesForWeekday(day.weekday);
+              @let isDayActive = dayVisible.length > 0;
+              <div
+                class="week-day-row"
+                [id]="'schedule-day-' + day.weekday"
+                [class.is-active]="isDayActive"
+                [attr.data-testid]="'schedule-day-row-' + day.weekday"
+              >
+                <div class="day-toggle-col">
+                  <button
+                    type="button"
+                    role="switch"
+                    class="day-switch"
+                    [class.is-on]="isDayActive"
+                    [attr.aria-checked]="isDayActive"
+                    [attr.aria-label]="'Atender los ' + weekdays[day.weekday - 1]"
+                    [attr.data-testid]="'day-switch-' + day.weekday"
+                    [disabled]="!canEdit()"
+                    (click)="toggleWeekdayActive(day)"
+                  >
+                    <span class="day-switch-thumb" aria-hidden="true"></span>
+                  </button>
+                  <span class="day-name">{{ weekdays[day.weekday - 1] }}</span>
+                </div>
 
-          <div class="day-presets" role="group" aria-label="Atajos para elegir días">
-            <button type="button" class="preset-chip" (click)="applyDayPreset([1, 2, 3, 4, 5])">Lun a Vie</button>
-            <button type="button" class="preset-chip" (click)="applyDayPreset([1, 3, 5])">Lun, Mié y Vie</button>
-            <button type="button" class="preset-chip" (click)="applyDayPreset([2, 4])">Mar y Jue</button>
-            @if (selectedDays.length) {
-              <button type="button" class="preset-chip preset-chip--clear" (click)="applyDayPreset([])">Limpiar</button>
+                <div class="day-slots-col">
+                  @if (!isDayActive) {
+                    <div class="day-off-inline">
+                      <span class="day-off-label">No atiende</span>
+                    </div>
+                  }
+
+                  @for (range of day.ranges; track range.id ?? $index; let i = $index) {
+                    @if (teleconsultationScope() && range.specialtyContextId !== teleconsultationScope()?.id) {
+                      <div class="other-specialty-pill">
+                        <span>Ocupado en Teleconsulta · {{ specialtyName(range.specialtyContextId) }}:</span>
+                        <strong class="tabular-nums">{{ range.start }}–{{ range.end }}</strong>
+                      </div>
+                    } @else {
+                      <div class="block-card slot-row">
+                        <div class="slot-times">
+                          <app-time-picker
+                            [ngModel]="range.start"
+                            (ngModelChange)="range.start = $event; keepDraft()"
+                            [label]="weekdays[day.weekday - 1] + ' inicio ' + (i + 1)"
+                          />
+                          <span class="time-sep" aria-hidden="true">a</span>
+                          <app-time-picker
+                            [ngModel]="range.end"
+                            (ngModelChange)="range.end = $event; keepDraft()"
+                            [label]="weekdays[day.weekday - 1] + ' fin ' + (i + 1)"
+                            [allowEndOfDay]="true"
+                          />
+                        </div>
+
+                        <label class="slot-minutes-inline">
+                          <span class="sr-only">Minutos por turno</span>
+                          <input
+                            type="number"
+                            min="5"
+                            max="480"
+                            [ngModel]="range.slotMinutes"
+                            (ngModelChange)="range.slotMinutes = $event; keepDraft()"
+                          />
+                          <span class="unit" aria-hidden="true">min</span>
+                        </label>
+
+                        @if (slotCountForRange(range); as count) {
+                          <span class="slot-count-badge tabular-nums">
+                            {{ count }} {{ count === 1 ? 'turno' : 'turnos' }}
+                          </span>
+                        }
+
+                        @if (!isTeleconsultation() && readySpecialties().length > 1) {
+                          <span class="slot-spec-pill">{{ specialtyName(range.specialtyContextId) }}</span>
+                        }
+
+                        <button
+                          type="button"
+                          class="slot-remove-btn"
+                          (click)="removeRange(day, i)"
+                          [attr.aria-label]="'Quitar franja ' + (i + 1) + ' de ' + weekdays[day.weekday - 1]"
+                          title="Quitar franja"
+                        >
+                          <ng-icon name="lucideTrash2" size="15" aria-hidden="true" />
+                        </button>
+                      </div>
+                    }
+                  }
+
+                  @if (otherAgendaBlocks.length) {
+                    <div class="other-agenda-inline" aria-label="Horarios ocupados en otras agendas este día">
+                      @for (other of otherAgendaBlocks; track $index) {
+                        <span class="other-agenda-chip tabular-nums">
+                          Ocupado en {{ other.label }}: {{ other.start }}–{{ other.end }}
+                        </span>
+                      }
+                    </div>
+                  }
+
+                  @if (rangesError(day.ranges); as message) {
+                    <p class="date-error" role="alert">{{ message }}</p>
+                  }
+
+                  @if (copySourceWeekday() === day.weekday) {
+                    <div class="copy-popover" role="region" [attr.aria-label]="'Copiar horarios de ' + weekdays[day.weekday - 1]">
+                      <div class="copy-popover-head">
+                        <strong>Copiar horario del {{ weekdays[day.weekday - 1] }} a:</strong>
+                        <button
+                          type="button"
+                          class="copy-quick-link"
+                          (click)="selectEmptyWeekdaysForCopy(day.weekday)"
+                        >
+                          Lun a Vie vacíos
+                        </button>
+                      </div>
+                      <div class="copy-day-chips">
+                        @for (wd of [1, 2, 3, 4, 5, 6, 7]; track wd) {
+                          @if (wd !== day.weekday) {
+                            <label class="copy-day-chip" [class.is-checked]="copyTargets().includes(wd)">
+                              <input
+                                type="checkbox"
+                                [checked]="copyTargets().includes(wd)"
+                                (change)="toggleCopyTarget(wd)"
+                              />
+                              <span>{{ weekdays[wd - 1].slice(0, 3) }}</span>
+                            </label>
+                          }
+                        }
+                      </div>
+                      <div class="copy-popover-actions">
+                        <button type="button" class="dc-button dc-button--quiet" (click)="closeCopyPopover()">Cancelar</button>
+                        <button
+                          type="button"
+                          class="dc-button dc-button--primary"
+                          [disabled]="!copyTargets().length || validatingBlocks()"
+                          (click)="applyCopyToTargets(day)"
+                        >
+                          <ng-icon name="lucideCheck" size="14" aria-hidden="true" />
+                          <span>Aplicar copia</span>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <div class="day-actions-col">
+                  @if (isDayActive) {
+                    <button
+                      type="button"
+                      class="day-action-btn"
+                      [disabled]="day.ranges.length >= 16 || validatingBlocks()"
+                      (click)="addWeekdaySlot(day)"
+                      [attr.aria-label]="'Agregar otra franja en ' + weekdays[day.weekday - 1]"
+                      title="Agregar otra franja horaria"
+                    >
+                      <ng-icon name="lucidePlus" size="15" aria-hidden="true" />
+                      <span>Franja</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="day-action-btn"
+                      [class.is-active]="copySourceWeekday() === day.weekday"
+                      [attr.aria-expanded]="copySourceWeekday() === day.weekday"
+                      (click)="openCopyPopover(day.weekday)"
+                      [attr.aria-label]="'Copiar horario de ' + weekdays[day.weekday - 1] + ' a otros días'"
+                      title="Copiar a otros días"
+                    >
+                      <ng-icon name="lucideCopy" size="14" aria-hidden="true" />
+                      <span>Copiar</span>
+                    </button>
+                  }
+                </div>
+              </div>
             }
           </div>
-
-          <fieldset class="day-options">
-            <legend>Días de atención</legend>
-            @for (label of weekdays; track $index; let i = $index) {
-              <label>
-                <input type="checkbox" [checked]="selectedDays.includes(i + 1)" (change)="toggleDay(i + 1)" />
-                <span>{{ label }}</span>
-              </label>
-            }
-          </fieldset>
-
-          <div class="settings">
-            <div class="picker-field">
-              <span aria-hidden="true">Desde</span>
-              <app-time-picker [(ngModel)]="blockStart" label="Inicio del nuevo bloque" />
-            </div>
-            <div class="picker-field">
-              <span aria-hidden="true">Hasta</span>
-              <app-time-picker [(ngModel)]="blockEnd" label="Final del nuevo bloque" [allowEndOfDay]="true" />
-            </div>
-            <label>
-              <span>Minutos por turno</span>
-              <input id="schedule-duration" type="number" min="5" max="480" step="1" [(ngModel)]="blockMinutes" />
-            </label>
-          </div>
-
-          <div class="duration-presets-row">
-            <div class="duration-presets" role="group" aria-label="Duraciones frecuentes">
-              @for (mins of durationPresets; track mins) {
-                <button
-                  type="button"
-                  class="preset-chip"
-                  [class.is-active]="blockMinutes === mins"
-                  [attr.aria-pressed]="blockMinutes === mins"
-                  (click)="setBlockMinutes(mins)"
-                >
-                  {{ mins }} min
-                </button>
-              }
-            </div>
-            @if (estimatedSlotsPerDay() > 0) {
-              <span class="slot-estimate tabular-nums" aria-live="polite">
-                Genera <strong>{{ estimatedSlotsPerDay() }}</strong> {{ estimatedSlotsPerDay() === 1 ? 'turno' : 'turnos' }} por día
-              </span>
-            }
-          </div>
-
-          <div class="actions">
-            <button type="button" class="add-block-cta" (click)="addBlocks()">
-              <ng-icon name="lucidePlus" size="16" aria-hidden="true" />
-              <span>{{ validatingBlocks() ? 'Comprobando horarios…' : 'Agregar a los días seleccionados' }}</span>
-            </button>
-          </div>
-
-          @if (blockError() || blockConflict()) {
-            <ng-container
-              *ngTemplateOutlet="scheduleError; context: {
-                $implicit: blockConflict(),
-                message: blockError(),
-                title: 'No se agregó el horario',
-                savingAgenda: false
-              }"
-            />
-          }
         </section>
+
+        @if (!teleconsultationScope()) {
+          @if (embedded()) {
+            <details class="guided-advanced-panel" [open]="draft.exceptions.length > 0 || hasExceptionErrors()">
+              <summary class="guided-advanced-summary">
+                <span class="guided-advanced-title">
+                  <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+                  <span>Opciones avanzadas: anticipación, horizonte y feriados/excepciones</span>
+                </span>
+                <span class="guided-advanced-meta tabular-nums">
+                  {{ draft.minNoticeMinutes ?? 0 }} min anticipación · {{ draft.maxAdvanceDays ?? 30 }} días máximo
+                  @if (draft.exceptions.length) { · {{ draft.exceptions.length }} {{ draft.exceptions.length === 1 ? 'excepción' : 'excepciones' }} }
+                </span>
+              </summary>
+              <div class="guided-advanced-body">
+                <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
+              </div>
+            </details>
+          } @else {
+            <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
+          }
+        }
       </fieldset>
 
-      @if (showOccupied()) {
+      @if (!embedded() && showOccupied()) {
         <section class="occupied-preview panel" aria-labelledby="occupied-title">
           <header class="occupied-heading">
             <div>
@@ -467,164 +623,80 @@
           }
         </section>
       }
-
-      <fieldset [disabled]="!canEdit()" class="editor week-editor">
-        <legend class="sr-only">Editar horarios y reglas</legend>
-        <section class="panel weekly-panel" aria-labelledby="weekly-heading">
-          <h2 id="weekly-heading"><ng-icon name="lucideCalendarDays" aria-hidden="true" /> Semana habitual</h2>
-          <p class="muted">Estos horarios se repiten cada semana. Podés ajustar o quitar cada bloque por separado.</p>
-          <div class="weekly-grid">
-            @for (day of draft.weekly; track day.weekday) {
-              <div class="day-row" [id]="'schedule-day-' + day.weekday" [class.day-off]="!day.ranges.length">
-                <h3>
-                  <span class="day-marker" aria-hidden="true">{{ weekdays[day.weekday - 1].slice(0, 1) }}</span>
-                  <span>{{ weekdays[day.weekday - 1] }}</span>
-                </h3>
-                <div class="ranges">
-                  @if (!day.ranges.length) {
-                    <span class="muted">Sin horarios configurados</span>
-                  }
-                  @for (range of day.ranges; track range.id ?? $index; let i = $index) {
-                    @if (teleconsultationScope() && range.specialtyContextId !== teleconsultationScope()?.id) {
-                      <div class="other-specialty">
-                        <span>Ocupado</span>
-                        <strong>{{ range.start }}–{{ range.end }}</strong>
-                        <span>{{ specialtyName(range.specialtyContextId) }}</span>
-                      </div>
-                    } @else {
-                      <div class="block-card">
-                        <p>
-                          <strong>{{ range.start }}–{{ range.end }} · {{ specialtyName(range.specialtyContextId) }}</strong>
-                          <br />
-                          <span class="muted">{{ range.slotMinutes }} min por turno</span>
-                        </p>
-                        <div class="range">
-                          <div class="picker-field">
-                            <span aria-hidden="true">Desde</span>
-                            <app-time-picker
-                              [ngModel]="range.start"
-                              (ngModelChange)="range.start = $event; keepDraft()"
-                              [label]="weekdays[day.weekday - 1] + ' inicio ' + (i + 1)"
-                            />
-                          </div>
-                          <div class="picker-field">
-                            <span aria-hidden="true">Hasta</span>
-                            <app-time-picker
-                              [ngModel]="range.end"
-                              (ngModelChange)="range.end = $event; keepDraft()"
-                              [label]="weekdays[day.weekday - 1] + ' fin ' + (i + 1)"
-                              [allowEndOfDay]="true"
-                            />
-                          </div>
-                          <label>
-                            <span>Minutos por turno</span>
-                            <input
-                              type="number"
-                              min="5"
-                              max="480"
-                              [ngModel]="range.slotMinutes"
-                              (ngModelChange)="range.slotMinutes = $event; keepDraft()"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            class="remove"
-                            (click)="removeRange(day, i)"
-                            [attr.aria-label]="'Quitar bloque ' + (i + 1) + ' de ' + weekdays[day.weekday - 1]"
-                          >
-                            <ng-icon name="lucideTrash2" size="15" aria-hidden="true" />
-                            <span>Quitar</span>
-                          </button>
-                        </div>
-                      </div>
-                    }
-                  }
-                  @if (rangesError(day.ranges); as message) {
-                    <p class="date-error" role="alert">{{ message }}</p>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-
-        @if (!teleconsultationScope()) {
-          @if (embedded()) {
-            <details class="guided-advanced-panel" [open]="draft.exceptions.length > 0 || hasExceptionErrors()">
-              <summary class="guided-advanced-summary">
-                <span class="guided-advanced-title">
-                  <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
-                  <span>Opciones avanzadas: anticipación, horizonte y feriados/excepciones</span>
-                </span>
-                <span class="guided-advanced-meta tabular-nums">
-                  {{ draft.minNoticeMinutes ?? 0 }} min anticipación · {{ draft.maxAdvanceDays ?? 30 }} días máximo
-                  @if (draft.exceptions.length) { · {{ draft.exceptions.length }} {{ draft.exceptions.length === 1 ? 'excepción' : 'excepciones' }} }
-                </span>
-              </summary>
-              <div class="guided-advanced-body">
-                <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
-              </div>
-            </details>
-          } @else {
-            <ng-container *ngTemplateOutlet="rulesAndExceptions; context: { $implicit: selected }" />
-          }
-        }
-      </fieldset>
     </div>
 
-    <section class="panel preview" aria-labelledby="preview-heading">
-      <h2 id="preview-heading"><ng-icon name="lucideScanEye" aria-hidden="true" /> Disponibilidad calculada</h2>
-      <p class="muted">Consultá los turnos reales generados con la agenda guardada en la zona horaria del consultorio.</p>
-      <div class="actions preview-controls">
-        <div class="picker-field">
-          <label for="availability-date">Fecha inicial</label>
-          <app-date-picker [(ngModel)]="previewDate" inputId="availability-date" inputLabel="Fecha inicial" #previewPicker />
+    @if (embedded()) {
+      <details class="guided-advanced-panel">
+        <summary class="guided-advanced-summary">
+          <span class="guided-advanced-title">
+            <ng-icon name="lucideScanEye" aria-hidden="true" />
+            <span>Comprobar turnos generados (disponibilidad calculada)</span>
+          </span>
+          <span class="guided-advanced-meta">Opcional · Revisá horarios reales por fecha</span>
+        </summary>
+        <div class="guided-advanced-body">
+          <ng-container *ngTemplateOutlet="availabilityPreview" />
         </div>
-        <label>
-          <span>Vista</span>
-          <select [(ngModel)]="previewDays">
-            <option [ngValue]="1">Día</option>
-            <option [ngValue]="7">Semana</option>
-          </select>
-        </label>
-        <button type="button" (click)="preview()" [disabled]="previewBusy() || !!previewPicker.error()">
-          {{ previewBusy() ? 'Calculando…' : 'Ver disponibilidad' }}
-        </button>
-      </div>
-      @if (previewError()) {
-        <p role="alert" class="notice error">{{ previewError() }}</p>
-      }
-      @if (previewDaysWithSlots(); as days) {
-        <div class="availability-days">
-          @for (day of days; track day.date) {
-            <section class="availability-day">
-              <header>
-                <h3>{{ dateLabel(day.date) }}</h3>
-                @if (day.slots.length) {
-                  <span class="muted tabular-nums">{{ day.slots.length }} {{ day.slots.length === 1 ? 'turno' : 'turnos' }}</span>
-                } @else {
-                  <span class="muted">Sin horarios disponibles</span>
-                }
-              </header>
-              @if (day.slots.length) {
-                <ul class="availability-slots" role="list">
-                  @for (slot of day.slots; track slot.id) {
-                    <li class="availability-slot">
-                      <strong>{{ slot.time }}</strong>
-                      @if (slot.offset) {
-                        <small class="muted">{{ slot.offset }}</small>
-                      }
-                    </li>
-                  }
-                </ul>
-              }
-            </section>
-          }
-        </div>
-      }
-    </section>
+      </details>
+    } @else {
+      <ng-container *ngTemplateOutlet="availabilityPreview" />
+    }
   }
 </div>
+
+<ng-template #availabilityPreview>
+  <section class="panel preview" aria-labelledby="preview-heading">
+    <h2 id="preview-heading"><ng-icon name="lucideScanEye" aria-hidden="true" /> Disponibilidad calculada</h2>
+    <p class="muted">Consultá los turnos reales generados con la agenda guardada en la zona horaria del consultorio.</p>
+    <div class="actions preview-controls">
+      <div class="picker-field">
+        <label for="availability-date">Fecha inicial</label>
+        <app-date-picker [(ngModel)]="previewDate" inputId="availability-date" inputLabel="Fecha inicial" #previewPicker />
+      </div>
+      <label>
+        <span>Vista</span>
+        <select [(ngModel)]="previewDays">
+          <option [ngValue]="1">Día</option>
+          <option [ngValue]="7">Semana</option>
+        </select>
+      </label>
+      <button type="button" (click)="preview()" [disabled]="previewBusy() || !!previewPicker.error()">
+        {{ previewBusy() ? 'Calculando…' : 'Ver disponibilidad' }}
+      </button>
+    </div>
+    @if (previewError()) {
+      <p role="alert" class="notice error">{{ previewError() }}</p>
+    }
+    @if (previewDaysWithSlots(); as days) {
+      <div class="availability-days">
+        @for (day of days; track day.date) {
+          <section class="availability-day">
+            <header>
+              <h3>{{ dateLabel(day.date) }}</h3>
+              @if (day.slots.length) {
+                <span class="muted tabular-nums">{{ day.slots.length }} {{ day.slots.length === 1 ? 'turno' : 'turnos' }}</span>
+              } @else {
+                <span class="muted">Sin horarios disponibles</span>
+              }
+            </header>
+            @if (day.slots.length) {
+              <ul class="availability-slots" role="list">
+                @for (slot of day.slots; track slot.id) {
+                  <li class="availability-slot">
+                    <strong>{{ slot.time }}</strong>
+                    @if (slot.offset) {
+                      <small class="muted">{{ slot.offset }}</small>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+    }
+  </section>
+</ng-template>
 
 <ng-template #rulesAndExceptions let-selected>
   <section class="panel rules-panel" aria-labelledby="rules-heading">

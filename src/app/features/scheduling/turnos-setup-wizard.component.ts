@@ -165,6 +165,7 @@ export class TurnosSetupWizardComponent implements OnInit {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
+  private readonly embeddedSchedule = viewChild(SchedulePageComponent);
 
   readonly currentStep = signal<TurnosSetupStepKey>('welcome');
   readonly initialStepResolved = signal(false);
@@ -433,7 +434,14 @@ export class TurnosSetupWizardComponent implements OnInit {
     this.goToStep(TURNOS_SETUP_STEP_ORDER[idx - 1]);
   }
 
-  goNext(): void {
+  async goNext(): Promise<void> {
+    if (this.currentStep() === 'schedules' && this.scheduleDirty()) {
+      const editor = this.embeddedSchedule();
+      if (editor && editor.canSave()) {
+        const saved = await editor.save();
+        if (!saved) return;
+      }
+    }
     const idx = this.currentStepIndex();
     if (idx < 0 || idx >= TURNOS_SETUP_STEP_ORDER.length - 1) return;
     this.goToStep(TURNOS_SETUP_STEP_ORDER[idx + 1]);

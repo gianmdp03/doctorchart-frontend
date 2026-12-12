@@ -264,4 +264,30 @@ describe('Schedule editor interaction and concurrency',()=>{
    c.chooseSpecialty('202');c.selectedDays=[2];c.blockStart='10:00';c.blockEnd='12:00';c.blockMinutes=20;await c.addBlocks();expect(c.draft.weekly[0].ranges[0].specialtyContextId).toBe('101');expect(c.draft.weekly[1].ranges[0].specialtyContextId).toBe('202');expect(c.canSave()).toBe(true);await c.save();expect(api.save).toHaveBeenCalledWith('103',expect.objectContaining({weekly:expect.arrayContaining([expect.objectContaining({weekday:2,ranges:[expect.objectContaining({specialtyContextId:'202',slotMinutes:20})]})])}));
    c.chooseSpecialty('303');expect(c.specialty()).toBeNull();
  });
+
+ it('toggles weekdays directly, adds a non-overlapping second slot, and copies a day to selected targets',async()=>{
+  const fixture=await create(),c=fixture.componentInstance;
+  // Toggle Tuesday ON -> creates default block with current blockStart/blockEnd/blockMinutes
+  await c.toggleWeekdayActive(c.draft.weekly[1]);
+  expect(c.draft.weekly[1].ranges).toHaveLength(1);
+  expect(c.draft.weekly[1].ranges[0]).toMatchObject({start:'09:00',end:'13:00',slotMinutes:20,specialtyContextId:'101'});
+
+  // Add second slot on Tuesday -> automatically suggests 14:00-17:00 without overlapping
+  await c.addWeekdaySlot(c.draft.weekly[1]);
+  expect(c.draft.weekly[1].ranges).toHaveLength(2);
+  expect(c.draft.weekly[1].ranges[1].start).toBe('14:00');
+
+  // Copy Tuesday to Wednesday and Thursday
+  c.openCopyPopover(2);
+  c.toggleCopyTarget(3);
+  c.toggleCopyTarget(4);
+  await c.applyCopyToTargets(c.draft.weekly[1]);
+  expect(c.draft.weekly[2].ranges).toHaveLength(2);
+  expect(c.draft.weekly[3].ranges).toHaveLength(2);
+  expect(c.copySourceWeekday()).toBeNull();
+
+  // Toggle Thursday OFF -> clears that day in one click
+  await c.toggleWeekdayActive(c.draft.weekly[3]);
+  expect(c.draft.weekly[3].ranges).toEqual([]);
+ });
 });

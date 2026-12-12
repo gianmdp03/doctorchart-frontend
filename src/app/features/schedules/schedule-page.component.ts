@@ -21,7 +21,10 @@ import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
   lucideBuilding2,
+  lucideCheck,
+  lucideChevronDown,
   lucideCircleAlert,
+  lucideCopy,
   lucideVideo,
   lucideCalendarDays,
   lucideCalendarOff,
@@ -125,7 +128,10 @@ function emptyDraft(): Draft {
     provideIcons({
       lucideArrowLeft,
       lucideBuilding2,
+      lucideCheck,
+      lucideChevronDown,
       lucideCircleAlert,
+      lucideCopy,
       lucideVideo,
       lucideCalendarDays,
       lucideCalendarOff,
@@ -148,9 +154,222 @@ export class SchedulePageComponent {
   readonly dirtyChange = output<boolean>();
 
   readonly durationPresets = [15, 20, 30, 45, 60] as const;
+  readonly quickFillOpen = signal(false);
+  readonly copySourceWeekday = signal<number | null>(null);
+  readonly copyTargets = signal<number[]>([]);
 
   hasExceptionErrors(): boolean {
     return this.draft.exceptions.some(exception => !!this.exceptionDateError(exception) || !!this.rangesError(exception.ranges));
+  }
+
+  slotCountForRange(range: Pick<ScheduleRange, 'start' | 'end' | 'slotMinutes'>): number {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(range.start) || !/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(range.end)) {
+      return 0;
+    }
+    const [sh, sm] = range.start.split(':').map(Number);
+    const [eh, em] = range.end.split(':').map(Number);
+    const diff = eh * 60 + em - (sh * 60 + sm);
+    const mins = range.slotMinutes ?? this.blockMinutes;
+    if (diff <= 0 || !Number.isInteger(mins) || mins < 5) return 0;
+    return Math.floor(diff / mins);
+  }
+
+  activeWeekSummary(): { days: number; slots: number } {
+    let days = 0;
+    let slots = 0;
+    for (const day of this.draft.weekly) {
+      const visible = this.visibleRanges(day);
+      if (visible.length > 0) {
+        days += 1;
+        for (const range of visible) slots += this.slotCountForRange(range);
+      }
+    }
+    return { days, slots };
+  }
+
+  private nextSuggestedWindow(day: ScheduleDay): { start: string; end: string } {
+    const existing = [...this.visibleRanges(day)].sort((a, b) => a.start.localeCompare(b.start));
+    if (!existing.length) {
+      return { start: this.blockStart, end: this.blockEnd };
+    }
+    const last = existing[existing.length - 1];
+    const [eh, em] = last.end.split(':').map(Number);
+    const lastEndMin = (Number.isFinite(eh) ? eh : 13) * 60 + (Number.isFinite(em) ? em : 0);
+    const startMin = Math.min(22 * 60, lastEndMin + 60);
+    const endMin = Math.min(23 * 60 + 30, startMin + 180);
+    if (endMin <= startMin) {
+      return { start: '09:00', end: '13:00' };
+    }
+    const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    return { start: fmt(startMin), end: fmt(endMin) };
+  }
+
+  async toggleWeekdayActive(day: ScheduleDay): Promise<void> {
+    if (!this.canEdit()) return;
+    this.blockError.set('');
+    this.blockConflict.set(null);
+    const visible = this.visibleRanges(day);
+    if (visible.length > 0) {
+      const scope = this.teleconsultationScope();
+      day.ranges = scope ? day.ranges.filter(r => r.specialtyContextId !== scope.id) : [];
+      if (this.copySourceWeekday() === day.weekday) {
+        this.copySourceWeekday.set(null);
+        this.copyTargets.set([]);
+      }
+      this.keepDraft();
+      return;
+    }
+    await this.addWeekdaySlot(day);
+  }
+
+  async addWeekdaySlot(day: ScheduleDay): Promise<void> {
+    const scope = this.specialty();
+    if (!scope || !this.canEdit()) {
+      if (!scope) this.blockError.set('Elegí una especialidad antes de agregar un horario.');
+      return;
+    }
+    this.blockError.set('');
+    this.blockConflict.set(null);
+    const window = this.nextSuggestedWindow(day);
+    const block: ScheduleRange = {
+      start: window.start,
+      end: window.end,
+      slotMinutes: this.blockMinutes,
+      specialtyContextId: scope.id,
+    };
+    const proposed = structuredClone(this.draft);
+    const targetDay = proposed.weekly.find(d => d.weekday === day.weekday);
+    if (!targetDay) return;
+    if (targetDay.ranges.length >= 16) {
+      this.blockError.set(`${this.weekdays[day.weekday - 1]}: Este día ya tiene 16 bloques.`);
+      return;
+    }
+    const err = this.rangesError([...targetDay.ranges, block]);
+    if (err) {
+      this.blockError.set(`${this.weekdays[day.weekday - 1]}: ${err}`);
+      return;
+    }
+    targetDay.ranges.push(block);
+    targetDay.ranges.sort((a, b) => a.start.localeCompare(b.start));
+
+    const generation = this.generation;
+    const owner = this.owner;
+    const id = this.id;
+    this.validatingBlocks.set(true);
+    try {
+      await firstValueFrom(this.api.validateDraft(id, this.scheduleUpdate(proposed)));
+      if (!this.current(generation, owner, id)) return;
+      this.draft.weekly = proposed.weekly;
+      this.keepDraft();
+    } catch (e) {
+      if (!this.current(generation, owner, id)) return;
+      const parsed = parseClinicHttpError(e, 'No pudimos comprobar si el horario está ocupado. Volvé a intentar.');
+      const overlap = this.describeConflict(e);
+      this.blockConflict.set(overlap);
+      if (!overlap) this.blockError.set(parsed.userMessage);
+      if (parsed.isVersionConflict) this.conflict.set(true);
+    } finally {
+      if (this.current(generation, owner, id)) this.validatingBlocks.set(false);
+    }
+  }
+
+  openCopyPopover(weekday: number): void {
+    if (this.copySourceWeekday() === weekday) {
+      this.copySourceWeekday.set(null);
+      this.copyTargets.set([]);
+      return;
+    }
+    this.copySourceWeekday.set(weekday);
+    this.copyTargets.set([]);
+    this.blockError.set('');
+    this.blockConflict.set(null);
+  }
+
+  closeCopyPopover(): void {
+    this.copySourceWeekday.set(null);
+    this.copyTargets.set([]);
+  }
+
+  toggleCopyTarget(weekday: number): void {
+    this.copyTargets.update(list =>
+      list.includes(weekday) ? list.filter(d => d !== weekday) : [...list, weekday],
+    );
+  }
+
+  selectEmptyWeekdaysForCopy(sourceWeekday: number): void {
+    const empty = this.draft.weekly
+      .filter(d => d.weekday !== sourceWeekday && this.visibleRanges(d).length === 0 && d.weekday <= 5)
+      .map(d => d.weekday);
+    this.copyTargets.set(empty.length ? empty : this.draft.weekly.filter(d => d.weekday !== sourceWeekday && d.weekday <= 5).map(d => d.weekday));
+  }
+
+  async applyCopyToTargets(sourceDay: ScheduleDay): Promise<void> {
+    const targets = this.copyTargets();
+    if (!targets.length || !this.canEdit()) return;
+    const sourceRanges = this.visibleRanges(sourceDay).map(r => ({
+      start: r.start,
+      end: r.end,
+      slotMinutes: r.slotMinutes,
+      specialtyContextId: r.specialtyContextId,
+    }));
+    if (!sourceRanges.length) return;
+
+    this.blockError.set('');
+    this.blockConflict.set(null);
+    const scope = this.teleconsultationScope();
+    const proposed = structuredClone(this.draft);
+    for (const wd of targets) {
+      const targetDay = proposed.weekly.find(d => d.weekday === wd);
+      if (!targetDay) continue;
+      const preserved = scope ? targetDay.ranges.filter(r => r.specialtyContextId !== scope.id) : [];
+      const nextRanges = [...preserved, ...sourceRanges.map(r => ({ ...r }))].sort((a, b) =>
+        a.start.localeCompare(b.start),
+      );
+      const err = this.rangesError(nextRanges);
+      if (err) {
+        this.blockError.set(`${this.weekdays[wd - 1]}: ${err}`);
+        return;
+      }
+      targetDay.ranges = nextRanges;
+    }
+
+    const generation = this.generation;
+    const owner = this.owner;
+    const id = this.id;
+    this.validatingBlocks.set(true);
+    try {
+      await firstValueFrom(this.api.validateDraft(id, this.scheduleUpdate(proposed)));
+      if (!this.current(generation, owner, id)) return;
+      this.draft.weekly = proposed.weekly;
+      this.closeCopyPopover();
+      this.keepDraft();
+    } catch (e) {
+      if (!this.current(generation, owner, id)) return;
+      const parsed = parseClinicHttpError(e, 'No pudimos comprobar si el horario está ocupado. Volvé a intentar.');
+      const overlap = this.describeConflict(e);
+      this.blockConflict.set(overlap);
+      if (!overlap) this.blockError.set(parsed.userMessage);
+      if (parsed.isVersionConflict) this.conflict.set(true);
+    } finally {
+      if (this.current(generation, owner, id)) this.validatingBlocks.set(false);
+    }
+  }
+
+  applyDurationToAllBlocks(mins: number): void {
+    this.setBlockMinutes(mins);
+    const scope = this.teleconsultationScope();
+    let changed = false;
+    for (const day of this.draft.weekly) {
+      for (const range of day.ranges) {
+        if (!scope || range.specialtyContextId === scope.id) {
+          if (range.slotMinutes !== mins) {
+            range.slotMinutes = mins;
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) this.keepDraft();
   }
 
   // Presentation only: the overview reflects the same scoped blocks as the editor.
@@ -910,8 +1129,8 @@ export class SchedulePageComponent {
     this.error.set('No pudimos verificar los permisos.');
   }
 
-  async save() {
-    if (!this.canSave()) return;
+  async save(): Promise<boolean> {
+    if (!this.canSave()) return false;
     const generation = this.generation,
       owner = this.auth.currentUser()?.id ?? null,
       id = this.id;
@@ -922,15 +1141,16 @@ export class SchedulePageComponent {
     this.scheduleConflict.set(null);
     try {
       const result = await firstValueFrom(this.api.save(id, request));
-      if (!this.current(generation, owner, id)) return;
+      if (!this.current(generation, owner, id)) return false;
       if (owner) this.storage.writeScheduleDraft(owner, id, null);
       this.draftStatus.set('clean');
       this.apply(result);
       this.interaction.notifySuccess('La agenda se guardó correctamente.');
       this.availability.set(null);
       if (this.embedded()) this.scheduleSaved.emit(result);
+      return true;
     } catch (e) {
-      if (!this.current(generation, owner, id)) return;
+      if (!this.current(generation, owner, id)) return false;
       const parsed = parseClinicHttpError(e, 'No pudimos guardar. Los campos ingresados se conservaron.');
       const overlap = this.describeConflict(e);
       this.scheduleConflict.set(overlap);
@@ -945,6 +1165,7 @@ export class SchedulePageComponent {
         this.setCapabilities(null);
         await this.retryCapabilities();
       }
+      return false;
     } finally {
       if (this.current(generation, owner, id)) this.saving.set(false);
     }

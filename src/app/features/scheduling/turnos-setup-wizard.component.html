@@ -1210,7 +1210,9 @@
                   @switch (currentStep()) {
                     @case ('modalities') { Continuar a Teleconsultas }
                     @case ('teleconsultation') { Continuar a Horarios }
-                    @case ('schedules') { Revisar mapa semanal }
+                    @case ('schedules') {
+                      {{ scheduleDirty() ? 'Guardar y revisar mapa semanal' : 'Revisar mapa semanal' }}
+                    }
                     @case ('weekly-review') { Ir a Reservas online }
                     @case ('publication') {
                       {{ readiness().onlineBookingReadiness === 'published_active' ? 'Continuar a Secretaría' : 'Ver pasos restantes' }}
