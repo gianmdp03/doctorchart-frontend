@@ -39,6 +39,7 @@ import {
   AppointmentModality,
   Clinic,
   ClinicCapabilities,
+  formatClinicWithModality,
   invalidateCapabilitiesForError,
   isCapabilityVerified,
   modalityLabel,
@@ -264,7 +265,8 @@ export class CalendarPageComponent {
   readonly agendaSlotContext = (slot: Slot) =>
     this.clinicId || this.staff ? this.slotSpecialty(slot) : slot.clinic.name;
   readonly agendaBookingContext = (booking: Booking) =>
-    `${this.bookingClinic(booking)} · ${modalityLabel(this.bookingModality(booking))}`;
+    formatClinicWithModality(this.bookingClinic(booking), this.bookingModality(booking));
+  readonly formatClinicWithModality = formatClinicWithModality;
   readonly agendaBookingStatus = (booking: Booking) =>
     bookingStatusLabel(bookingState(booking), this.bookingModality(booking));
 
@@ -280,6 +282,18 @@ export class CalendarPageComponent {
     this.meetingError.set('');
     this.selectDay(civilDate(booking.start, this.calendarZone));
     void this.openBooking(booking);
+  }
+
+  private async loadLinkedGoogleEmail(owner: string): Promise<void> {
+    if (this.staff || !this.googleMeet) return;
+    try {
+      const status = await firstValueFrom(this.googleMeet.getStatus());
+      if (this.owner === owner) {
+        this.linkedGoogleEmail.set(status.connected && status.email ? status.email : '');
+      }
+    } catch {
+      if (this.owner === owner) this.linkedGoogleEmail.set('');
+    }
   }
 
   async copyMeetLink(url: string): Promise<void> {
@@ -343,7 +357,7 @@ export class CalendarPageComponent {
       if (!groups.has(key))
         groups.set(key, {
           key,
-          name: slot.clinic.name + ' · ' + modalityLabel(slot.clinic.modality),
+          name: formatClinicWithModality(slot.clinic.name, slot.clinic.modality),
           modality: slot.clinic.modality ?? 'IN_PERSON',
           specialty: this.slotSpecialty(slot),
           slots: [],
@@ -360,6 +374,7 @@ export class CalendarPageComponent {
   readonly editorError = signal('');
   readonly conflict = signal(false);
   readonly selected = signal<Booking | null>(null);
+  readonly linkedGoogleEmail = signal<string>('');
   readonly meetingRetryBusy = signal(false);
   readonly meetingCopied = signal(false);
   readonly meetingError = signal('');
@@ -468,8 +483,12 @@ export class CalendarPageComponent {
           this.close();
           this.clinics.set([]);
           this.days.set([]);
+          this.linkedGoogleEmail.set('');
           this.setCaps(null);
-          if (owner) void this.load();
+          if (owner) {
+            void this.load();
+            void this.loadLinkedGoogleEmail(owner);
+          }
         }
       });
     const timer = setInterval(() => {

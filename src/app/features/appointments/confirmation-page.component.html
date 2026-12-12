@@ -195,6 +195,9 @@
                               <dd>
                                 @if (detail.meetingUrl; as meetUrl) {
                                   <a class="meet-detail-link" [href]="meetUrl" target="_blank" rel="noopener noreferrer" translate="no">{{meetUrl}}</a>
+                                  <p class="meet-portal-note">
+                                    Ingresá recién en el horario de tu turno con tu cuenta de <span translate="no">Google</span> y aguardá a que el profesional te admita. Este enlace es personal y no se agrega automáticamente a tu <span translate="no">Google Calendar</span>.
+                                  </p>
                                 } @else if (detail.meetingStatus === 'PENDING') {
                                   <span>Generando enlace…</span>
                                 } @else {

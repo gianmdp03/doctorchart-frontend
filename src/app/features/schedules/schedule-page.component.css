@@ -584,12 +584,21 @@ p {
 .settings {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  align-items: end;
   gap: 14px;
   margin-top: 14px;
 }
 
 .add-block-panel .settings {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+}
+
+:is(.settings, .range) input[type='number'] {
+  padding: 13px 14px;
+  min-height: 46px;
+  line-height: 1.4;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 label,

@@ -146,17 +146,36 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
 .notice { padding: 16px; border: 1px solid var(--dc-line); border-radius: var(--dc-radius-control); background: var(--dc-subtle); font-size: .875rem; line-height: 1.6; }
 .notice.error { color: var(--dc-danger); background: var(--dc-danger-soft); border-color: currentColor; }
 .notice button { margin-top: 12px; }
-.confirmation { max-width: 680px; margin: 24px auto; text-align: center; }
-.confirmed-symbol { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 24px; border-radius: 50%; background: var(--dc-positive-soft); color: var(--dc-positive); }
-.confirmed-symbol svg { width: 28px; height: 28px; }
-.confirmation h1 { font-family: var(--dc-font-display, Georgia, serif); font-size: clamp(2.4rem, 4vw, 3.5rem); font-weight: 400; }
-.confirmation-card { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 24px 0; padding: 28px; border-radius: var(--dc-radius-card); background: var(--dc-paper); box-shadow: var(--dc-shadow-panel); }
-.confirmation-card > strong { font-size: 1.25rem; letter-spacing: -.02em; }
-.confirmation-card p { margin: 0; }
-.confirmation-manage { align-items: flex-start; text-align: left; padding: 22px; gap: 10px; border: 1px solid var(--dc-line); box-shadow: none; }
-.confirmation-manage p, .reservation-policy p { color: var(--dc-text-secondary); font-size: .875rem; }
-.confirmation-manage .dc-button { margin-top: 4px; }
+.confirmation { max-width: 660px; margin: 16px auto 24px; display: flex; flex-direction: column; gap: 20px; }
+.confirmation-header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.confirmed-symbol { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--dc-positive-soft); color: var(--dc-positive); }
+.confirmed-symbol svg { width: 26px; height: 26px; }
+.confirmation h1 { margin: 0; font-family: var(--dc-font-display, Georgia, serif); font-size: clamp(2.1rem, 4vw, 3rem); font-weight: 400; line-height: 1.12; text-wrap: balance; }
+.confirmation-lead { margin: 0; color: var(--dc-text-secondary); font-size: 1rem; line-height: 1.5; max-width: 52ch; }
+.confirmation-lead strong { color: var(--dc-text); font-weight: 650; }
+.confirmation-sheet { border: 1px solid var(--dc-line); border-radius: var(--dc-radius-card); background: var(--dc-paper); overflow: hidden; }
+.confirmation-summary-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 20px; padding: clamp(20px, 3vw, 28px); }
+.confirmation-datetime { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.confirmation-date { font-size: clamp(1.35rem, 2.6vw, 1.65rem); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: var(--dc-text); }
+.confirmation-time { font-size: 1.05rem; font-weight: 600; color: var(--dc-brand-ink); }
+.confirmation-zone { font-size: .8125rem; color: var(--dc-text-secondary); margin-top: 2px; }
+.confirmation-modality-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: var(--dc-radius-pill); background: var(--dc-brand-soft); color: var(--dc-brand-ink); font-size: .8125rem; font-weight: 650; flex: none; }
+.confirmation-modality-pill.is-tele { background: var(--dc-blue-soft); color: var(--dc-blue); }
+.confirmation-modality-pill svg { width: 15px; height: 15px; flex: none; }
+.confirmation-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px 20px; margin: 0; padding: 18px clamp(20px, 3vw, 28px) 22px; border-top: 1px solid var(--dc-line); }
+.confirmation-facts dt { font-size: .75rem; font-weight: 600; color: var(--dc-text-secondary); letter-spacing: .01em; margin-bottom: 3px; }
+.confirmation-facts dd { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--dc-text); overflow-wrap: anywhere; line-height: 1.4; }
+.confirmation-manage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 20px 22px; border: 1px solid var(--dc-line); border-radius: var(--dc-radius-card); background: var(--dc-subtle); text-align: left; }
+.confirmation-manage-copy { flex: 1 1 20rem; min-width: 0; display: grid; gap: 6px; }
+.confirmation-manage h2 { font-size: 1rem; margin: 0; color: var(--dc-text); }
+.confirmation-manage p, .reservation-policy p { margin: 0; color: var(--dc-text-secondary); font-size: .875rem; line-height: 1.55; }
+.confirmation-manage-actions { flex: none; }
+a.confirmation-portal-btn { min-height: 44px; text-decoration: none; color: var(--dc-text); }
+.confirmation-back { text-align: center; padding-top: 2px; }
+.confirmation-back a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; font-size: .9375rem; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .reservation-policy { padding: 12px 14px; margin: 16px 0 12px; border-radius: var(--dc-radius-control); background: var(--dc-brand-soft); color: var(--dc-text); }
+.reservation-policy--tele { background: var(--dc-blue-soft); border: 1px solid color-mix(in srgb, var(--dc-blue) 24%, var(--dc-line)); }
 .reservation-policy > strong { font-size: .9375rem; }
 .reservation-policy p { margin: 4px 0 0; }
 .confirmation-card code { max-width: 100%; font-size: .8125rem; overflow-wrap: anywhere; }
@@ -287,23 +306,128 @@ legend { margin-bottom: 16px; font-size: .875rem; font-weight: 600; }
 
 
 .confirmation-meet {
-  border-color: color-mix(in srgb, var(--dc-blue) 38%, var(--dc-line));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(20px, 3vw, 26px);
+  border-top: 1px solid color-mix(in srgb, var(--dc-blue) 28%, var(--dc-line));
   background: var(--dc-blue-soft);
+  text-align: left;
+}
+
+.confirmation-meet-head {
+  display: grid;
+  gap: 5px;
+}
+
+.confirmation-meet-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--dc-text);
+}
+
+.confirmation-meet-head p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--dc-text-secondary);
+}
+
+.confirmation-meet-link-row {
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--dc-blue) 24%, var(--dc-line));
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-paper);
 }
 
 .confirmation-meet-url {
+  display: block;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--dc-text);
   overflow-wrap: anywhere;
 }
 
-.confirmation-meet-btn {
+.confirmation-meet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+a.confirmation-meet-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 46px;
-  margin-top: 8px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-brand);
+  color: var(--dc-on-brand);
+  font-size: 0.9375rem;
+  font-weight: 650;
   text-decoration: none;
   touch-action: manipulation;
+  transition: background-color var(--dc-motion) var(--dc-ease);
+}
+
+a.confirmation-meet-btn:hover {
+  background: var(--dc-brand-hover);
+  color: var(--dc-on-brand);
+  text-decoration: none;
+}
+
+a.confirmation-meet-btn svg,
+.confirmation-copy-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.confirmation-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--dc-control-line);
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-paper);
+  color: var(--dc-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.confirmation-meet-tips {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 14px 0 0 18px;
+  border-top: 1px solid color-mix(in srgb, var(--dc-blue) 22%, var(--dc-line));
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--dc-text-secondary);
+}
+
+.confirmation-meet-tips li {
+  max-width: 62ch;
+}
+
+.confirmation-meet-tips strong {
+  color: var(--dc-text);
+  font-weight: 650;
+}
+
+@media (max-width: 540px) {
+  a.confirmation-meet-btn,
+  .confirmation-copy-btn,
+  .confirmation-manage-actions,
+  a.confirmation-portal-btn {
+    width: 100%;
+  }
 }

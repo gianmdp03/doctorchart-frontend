@@ -32,6 +32,7 @@ import {
   Clinic,
   ClinicCapabilities,
   TeleconsultationSetting,
+  formatClinicWithModality,
   invalidateCapabilitiesForError,
   isCapabilityVerified,
   modalityLabel,
@@ -267,6 +268,7 @@ export class SchedulePageComponent {
   readonly occupiedBusy = signal(false);
   readonly selectedOccupiedDate = signal('');
   readonly modalityLabel = modalityLabel;
+  readonly formatClinicWithModality = formatClinicWithModality;
   readonly returnDestination = computed(() => {
     this.clinic();
     return this.turnosNav.resolveReturn(this.route, '/clinics', 'Consultorios y horarios');

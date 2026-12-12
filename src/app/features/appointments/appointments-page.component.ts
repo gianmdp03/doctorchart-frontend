@@ -31,7 +31,7 @@ export class AppointmentsPageComponent{
  }
  private generation=0;private slotsGeneration=0;private searchGeneration=0;private controller:AbortController|null=null;private attempt:{payload:string;key:string}|null=null;
  readonly specialtyContextId=signal('');
- readonly profile=signal<PublicDoctor|null>(null);readonly doctors=signal<PublicDoctor[]>([]);readonly busy=signal(false);readonly slotsBusy=signal(false);readonly sending=signal(false);readonly error=signal('');readonly slotError=signal('');readonly formError=signal('');readonly confirmation=signal<PublicConfirmation|null>(null);readonly confirmationDoctorId=signal('');private readonly returnedDays=signal<{date:string;slots:{start:string;end:string}[]}[]>([]);
+ readonly profile=signal<PublicDoctor|null>(null);readonly doctors=signal<PublicDoctor[]>([]);readonly busy=signal(false);readonly slotsBusy=signal(false);readonly sending=signal(false);readonly error=signal('');readonly slotError=signal('');readonly formError=signal('');readonly confirmation=signal<PublicConfirmation|null>(null);readonly confirmationDoctorId=signal('');readonly meetCopied=signal(false);private meetCopyTimer:ReturnType<typeof setTimeout>|null=null;private readonly returnedDays=signal<{date:string;slots:{start:string;end:string}[]}[]>([]);
  private readonly now=signal(Date.now());
  readonly days=computed(()=>{
   const now=this.now();
@@ -83,7 +83,20 @@ export class AppointmentsPageComponent{
   this.clearSearch();
   if(this.id())void this.loadProfile();else if(this.browser)void this.loadSpecialties();
  });this.destroy.onDestroy(()=>{this.generation++;this.slotsGeneration++;this.searchGeneration++;this.catalogGeneration++;this.controller?.abort();});}
- private reset(){this.generation++;this.slotsGeneration++;this.searchGeneration++;this.sending.set(false);this.status.set('');this.controller?.abort();this.profile.set(null);this.specialtyContextId.set('');this.confirmation.set(null);this.returnedDays.set([]);this.selectedStart.set('');this.formOpen.set(false);this.error.set('');this.formError.set('');this.conflict.set(false);this.attempt=null;this.contactName='';this.contactPhone=null;this.attendeeName='';this.different=false;this.document='';this.email='';this.answers={};this.consent=false;}
+ private reset(){this.generation++;this.slotsGeneration++;this.searchGeneration++;this.sending.set(false);this.status.set('');this.controller?.abort();this.profile.set(null);this.specialtyContextId.set('');this.confirmation.set(null);this.meetCopied.set(false);if(this.meetCopyTimer){clearTimeout(this.meetCopyTimer);this.meetCopyTimer=null;}this.returnedDays.set([]);this.selectedStart.set('');this.formOpen.set(false);this.error.set('');this.formError.set('');this.conflict.set(false);this.attempt=null;this.contactName='';this.contactPhone=null;this.attendeeName='';this.different=false;this.document='';this.email='';this.answers={};this.consent=false;}
+ showDistinctClinicName(c: PublicConfirmation): boolean {
+  const name = c.clinicName?.trim().toLowerCase() ?? '';
+  return !!name && !(c.modality === 'TELECONSULTATION' && name === 'teleconsulta');
+ }
+ async copyMeetLink(url: string): Promise<void> {
+  if (!url || !this.browser || typeof navigator === 'undefined' || !navigator.clipboard) return;
+  try {
+   await navigator.clipboard.writeText(url);
+   this.meetCopied.set(true);
+   if (this.meetCopyTimer) clearTimeout(this.meetCopyTimer);
+   this.meetCopyTimer = setTimeout(() => this.meetCopied.set(false), 3000);
+  } catch { /* clipboard unavailable */ }
+ }
  private message(err: unknown, fallback: string, write = false) {
   const status = (err as { status?: number } | null)?.status;
   if (status === 404) return 'Este profesional o consultorio ya no está disponible para reservar online.';

@@ -110,8 +110,9 @@ describe('SidebarComponent', () => {
     for (const tier of ['BASIC', 'PRO', 'UNLIMITED']) {
       authServiceMock.doctorchartPlanTier.set(tier);
       fixture.detectChanges();
-      const links = fixture.nativeElement.querySelectorAll('a[href="/calendar"], a[href="/booking-publication"], a[href="/secretaries"], a[href="/clinics"]');
-      expect(links).toHaveLength(4);
+      const links = fixture.nativeElement.querySelectorAll('a[href="/calendar"], a[href="/clinics"], a[href="/schedules?overview=1"], a[href="/booking-publication"], a[href="/secretaries"]');
+      expect(links).toHaveLength(5);
+      expect(links[2].textContent).toContain('Mapa semanal');
     }
   });
 

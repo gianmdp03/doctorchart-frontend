@@ -7,6 +7,13 @@ export function modalityLabel(modality?: AppointmentModality): string {
   return modality === 'TELECONSULTATION' ? 'Teleconsulta' : 'Presencial';
 }
 
+export function formatClinicWithModality(name?: string | null, modality?: AppointmentModality): string {
+  const trimmed = name?.trim() ?? '';
+  const label = modalityLabel(modality);
+  if (!trimmed || trimmed.toLowerCase() === label.toLowerCase()) return label;
+  return `${trimmed} · ${label}`;
+}
+
 export interface TeleconsultationSetting {
   specialtyContextId: string;
   specialty: string;

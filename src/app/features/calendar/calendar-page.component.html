@@ -87,7 +87,7 @@
               <option value="" [disabled]="delegated.doctorAssignments().length === 1">Seleccioná un consultorio</option>
               @for (assignment of delegated.doctorAssignments(); track assignment.clinicId) {
                 <option [value]="delegated.key(assignment)">
-                  {{ assignment.clinicName }} · {{ modalityLabel(assignment.modality) }}
+                  {{ formatClinicWithModality(assignment.clinicName, assignment.modality) }}
                 </option>
               }
             </select>
@@ -100,7 +100,7 @@
             <option value="">Todas mis agendas</option>
             @for (c of clinics(); track c.id) {
               <option [value]="c.id">
-                {{ c.name }} · {{ modalityLabel(c.modality) }}{{ c.status === 'ACTIVE' ? '' : ' · Desactivado' }}
+                {{ formatClinicWithModality(c.name, c.modality) }}{{ c.status === 'ACTIVE' ? '' : ' · Desactivado' }}
               </option>
             }
           </select>
@@ -276,7 +276,7 @@
                     <span class="specialty">{{ specialtyName(b) }}</span>
                     <span class="location">
                       <ng-icon [name]="bookingModality(b) === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="12" aria-hidden="true" />
-                      {{ bookingClinic(b) }} · {{ modalityLabel(bookingModality(b)) }}
+                      {{ formatClinicWithModality(bookingClinic(b), bookingModality(b)) }}
                     </span>
                   </button>
                 } @empty {
@@ -349,12 +349,26 @@
 
     @if ((!staff || allowed()) ? selected() : null; as b) {
       <section class="editor" aria-labelledby="booking-detail-heading">
-        <header class="section-heading">
+        <header class="section-heading detail-header">
           <div>
             <span class="section-date">Detalle de la reserva</span>
             <h2 #detailHeading id="booking-detail-heading" tabindex="-1">{{ b.attendeeName || b.contactName }}</h2>
           </div>
-          <button type="button" (click)="close()" [disabled]="writing()">Cerrar detalle</button>
+          <div class="detail-header-actions">
+            @if (editor() === 'detail' || conflict()) {
+              <button
+                type="button"
+                class="detail-utility-btn"
+                [disabled]="writing() || detailBusy()"
+                (click)="reloadBooking(b)"
+                title="Recargar detalle vigente"
+              >
+                <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+                <span>Recargar detalle vigente</span>
+              </button>
+            }
+            <button type="button" class="detail-close-btn" (click)="close()" [disabled]="writing()">Cerrar detalle</button>
+          </div>
         </header>
         @if (editorError()) {
           <p class="notice error" role="alert">{{ editorError() }}</p>
@@ -362,22 +376,31 @@
         @if (detailBusy()) {
           <p role="status">Consultando la versión vigente…</p>
         }
-        <div class="slot-summary">
-          <strong class="tabular-nums">
-            {{ displayDay(civilDay(b.start, bookingZone(b))) }} · {{ time(b) }} – {{ localTime(b.end, bookingZone(b)) }}
-          </strong>
-          <span class="summary-location">
-            <ng-icon [name]="bookingModality(b) === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
-            <span>{{ bookingClinic(b) }} · {{ modalityLabel(bookingModality(b)) }}</span>
-          </span>
-          <strong>{{ specialtyName(b) }}</strong>
-          <span class="status" [attr.data-status]="bookingState(b)">{{ agendaBookingStatus(b) }}</span>
+        <div class="slot-summary detail-summary-card">
+          <div class="detail-summary-top">
+            <strong class="tabular-nums detail-summary-time">
+              {{ displayDay(civilDay(b.start, bookingZone(b))) }} · {{ time(b) }} – {{ localTime(b.end, bookingZone(b)) }}
+            </strong>
+            <span class="status" [attr.data-status]="bookingState(b)">{{ agendaBookingStatus(b) }}</span>
+          </div>
+          <div class="detail-summary-meta">
+            <span class="summary-location">
+              <ng-icon [name]="bookingModality(b) === 'TELECONSULTATION' ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
+              <span>{{ formatClinicWithModality(bookingClinic(b), bookingModality(b)) }}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <strong>{{ specialtyName(b) }}</strong>
+          </div>
         </div>
-        <dl>
-          <dt>Solicitante</dt>
-          <dd>{{ b.contactName }}</dd>
-          <dt>Teléfono</dt>
-          <dd>{{ (b.contactPhone | phoneDisplay | async) || b.contactPhone || 'Sin registrar' }}</dd>
+        <dl class="detail-facts">
+          <div>
+            <dt>Solicitante</dt>
+            <dd>{{ b.contactName }}</dd>
+          </div>
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{{ (b.contactPhone | phoneDisplay | async) || b.contactPhone || 'Sin registrar' }}</dd>
+          </div>
         </dl>
         @if (!staff && bookingModality(b) === 'TELECONSULTATION' && (b.status === 'CONFIRMED' || b.status === 'CHECKED_IN')) {
           <section class="booking-meet-panel" aria-labelledby="booking-meet-heading" data-testid="doctor-booking-meet">
@@ -431,32 +454,72 @@
               }
             </div>
             <span class="sr-only" aria-live="polite">{{ meetingCopied() ? 'Enlace de Google Meet copiado al portapapeles.' : '' }}</span>
+            @if (b.meetingUrl) {
+              <ul class="booking-meet-tips" aria-label="Recomendaciones para la videollamada">
+                <li>
+                  <strong>Ingresá con tu cuenta vinculada:</strong>
+                  en <span translate="no">Google Meet</span> iniciá sesión con
+                  @if (linkedGoogleEmail(); as email) {
+                    <strong translate="no">{{ email }}</strong>
+                  } @else {
+                    la cuenta de <span translate="no">Google</span> vinculada en Consultorios y horarios
+                  }
+                  para entrar como organizador y poder admitir al paciente.
+                </li>
+                <li>
+                  <strong>Usá el enlace en el horario del turno:</strong>
+                  la sala ya está creada, pero corresponde ingresar recién en la fecha y hora acordadas (si ambos entran antes, la videollamada se abrirá igual).
+                </li>
+                <li>
+                  <strong>Cambios en el turno:</strong>
+                  si reprogramás la teleconsulta, este mismo enlace sigue vigente; si la cancelás, deja de mostrarse al paciente.
+                </li>
+              </ul>
+            }
           </section>
         }
         @if (editor() === 'detail') {
-          <div class="state-actions">
-            @for (target of allowedTransitions(b); track target) {
-              @if (!staff || canSetStatus(target)) {
+          @let hasPrimaryMeet = !staff && bookingModality(b) === 'TELECONSULTATION' && (b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && !!b.meetingUrl;
+          <div class="state-actions state-actions-panel">
+            <div class="state-actions-group">
+              @for (target of allowedTransitions(b); track target) {
+                @if (target !== 'CANCELLED' && (!staff || canSetStatus(target))) {
+                  <button
+                    type="button"
+                    class="state-btn"
+                    [class.state-btn--positive]="target === 'CHECKED_IN' || target === 'COMPLETED'"
+                    [disabled]="!canSetStatus(target) || writing() || conflict() || detailBusy()"
+                    (click)="status(target)"
+                  >
+                    {{ statusAction(target, bookingModality(b)) }}
+                  </button>
+                }
+              }
+              @if (b.status === 'CONFIRMED' && (!staff || canReschedule())) {
                 <button
                   type="button"
-                  [class.danger]="target === 'CANCELLED'"
-                  [disabled]="!canSetStatus(target) || writing() || conflict() || detailBusy()"
-                  (click)="status(target)"
+                  id="booking-move"
+                  class="state-btn"
+                  [class.primary]="!hasPrimaryMeet"
+                  [class.state-btn--secondary]="hasPrimaryMeet"
+                  [disabled]="!canReschedule() || writing() || conflict() || detailBusy()"
+                  (click)="beginMove()"
                 >
-                  {{ statusAction(target, bookingModality(b)) }}
+                  Reprogramar
                 </button>
               }
-            }
-            @if (b.status === 'CONFIRMED' && (!staff || canReschedule())) {
-              <button
-                type="button"
-                id="booking-move"
-                class="dc-button dc-button--primary primary"
-                [disabled]="!canReschedule() || writing() || conflict() || detailBusy()"
-                (click)="beginMove()"
-              >
-                Reprogramar
-              </button>
+            </div>
+            @if (allowedTransitions(b).includes('CANCELLED') && (!staff || canSetStatus('CANCELLED'))) {
+              <div class="state-actions-danger">
+                <button
+                  type="button"
+                  class="state-btn danger"
+                  [disabled]="!canSetStatus('CANCELLED') || writing() || conflict() || detailBusy()"
+                  (click)="status('CANCELLED')"
+                >
+                  {{ statusAction('CANCELLED', bookingModality(b)) }}
+                </button>
+              </div>
             }
           </div>
         }
@@ -514,7 +577,7 @@
                 <select id="move-clinic" [(ngModel)]="moveClinic" (ngModelChange)="loadTargets()" [disabled]="writing()">
                   @for (c of clinics(); track c.id) {
                     @if (c.status === 'ACTIVE' && canMoveTo(c)) {
-                      <option [value]="c.id">{{ c.name }} · {{ modalityLabel(c.modality) }}</option>
+                      <option [value]="c.id">{{ formatClinicWithModality(c.name, c.modality) }}</option>
                     }
                   }
                 </select>
@@ -571,11 +634,6 @@
               </button>
             </footer>
           </section>
-        }
-        @if (editor() === 'detail' || conflict()) {
-          <button type="button" class="full" [disabled]="writing() || detailBusy()" (click)="reloadBooking(b)">
-            Recargar detalle vigente
-          </button>
         }
         @if (!staff) {
           @if (publicDetails(); as details) {
@@ -665,7 +723,7 @@
                 {{ displayDay(civilDay(s.start, s.clinic.timezone)) }} · {{ localTime(s.start, s.clinic.timezone) }}–{{ localTime(s.end, s.clinic.timezone) }}
               </strong>
               <span>
-                {{ s.clinic.name }} · {{ modalityLabel(s.clinic.modality) }}
+                {{ formatClinicWithModality(s.clinic.name, s.clinic.modality) }}
                 @if (slotSpecialty(s); as specialty) { · {{ specialty }} }
               </span>
               @if (s.clinic.timezone !== calendarZone) {

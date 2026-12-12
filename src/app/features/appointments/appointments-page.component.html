@@ -1,25 +1,117 @@
 <app-public-booking-shell [showMyBookings]="confirmationEnabled">
  <div class="booking-content">
  @if(confirmation();as c){
-  <section class="confirmation" aria-labelledby="confirmation-title"><div class="confirmed-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div><h1 id="confirmation-title" tabindex="-1">Turno confirmado</h1><p>La reserva de <strong>{{c.attendeeName}}</strong> se confirmó con {{c.doctorName}}.</p><div class="confirmation-card"><strong>{{displayDay(civilDate(c.start,c.timezone))}}</strong><span>{{localTime(c.start,c.timezone)}} – {{localTime(c.end,c.timezone)}}</span>@if(c.specialtyName){<p>{{c.specialtyName}}</p>}<h2>{{c.clinicName}}</h2><p>{{modalityLabel(c.modality)}} @if(c.address){· {{c.address}}}</p><p class="muted">Hora de la agenda</p>@if(c.modality==='TELECONSULTATION'&&patientTime(c.start,c.timezone);as local){<p>Tu hora local · {{local}}</p>}</div>@if(c.modality==='TELECONSULTATION' && c.status==='CONFIRMED'){
-    <div class="confirmation-card confirmation-meet" data-testid="confirmation-google-meet">
-      <h2>Enlace de teleconsulta (<span translate="no">Google Meet</span>)</h2>
-      @if(c.meetingUrl; as meetUrl){
-        <p>Ingresá desde este enlace en el horario de tu turno. También podés consultarlo cuando quieras en Mis turnos.</p>
-        <p class="confirmation-meet-url" translate="no">{{meetUrl}}</p>
-        <a class="dc-button dc-button--primary confirmation-meet-btn" [href]="meetUrl" target="_blank" rel="noopener noreferrer">Ingresar a <span translate="no">Google Meet</span></a>
-      }@else{
-        <p role="status">Estamos generando tu enlace de <span translate="no">Google Meet</span>. En unos instantes lo vas a recibir por correo y ver disponible en Mis turnos.</p>
+  <section class="confirmation" aria-labelledby="confirmation-title">
+    <header class="confirmation-header">
+      <div class="confirmed-symbol" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+      </div>
+      <h1 id="confirmation-title" tabindex="-1">Turno confirmado</h1>
+      <p class="confirmation-lead">La reserva de <strong>{{c.attendeeName}}</strong> se confirmó con <strong>{{c.doctorName}}</strong>.</p>
+    </header>
+
+    <div class="confirmation-sheet">
+      <div class="confirmation-summary-top">
+        <div class="confirmation-datetime">
+          <strong class="confirmation-date">{{displayDay(civilDate(c.start,c.timezone))}}</strong>
+          <span class="confirmation-time">{{localTime(c.start,c.timezone)}} – {{localTime(c.end,c.timezone)}} h</span>
+          <span class="confirmation-zone">
+            Hora de la agenda@if(c.modality==='TELECONSULTATION'&&patientTime(c.start,c.timezone);as local){ · Tu hora local: {{local}}}
+          </span>
+        </div>
+        <span class="confirmation-modality-pill" [class.is-tele]="c.modality==='TELECONSULTATION'">
+          @if(c.modality==='TELECONSULTATION'){
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+          }@else{
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+          }
+          <span>{{modalityLabel(c.modality)}}</span>
+        </span>
+      </div>
+
+      <dl class="confirmation-facts">
+        @if(c.specialtyName){
+          <div><dt>Especialidad</dt><dd>{{c.specialtyName}}</dd></div>
+        }
+        <div><dt>Profesional</dt><dd>{{c.doctorName}}</dd></div>
+        @if(c.modality==='TELECONSULTATION'){
+          <div>
+            <dt>Atención</dt>
+            <dd>@if(showDistinctClinicName(c)){ {{c.clinicName}} · }Videollamada por <span translate="no">Google Meet</span></dd>
+          </div>
+        }@else{
+          <div>
+            <dt>Consultorio</dt>
+            <dd>{{c.clinicName}}@if(c.address){ · {{c.address}}}</dd>
+          </div>
+        }
+      </dl>
+
+      @if(c.modality==='TELECONSULTATION' && c.status==='CONFIRMED'){
+        <div class="confirmation-meet" data-testid="confirmation-google-meet">
+          <div class="confirmation-meet-head">
+            <h2>Tu acceso a la videollamada (<span translate="no">Google Meet</span>)</h2>
+            @if(c.meetingUrl){
+              <p>Ingresá desde este enlace en el horario de tu turno. También queda guardado en Mis turnos.</p>
+            }@else{
+              <p role="status">Estamos generando tu enlace de <span translate="no">Google Meet</span>. En unos instantes lo vas a recibir por correo y ver disponible en Mis turnos.</p>
+            }
+          </div>
+          @if(c.meetingUrl; as meetUrl){
+            <div class="confirmation-meet-link-row">
+              <span class="confirmation-meet-url" translate="no">{{meetUrl}}</span>
+            </div>
+            <div class="confirmation-meet-actions">
+              <a class="dc-button dc-button--primary confirmation-meet-btn" [href]="meetUrl" target="_blank" rel="noopener noreferrer">
+                <span>Ingresar a <span translate="no">Google Meet</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+              </a>
+              <button type="button" class="confirmation-copy-btn" (click)="copyMeetLink(meetUrl)">
+                @if(meetCopied()){
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                  <span>Enlace copiado</span>
+                }@else{
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  <span>Copiar enlace</span>
+                }
+              </button>
+            </div>
+            <span class="sr-only" aria-live="polite">{{meetCopied() ? 'Enlace de Google Meet copiado al portapapeles.' : ''}}</span>
+            <ul class="confirmation-meet-tips" aria-label="Recomendaciones para tu teleconsulta">
+              <li>
+                <strong>Ingresá recién en el horario de tu turno:</strong>
+                el enlace ya está creado, pero usalo el <strong>{{displayDay(civilDate(c.start,c.timezone))}}</strong> a las <strong>{{localTime(c.start,c.timezone)}} h</strong> (podés entrar unos minutos antes para probar cámara y micrófono).
+              </li>
+              <li>
+                <strong>Cuenta de ingreso y admisión:</strong>
+                entrá en <span translate="no">Google Meet</span> con tu cuenta de <span translate="no">Google</span> y aguardá a que el profesional te admita en la sala.
+              </li>
+              <li>
+                <strong>Enlace personal:</strong>
+                no lo compartas con terceros. No se agrega automáticamente a tu <span translate="no">Google Calendar</span>, pero queda disponible en tu correo y en <strong>Mis turnos</strong>.
+              </li>
+            </ul>
+          }
+        </div>
       }
     </div>
-  }@if(confirmationEnabled){
-    <div class="confirmation-card confirmation-manage">
-      <h2>Gestioná tu turno</h2>
-      <p>Podés cancelarlo <strong>antes de la hora de inicio</strong>. Si no podés asistir, avisá lo antes posible para liberar el horario.</p>
-      <p>Entrá con tu DNI y el código de 6 dígitos que llega al correo para consultar o reprogramar. El acceso dura 48 horas en este navegador.</p>
-      <a class="dc-button dc-button--secondary" routerLink="/appointments/confirmation">Ir a Mis turnos</a>
+
+    @if(confirmationEnabled){
+      <div class="confirmation-manage">
+        <div class="confirmation-manage-copy">
+          <h2>Gestioná tu turno</h2>
+          <p>Podés cancelarlo <strong>antes de la hora de inicio</strong>. Entrá con tu DNI y el código de 6 dígitos que llega al correo para consultar o reprogramar (el acceso dura 48 horas en este navegador).</p>
+        </div>
+        <div class="confirmation-manage-actions">
+          <a class="dc-button dc-button--secondary confirmation-portal-btn" routerLink="/appointments/confirmation">Ir a Mis turnos</a>
+        </div>
+      </div>
+    }
+
+    <div class="confirmation-back">
+      <a [routerLink]="['/appointments',confirmationDoctorId()]" (click)="confirmation.set(null);loadProfile()">Volver al profesional</a>
     </div>
-    }<a [routerLink]="['/appointments',confirmationDoctorId()]" (click)="confirmation.set(null);loadProfile()">Volver al profesional</a></section>
+  </section>
  }@else if(!id()){
   <section class="patient-entry directory-intro" aria-labelledby="directory-title">
 
@@ -223,6 +315,12 @@
      <p class="sr-only" role="status">{{ status() }}</p>
      @if(formError()){<p role="alert" class="notice error">{{formError()}}</p>}
      @if(conflict()){<p>Elegí otro horario disponible arriba. Tus datos se conservaron.</p>}
+     @if(clinic()?.modality === 'TELECONSULTATION'){
+      <div class="reservation-policy reservation-policy--tele">
+       <strong>Cómo funciona tu teleconsulta</strong>
+       <p>Al confirmar vas a recibir un enlace personal de <span translate="no">Google Meet</span> en esta pantalla, por correo y en <strong>Mis turnos</strong>. No se agrega automáticamente a tu <span translate="no">Google Calendar</span>.</p>
+      </div>
+     }
      @if(confirmationEnabled){
       <div class="reservation-policy" id="public-cancellation-policy">
        <strong>Si no podés asistir</strong>

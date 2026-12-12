@@ -12,7 +12,7 @@ import {lucideArrowLeft,lucideCalendarDays,lucideCheck,lucideCopy,lucideEllipsis
 import {firstValueFrom} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ClinicsService} from '../clinics/clinics.service';
-import {Clinic} from '../clinics/clinics.models';
+import {Clinic,formatClinicWithModality} from '../clinics/clinics.models';
 import {
   CAPABILITY_GRACE_EXTENSION_MS,
   MAX_SILENT_CAPABILITY_RETRIES,
@@ -160,12 +160,12 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
             <div class="form-group" role="group" aria-labelledby="staff-clinics">
               <h3 id="staff-clinics">¿Qué agendas puede usar?</h3>
               @for(c of clinics();track c.id){
-                <label class="check"><input type="checkbox" [checked]="clinicIds.includes(c.id)" (change)="toggleClinic(c.id,$any($event.target).checked)" />{{c.name}} @if(c.modality==='TELECONSULTATION'){· Teleconsulta}</label>
+                <label class="check"><input type="checkbox" [checked]="clinicIds.includes(c.id)" (change)="toggleClinic(c.id,$any($event.target).checked)" />{{formatClinicWithModality(c.name, c.modality)}}</label>
               }
             </div>
             <div class="form-group" role="group" aria-labelledby="staff-permissions">
               <h3 id="staff-permissions">¿Qué puede hacer?</h3>
-              <p class="muted">Ver la agenda está incluido. Las historias clínicas y la configuración de horarios quedan reservadas al profesional.</p>
+              <p class="muted">Ver la agenda está incluido. Las historias clínicas, la configuración de horarios y los enlaces privados de <span translate="no">Google Meet</span> quedan reservados al profesional.</p>
               <label class="permission-choice"><input type="radio" name="permissionPreset" value="view" [ngModel]="permissionPreset()" (ngModelChange)="setPermissionPreset($event)" /><span><strong>Solo ver agenda</strong><small>Puede consultar los turnos.</small></span></label>
               <label class="permission-choice"><input type="radio" name="permissionPreset" value="manage" [ngModel]="permissionPreset()" (ngModelChange)="setPermissionPreset($event)" /><span><strong>Gestionar turnos</strong><small>Puede crear, mover, cancelar y actualizar turnos.</small></span></label>
               @if (permissionPreset() !== 'custom') { <button type="button" (click)="setPermissionPreset('custom')">Personalizar permisos</button> }
@@ -188,6 +188,7 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
   </dialog>
 </div>`})
 export class SecretariesComponent {
+ readonly formatClinicWithModality = formatClinicWithModality;
  initials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0] ?? '').join('').toLocaleUpperCase('es-AR');
  }

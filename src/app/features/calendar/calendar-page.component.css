@@ -473,9 +473,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .booking-meet-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 14px 16px;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
   border: 1px solid color-mix(in srgb, var(--dc-blue) 32%, var(--dc-line));
   border-radius: var(--dc-radius-card);
   background: var(--dc-blue-soft);
@@ -489,6 +489,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 }
 
 .booking-meet-header > div {
+  flex: 1;
   min-width: 0;
 }
 
@@ -496,8 +497,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
   background: var(--dc-paper);
   color: var(--dc-blue);
@@ -512,9 +513,14 @@ dd { margin: 0; overflow-wrap: anywhere; }
 }
 
 .booking-meet-url {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--dc-blue) 22%, var(--dc-line));
+  border-radius: 8px;
+  background: var(--dc-paper);
   font-size: 0.84rem;
-  color: var(--dc-text-secondary);
+  font-weight: 550;
+  color: var(--dc-text);
   overflow-wrap: anywhere;
 }
 
@@ -534,7 +540,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .booking-meet-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .booking-meet-join,
@@ -544,5 +550,212 @@ dd { margin: 0; overflow-wrap: anywhere; }
   justify-content: center;
   gap: 7px;
   min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--dc-radius-control);
+  font-size: 0.875rem;
+  font-weight: 650;
   touch-action: manipulation;
+}
+
+a.booking-meet-join,
+button.booking-meet-join {
+  background: var(--dc-brand);
+  color: var(--dc-on-brand);
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+a.booking-meet-join:hover,
+button.booking-meet-join:hover:not(:disabled) {
+  background: var(--dc-brand-hover);
+  color: var(--dc-on-brand);
+  border-color: transparent;
+  text-decoration: none;
+}
+
+.booking-meet-copy {
+  background: var(--dc-paper);
+  color: var(--dc-text);
+  border: 1px solid var(--dc-control-line);
+}
+
+.booking-meet-tips {
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 12px 0 0 18px;
+  border-top: 1px solid color-mix(in srgb, var(--dc-blue) 22%, var(--dc-line));
+  font-size: 0.825rem;
+  line-height: 1.5;
+  color: var(--dc-text-secondary);
+}
+
+.booking-meet-tips li {
+  max-width: 62ch;
+}
+
+.booking-meet-tips strong {
+  color: var(--dc-text);
+  font-weight: 650;
+}
+
+.detail-header {
+  align-items: flex-start;
+}
+
+.detail-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-utility-btn,
+.detail-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  background: var(--dc-subtle);
+  border-color: var(--dc-line);
+  color: var(--dc-text-secondary);
+}
+
+.detail-utility-btn:hover:not(:disabled),
+.detail-close-btn:hover:not(:disabled) {
+  color: var(--dc-text);
+  border-color: var(--dc-control-line);
+}
+
+.detail-summary-card {
+  margin: 16px 0;
+  padding: 16px 18px;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--dc-brand) 24%, var(--dc-line));
+}
+
+.detail-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.detail-summary-time {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--dc-text);
+}
+
+.detail-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 0.85rem;
+  color: var(--dc-brand-ink);
+}
+
+.detail-summary-meta strong {
+  font-weight: 650;
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dc-line);
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-subtle);
+}
+
+.detail-facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--dc-text-secondary);
+  margin-bottom: 2px;
+}
+
+.detail-facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--dc-text);
+  overflow-wrap: anywhere;
+}
+
+.state-actions-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.state-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.state-actions-danger {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px dashed var(--dc-line);
+}
+
+.state-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.state-btn--positive {
+  border-color: color-mix(in srgb, var(--dc-brand) 45%, var(--dc-line));
+  background: var(--dc-brand-soft);
+  color: var(--dc-brand-ink);
+}
+
+.state-btn--positive:hover:not(:disabled) {
+  border-color: var(--dc-brand);
+  background: color-mix(in srgb, var(--dc-brand) 18%, var(--dc-brand-soft));
+}
+
+.state-btn--secondary {
+  border-color: var(--dc-control-line);
+  background: var(--dc-subtle);
+  color: var(--dc-text);
+}
+
+.state-btn.danger {
+  border-color: color-mix(in srgb, var(--dc-danger) 38%, var(--dc-line));
+  background: transparent;
+  color: var(--dc-danger);
+}
+
+.state-btn.danger:hover:not(:disabled) {
+  border-color: var(--dc-danger);
+  background: var(--dc-danger-soft);
+  color: var(--dc-danger);
+}
+
+@media (max-width: 540px) {
+  .booking-meet-actions > *,
+  .state-actions-group > *,
+  .state-actions-danger > * {
+    flex: 1 1 100%;
+  }
 }

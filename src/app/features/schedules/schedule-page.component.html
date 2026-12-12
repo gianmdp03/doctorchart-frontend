@@ -45,7 +45,7 @@
                 <option value="">Elegí dónde atendés</option>
                 @for (item of choices(); track item.id) {
                   <option [value]="item.id">
-                    {{ item.modality === 'TELECONSULTATION' ? 'Teleconsulta' : item.name }} · {{ modalityLabel(item.modality) }}
+                    {{ formatClinicWithModality(item.name, item.modality) }}
                   </option>
                 }
               </select>
@@ -121,7 +121,7 @@
               <option [value]="selected.id">{{ selected.name }}</option>
               @for (item of choices(); track item.id) {
                 @if (item.id !== selected.id) {
-                  <option [value]="item.id">{{ item.name }} · {{ modalityLabel(item.modality) }}</option>
+                  <option [value]="item.id">{{ formatClinicWithModality(item.name, item.modality) }}</option>
                 }
               }
             </select>

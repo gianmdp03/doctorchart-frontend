@@ -17,6 +17,7 @@ import {
   lucideContact,
   lucideGlobe,
   lucideCalendarClock,
+  lucideCalendarRange,
   lucideMenu,
   lucideUser,
   lucideX,
@@ -42,6 +43,7 @@ import { AuthService } from '../../core/services/auth.service';
       lucideContact,
       lucideGlobe,
       lucideCalendarClock,
+      lucideCalendarRange,
       lucideMenu,
       lucideUser,
       lucideX,
@@ -74,7 +76,8 @@ export class SidebarComponent {
   }
 
   readonly staffEnabled=FEATURE_FLAGS.STAFF_ENABLED;
- readonly publicAppointmentsEnabled=FEATURE_FLAGS.PUBLIC_APPOINTMENTS_ENABLED;
+  readonly schedulesEnabled=FEATURE_FLAGS.SCHEDULES_ENABLED;
+  readonly publicAppointmentsEnabled=FEATURE_FLAGS.PUBLIC_APPOINTMENTS_ENABLED;
  readonly calendarEnabled = computed(()=>FEATURE_FLAGS.CALENDAR_ENABLED&&FEATURE_FLAGS.SCHEDULES_ENABLED&&this.clinicsEnabled());
   readonly clinicsEnabled = computed(
     () => this.workspace.clinicsEnabled?.() ?? FEATURE_FLAGS.CLINICS_ENABLED,

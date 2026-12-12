@@ -62,7 +62,6 @@
       <a
         routerLink="/clinics"
         routerLinkActive="active"
-        [class.active]="isSchedulesRoute()"
         ariaCurrentWhenActive="page"
         class="nav-item"
         title="Consultorios y horarios"
@@ -72,6 +71,21 @@
         <ng-icon name="lucideBuilding2" class="nav-icon" aria-hidden="true" />
         <span class="nav-label">Consultorios y horarios</span>
       </a>
+      @if (schedulesEnabled) {
+        <a
+          routerLink="/schedules"
+          [queryParams]="{ overview: '1' }"
+          [class.active]="isSchedulesRoute()"
+          [attr.aria-current]="isSchedulesRoute() ? 'page' : null"
+          class="nav-item"
+          title="Mapa semanal"
+          aria-label="Mapa semanal"
+          data-testid="sidebar-schedules-link"
+        >
+          <ng-icon name="lucideCalendarRange" class="nav-icon" aria-hidden="true" />
+          <span class="nav-label">Mapa semanal</span>
+        </a>
+      }
       @if (publicAppointmentsEnabled) {
         <a routerLink="/booking-publication" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item" title="Reservas online">
           <ng-icon name="lucideGlobe" class="nav-icon" aria-hidden="true" /><span class="nav-label">Reservas online</span>

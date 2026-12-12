@@ -114,6 +114,13 @@
               DoctorChart genera un enlace único de <span translate="no">Google Meet</span> usando <strong>tu propia cuenta de <span translate="no">Google</span></strong> cada vez que un paciente reserva una teleconsulta. Vinculala antes de activar o publicar esta modalidad.
             }
           </p>
+          @if (!google.needsReauth) {
+            <ul class="google-meet-facts" aria-label="Información importante sobre la vinculación con Google">
+              <li>Usá la cuenta de <span translate="no">Google</span> con la que vas a ingresar a las videollamadas para entrar como organizador y admitir a cada paciente.</li>
+              <li>Solo pedimos permiso para crear salas de <span translate="no">Google Meet</span>: no leemos tus correos ni modificamos tu calendario ni el del paciente.</li>
+              <li>Podés cambiar o desvincular la cuenta en cualquier momento.</li>
+            </ul>
+          }
           @if (googleMeetError(); as gErr) {
             <p class="google-meet-inline-error" role="alert">{{ gErr }}</p>
           }
@@ -206,6 +213,9 @@
               <span class="google-connected-copy">
                 Cuenta vinculada: <strong class="google-email" translate="no">{{ gStatus.email }}</strong>
               </span>
+              <p class="google-connected-hint">
+                Al unirte a una teleconsulta, iniciá sesión en <span translate="no">Google Meet</span> con esta misma cuenta para entrar como organizador y admitir al paciente.
+              </p>
               @if (!confirmingGoogleDisconnect()) {
                 <div class="google-connected-actions">
                   <button

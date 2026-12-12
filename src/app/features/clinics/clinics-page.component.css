@@ -225,6 +225,25 @@
   color: var(--dc-text-secondary);
 }
 
+.google-meet-facts {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-width: 66ch;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--dc-text-secondary);
+}
+
+.google-connected-hint {
+  margin: 0;
+  max-width: 64ch;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--dc-text-secondary);
+}
+
 .google-meet-banner-actions {
   display: flex;
   flex-wrap: wrap;
