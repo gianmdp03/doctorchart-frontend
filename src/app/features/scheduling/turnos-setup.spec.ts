@@ -535,6 +535,27 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
     expect(turnosSetupCanDeactivateGuard(comp, {} as never, {} as never, {} as never)).toBe(false);
     expect(confirmSpy).toHaveBeenCalledOnce();
     confirmSpy.mockRestore();
+
+    // Switching steps while dirty opens the centered unsaved-changes modal
+    comp.goToStep('summary');
+    fixture.detectChanges();
+    const modal = fixture.nativeElement.querySelector('[data-testid="unsaved-step-modal"]');
+    expect(modal).not.toBeNull();
+    expect(comp.currentStep()).toBe('publication');
+
+    // Staying closes the modal and preserves the current step
+    (fixture.nativeElement.querySelector('[data-testid="unsaved-modal-stay"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="unsaved-step-modal"]')).toBeNull();
+    expect(comp.currentStep()).toBe('publication');
+
+    // Discarding proceeds to the requested step and clears dirty state
+    comp.goToStep('summary');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-testid="unsaved-modal-discard"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(comp.currentStep()).toBe('summary');
+    expect(comp.publicationDirty()).toBe(false);
   });
 
   it('shows TurnosReadinessBanner when setup is incomplete and hides it once configured', async () => {

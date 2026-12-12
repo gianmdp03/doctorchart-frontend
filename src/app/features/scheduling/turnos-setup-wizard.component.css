@@ -1080,6 +1080,70 @@
   color: var(--dc-danger);
 }
 
+/* Centered Unsaved Changes Modal */
+.unsaved-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--dc-scrim);
+}
+
+.unsaved-modal {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: var(--dc-radius-card);
+  border: 1px solid var(--dc-line);
+  background: var(--dc-paper);
+  box-shadow: var(--dc-shadow-overlay);
+}
+
+.unsaved-modal:focus {
+  outline: none;
+}
+
+.unsaved-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.unsaved-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--dc-caution-soft);
+  color: var(--dc-caution);
+  flex: none;
+}
+
+.unsaved-modal-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--dc-text);
+}
+
+.unsaved-modal-head p {
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--dc-text-secondary);
+}
+
+.unsaved-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* Loading skeleton */
 .setup-skeleton {
   display: grid;

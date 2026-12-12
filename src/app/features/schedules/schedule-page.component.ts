@@ -420,6 +420,16 @@ export class SchedulePageComponent {
     this.blockConflict.set(null);
   }
 
+  async applyPresetImmediately(days: number[]): Promise<void> {
+    this.selectedDays = [...days];
+    this.blockError.set('');
+    this.blockConflict.set(null);
+    await this.addBlocks();
+    if (!this.blockError() && !this.blockConflict()) {
+      this.quickFillOpen.set(false);
+    }
+  }
+
   setBlockMinutes(mins: number): void {
     this.blockMinutes = mins;
     this.blockError.set('');

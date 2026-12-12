@@ -165,7 +165,9 @@ export class TurnosSetupWizardComponent implements OnInit {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
+  private readonly unsavedModalRef = viewChild<ElementRef<HTMLElement>>('unsavedModal');
   private readonly embeddedSchedule = viewChild(SchedulePageComponent);
+  private readonly embeddedPublication = viewChild(PublicationPageComponent);
 
   readonly currentStep = signal<TurnosSetupStepKey>('welcome');
   readonly initialStepResolved = signal(false);
@@ -201,8 +203,19 @@ export class TurnosSetupWizardComponent implements OnInit {
   // Step 6: Publication dirty state
   readonly publicationDirty = signal(false);
 
-  // Step navigation unsaved-changes guard (inline confirmation)
+  // Step navigation unsaved-changes guard (centered modal confirmation)
   readonly pendingStepTransition = signal<TurnosSetupStepKey | null>(null);
+  readonly unsavedModalBusy = signal(false);
+
+  readonly canSavePendingStep = computed(() => {
+    const step = this.currentStep();
+    if (step === 'schedules') return !!this.embeddedSchedule()?.canSave();
+    if (step === 'publication') {
+      const pub = this.embeddedPublication();
+      return !!pub && pub.loaded() && !pub.saving() && !pub.conflict() && !!pub.draft.name.trim();
+    }
+    return false;
+  });
 
   // Step 8: Link copy state
   readonly copiedPublicLink = signal(false);
@@ -408,6 +421,7 @@ export class TurnosSetupWizardComponent implements OnInit {
     if (target === this.currentStep()) return;
     if (!force && this.hasUnsavedWork()) {
       this.pendingStepTransition.set(target);
+      afterNextRender(() => this.unsavedModalRef()?.nativeElement?.focus(), { injector: this.injector });
       return;
     }
     this.pendingStepTransition.set(null);
@@ -418,13 +432,41 @@ export class TurnosSetupWizardComponent implements OnInit {
     this.applyStep(target, false);
   }
 
+  async saveAndContinuePendingStepTransition(): Promise<void> {
+    const target = this.pendingStepTransition();
+    if (!target || this.unsavedModalBusy()) return;
+    this.unsavedModalBusy.set(true);
+    let saved = false;
+    try {
+      if (this.currentStep() === 'schedules') {
+        saved = (await this.embeddedSchedule()?.save()) ?? false;
+      } else if (this.currentStep() === 'publication') {
+        const pub = this.embeddedPublication();
+        saved = pub ? await pub.save(pub.published()) : false;
+      }
+    } finally {
+      this.unsavedModalBusy.set(false);
+    }
+    if (saved) {
+      this.goToStep(target, true);
+    } else {
+      this.pendingStepTransition.set(null);
+    }
+  }
+
   confirmPendingStepTransition(): void {
     const target = this.pendingStepTransition();
-    if (!target) return;
+    if (!target || this.unsavedModalBusy()) return;
+    if (this.currentStep() === 'schedules') {
+      void this.embeddedSchedule()?.discardDraft();
+    } else if (this.currentStep() === 'publication') {
+      this.embeddedPublication()?.cancelEdit();
+    }
     this.goToStep(target, true);
   }
 
   cancelPendingStepTransition(): void {
+    if (this.unsavedModalBusy()) return;
     this.pendingStepTransition.set(null);
   }
 

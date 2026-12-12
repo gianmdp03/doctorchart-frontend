@@ -298,6 +298,9 @@ export class PublicationPageComponent {
   clinic(id: string) {
     return this.clinics.find(clinic => clinic.id === id);
   }
+  readyContexts() {
+    return this.workspace.contexts().filter(context => context.ready);
+  }
   activeClinics() {
     return this.draft.clinics.filter(entry => this.clinic(entry.clinicId)?.status === 'ACTIVE');
   }
@@ -372,32 +375,32 @@ export class PublicationPageComponent {
     }
   }
 
-  async save(publish: boolean = this.published()) {
-    if (!this.loaded() || this.saving() || this.busy() || this.conflict()) return;
+  async save(publish: boolean = this.published()): Promise<boolean> {
+    if (!this.loaded() || this.saving() || this.busy() || this.conflict()) return false;
     if (publish && !this.draft.specialtyContextIds?.length) {
       this.error.set('Elegí al menos una especialidad para habilitar reservas online.');
-      return;
+      return false;
     }
     if (publish && !this.offer(this.draft).some(row => row.ready.length || row.unverified)) {
       this.error.set('Elegí una agenda activa que tenga horarios para alguna de las especialidades seleccionadas.');
-      return;
+      return false;
     }
     if (!this.draft.name.trim()) {
       this.setStage('profile');
       this.error.set('Ingresá el nombre que verán tus pacientes.');
-      return;
+      return false;
     }
     if (this.draft.questions.some(question => !question.label.trim())) {
       this.setStage('questions');
       this.error.set('Completá el texto de las preguntas adicionales.');
-      return;
+      return false;
     }
     if (
       this.draft.clinics.some(entry => entry.enabled && !this.isVirtual(entry.clinicId) && !entry.address.trim())
     ) {
       this.setStage('profile');
       this.error.set('Completá las direcciones públicas de los consultorios seleccionados.');
-      return;
+      return false;
     }
     const generation = this.generation;
     this.saving.set(true);
@@ -407,7 +410,7 @@ export class PublicationPageComponent {
       const publication = await firstValueFrom(
         this.api.savePublication({ ...structuredClone(this.draft), published: publish }),
       );
-      if (!this.isCurrent(generation)) return;
+      if (!this.isCurrent(generation)) return false;
       this.setSavedPublication(publication);
       this.confirmingPause.set(false);
       this.setStage('overview');
@@ -421,12 +424,14 @@ export class PublicationPageComponent {
       this.feedback.set(
         publication.published ? 'Reservas online activas.' : 'Cambios guardados. Las reservas online están pausadas.',
       );
+      return true;
     } catch (err) {
       if (this.isCurrent(generation)) {
         const parsed = parseClinicHttpError(err, 'No se pudo guardar. Los campos ingresados se conservaron.', true);
         this.error.set(parsed.userMessage);
         if (parsed.isVersionConflict) this.conflict.set(true);
       }
+      return false;
     } finally {
       if (this.isCurrent(generation)) this.saving.set(false);
     }

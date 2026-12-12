@@ -63,24 +63,6 @@
     </div>
   }
 
-  @if (pendingStepTransition(); as targetStep) {
-    <section class="setup-alert setup-alert--warning" role="alert" aria-label="Cambios sin guardar">
-      <ng-icon name="lucideAlertCircle" size="18" aria-hidden="true" />
-      <div class="setup-alert-body">
-        <strong>Tenés cambios sin guardar en este paso</strong>
-        <p>Guardá tus cambios antes de cambiar de paso para no perderlos, o continuá igualmente.</p>
-      </div>
-      <div class="setup-alert-actions">
-        <button type="button" class="dc-button dc-button--secondary" (click)="cancelPendingStepTransition()">
-          Quedarme aquí
-        </button>
-        <button type="button" class="dc-button dc-button--primary" (click)="confirmPendingStepTransition()">
-          Continuar sin guardar
-        </button>
-      </div>
-    </section>
-  }
-
   <div class="setup-layout">
     <nav class="setup-rail" aria-label="Pasos del asistente de configuración de turnos">
       <ol class="step-list">
@@ -902,15 +884,6 @@
                 (secretariesChanged)="onSecretariesChanged($event)"
                 (missingClinicsRequested)="goToStep('modalities')"
               />
-
-              @if (readiness().activeSecretariesCount === 0 && readiness().pendingSecretariesCount === 0) {
-                <div class="optional-skip-bar">
-                  <p class="muted">Podés avanzar al resumen sin agregar secretaría y configurar accesos en cualquier otro momento.</p>
-                  <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="skipSecretariesStep()">
-                    Continuar sin secretaría
-                  </button>
-                </div>
-              }
             }
           </section>
         }
@@ -1233,4 +1206,64 @@
       }
     </main>
   </div>
+
+  @if (pendingStepTransition()) {
+    <div
+      class="unsaved-modal-backdrop"
+      (click)="cancelPendingStepTransition()"
+      (keydown.escape)="cancelPendingStepTransition()"
+    >
+      <section
+        #unsavedModal
+        class="unsaved-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unsaved-modal-title"
+        tabindex="-1"
+        data-testid="unsaved-step-modal"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="unsaved-modal-head">
+          <span class="unsaved-modal-icon" aria-hidden="true">
+            <ng-icon name="lucideAlertCircle" size="20" />
+          </span>
+          <div>
+            <h2 id="unsaved-modal-title">Tenés cambios sin guardar</h2>
+            <p>¿Querés guardar los cambios antes de pasar a otra sección?</p>
+          </div>
+        </div>
+        <div class="unsaved-modal-actions">
+          @if (canSavePendingStep()) {
+            <button
+              type="button"
+              class="dc-button dc-button--primary"
+              [disabled]="unsavedModalBusy()"
+              (click)="saveAndContinuePendingStepTransition()"
+              data-testid="unsaved-modal-save"
+            >
+              {{ unsavedModalBusy() ? 'Guardando…' : 'Guardar y continuar' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="dc-button dc-button--secondary"
+            [disabled]="unsavedModalBusy()"
+            (click)="confirmPendingStepTransition()"
+            data-testid="unsaved-modal-discard"
+          >
+            Descartar cambios
+          </button>
+          <button
+            type="button"
+            class="dc-button dc-button--quiet"
+            [disabled]="unsavedModalBusy()"
+            (click)="cancelPendingStepTransition()"
+            data-testid="unsaved-modal-stay"
+          >
+            Seguir editando
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 </div>

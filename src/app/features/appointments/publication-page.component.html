@@ -89,11 +89,21 @@
         </section>
       }
 
+      @let readySpecs = readyContexts();
       <section class="publication-panel embedded-section" aria-labelledby="embedded-offer-title">
-        <h2 id="embedded-offer-title">Agendas y especialidades disponibles online</h2>
-        <p class="muted">Elegí qué agendas y especialidades querés ofrecer a tus pacientes. Solo se muestran las combinaciones con horarios configurados.</p>
+        <div class="embedded-section-head">
+          <div>
+            <h2 id="embedded-offer-title">Agendas disponibles online</h2>
+            <p class="muted">Elegí qué agendas querés habilitar para que tus pacientes saquen turno por internet.</p>
+          </div>
+          @if (readySpecs.length === 1) {
+            <span class="single-spec-pill" data-testid="publication-single-specialty-pill">
+              Especialidad: {{ readySpecs[0].specialty.name }}
+            </span>
+          }
+        </div>
         <fieldset [disabled]="saving()">
-          <legend>Agendas activas</legend>
+          <legend class="sr-only">Agendas activas</legend>
           <div class="choice-grid">
             @for (entry of activeClinics(); track entry.clinicId) {
               @if (clinic(entry.clinicId); as item) {
@@ -113,11 +123,11 @@
             }
           </div>
         </fieldset>
-        <fieldset [disabled]="saving()">
-          <legend>Especialidades</legend>
-          <div class="choice-grid">
-            @for (context of workspace.contexts(); track context.id) {
-              @if (context.ready) {
+        @if (readySpecs.length > 1) {
+          <fieldset [disabled]="saving()">
+            <legend>Especialidades</legend>
+            <div class="choice-grid">
+              @for (context of readySpecs; track context.id) {
                 <label class="choice">
                   <input
                     type="checkbox"
@@ -127,32 +137,36 @@
                   <span>{{ context.specialty.name }}</span>
                 </label>
               }
-            }
-          </div>
-        </fieldset>
-        <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{ rows: offer(draft) }" />
+            </div>
+          </fieldset>
+        }
+        @if (!readinessChecks(draft).hasReadyAgenda || readySpecs.length > 1) {
+          <ng-container [ngTemplateOutlet]="offerSummary" [ngTemplateOutletContext]="{ rows: offer(draft) }" />
+        }
       </section>
 
       <section class="publication-panel embedded-section" aria-labelledby="embedded-profile-title">
         <h2 id="embedded-profile-title">Cómo te ven tus pacientes</h2>
-        <p class="muted">Completá el nombre visible y la dirección pública que verán tus pacientes al buscar un turno.</p>
-        <fieldset [disabled]="saving()">
-          <label class="field">
-            <span>Nombre que verán tus pacientes</span>
-            <input id="embedded-publication-name" name="embeddedName" [(ngModel)]="draft.name" (ngModelChange)="notifyDirty()" required maxlength="160" placeholder="Ej.: Dra. María González…" />
-          </label>
+        <p class="muted">Pre-completamos estos datos desde tu perfil y consultorios. Podés ajustarlos si querés mostrar otro texto.</p>
+        <fieldset [disabled]="saving()" class="embedded-profile-fieldset">
+          <div class="embedded-profile-grid">
+            <label class="field">
+              <span>Nombre visible</span>
+              <input id="embedded-publication-name" name="embeddedName" [(ngModel)]="draft.name" (ngModelChange)="notifyDirty()" required maxlength="160" placeholder="Ej.: Dra. María González…" />
+            </label>
+            @for (entry of draft.clinics; track entry.clinicId) {
+              @if (entry.enabled && !isVirtual(entry.clinicId)) {
+                <label class="field">
+                  <span>Dirección pública · {{ clinicName(entry.clinicId) }}</span>
+                  <input [name]="'embedded-address-' + entry.clinicId" [(ngModel)]="entry.address" (ngModelChange)="notifyDirty()" required maxlength="255" placeholder="Ej.: Av. Santa Fe 2450, Piso 4…" />
+                </label>
+              }
+            }
+          </div>
           <label class="field">
             <span>Presentación breve (opcional)</span>
-            <textarea id="embedded-publication-description" name="embeddedDescription" [(ngModel)]="draft.description" (ngModelChange)="notifyDirty()" maxlength="1200" rows="3" placeholder="Ej.: Atención clínica general y controles preventivos…"></textarea>
+            <textarea id="embedded-publication-description" name="embeddedDescription" [(ngModel)]="draft.description" (ngModelChange)="notifyDirty()" maxlength="1200" rows="2" placeholder="Ej.: Atención clínica general y controles preventivos…"></textarea>
           </label>
-          @for (entry of draft.clinics; track entry.clinicId) {
-            @if (entry.enabled && !isVirtual(entry.clinicId)) {
-              <label class="field">
-                <span>Dirección pública de {{ clinicName(entry.clinicId) }}</span>
-                <input [name]="'embedded-address-' + entry.clinicId" [(ngModel)]="entry.address" (ngModelChange)="notifyDirty()" required maxlength="255" placeholder="Ej.: Av. Santa Fe 2450, Piso 4…" />
-              </label>
-            }
-          }
         </fieldset>
       </section>
 
@@ -199,30 +213,40 @@
 
       @let draftChecks = readinessChecks(draft);
       <section class="publication-panel embedded-publish-box" aria-labelledby="embedded-publish-title">
-        <h2 id="embedded-publish-title">
-          {{ published() ? 'Actualizar configuración publicada' : hasPublication() ? 'Reactivar tus turnos online' : 'Publicar tus turnos online' }}
-        </h2>
-        <p class="muted">
-          @if (published()) {
-            Podés modificar tus datos y guardar cambios sin interrumpir tus reservas activas.
-          } @else {
+        @if (!published()) {
+          <h2 id="embedded-publish-title">
+            {{ hasPublication() ? 'Reactivar tus turnos online' : 'Publicar tus turnos online' }}
+          </h2>
+          <p class="muted">
             Al publicar, tus pacientes podrán ver tus horarios libres y reservar turnos por internet usando tu enlace público.
-          }
-        </p>
-        <ul class="readiness-list" aria-label="Requisitos para publicar">
-          <li [class.is-done]="draftChecks.hasSpecialties">
-            <ng-icon [name]="draftChecks.hasSpecialties ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
-            <span>{{ draftChecks.hasSpecialties ? 'Especialidades elegidas' : 'Elegí al menos una especialidad' }}</span>
-          </li>
-          <li [class.is-done]="draftChecks.hasReadyAgenda">
-            <ng-icon [name]="draftChecks.hasReadyAgenda ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
-            <span>{{ draftChecks.hasReadyAgenda ? 'Agenda activa con horarios listos' : 'Seleccioná una agenda con horarios cargados' }}</span>
-          </li>
-          <li [class.is-done]="draftChecks.hasProfile">
-            <ng-icon [name]="draftChecks.hasProfile ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
-            <span>{{ draftChecks.hasProfile ? 'Nombre y direcciones completos' : 'Completá el nombre visible y la dirección' }}</span>
-          </li>
-        </ul>
+          </p>
+        } @else {
+          <h2 id="embedded-publish-title" class="sr-only">Guardar o pausar publicación</h2>
+        }
+
+        @if (draftChecks.ready) {
+          <p class="ready-one-line" role="status">
+            <ng-icon name="lucideCheckCircle2" aria-hidden="true" />
+            <span>
+              {{ published() ? 'Publicación lista · Podés guardar cambios sin interrumpir tus reservas activas.' : 'Todo listo para publicar · Agendas, horarios y perfil completos.' }}
+            </span>
+          </p>
+        } @else {
+          <ul class="readiness-list" aria-label="Requisitos para publicar">
+            <li [class.is-done]="draftChecks.hasSpecialties">
+              <ng-icon [name]="draftChecks.hasSpecialties ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ draftChecks.hasSpecialties ? 'Especialidades elegidas' : 'Elegí al menos una especialidad' }}</span>
+            </li>
+            <li [class.is-done]="draftChecks.hasReadyAgenda">
+              <ng-icon [name]="draftChecks.hasReadyAgenda ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ draftChecks.hasReadyAgenda ? 'Agenda activa con horarios listos' : 'Seleccioná una agenda con horarios cargados' }}</span>
+            </li>
+            <li [class.is-done]="draftChecks.hasProfile">
+              <ng-icon [name]="draftChecks.hasProfile ? 'lucideCheckCircle2' : 'lucideAlertCircle'" aria-hidden="true" />
+              <span>{{ draftChecks.hasProfile ? 'Nombre y direcciones completos' : 'Completá el nombre visible y la dirección' }}</span>
+            </li>
+          </ul>
+        }
 
         <div class="actions embedded-publish-actions">
           @if (published()) {

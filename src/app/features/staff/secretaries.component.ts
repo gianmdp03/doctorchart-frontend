@@ -36,31 +36,34 @@ interface Invitation {url:string;phone:string;expiresAt:string;email:string;emai
     @if (capabilities() && !clinics().length) {
       <app-turnos-readiness-banner context="secretaries" />
     }
-  }
-  <header class="page-heading secretaries-heading">
-    <div class="team-heading-copy">
-      <span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span>
-      <div>
-        @if (embedded()) {
-          <h2>Personas con acceso de secretaría</h2>
-        } @else {
+    <header class="page-heading secretaries-heading">
+      <div class="team-heading-copy">
+        <span class="team-icon"><ng-icon name="lucideUsers" aria-hidden="true" /></span>
+        <div>
           <h1>Secretaría</h1>
-        }
-        <p>Invitá a tu equipo administrativo y elegí con claridad qué agendas puede ver o gestionar.</p>
+          <p>Invitá a tu equipo administrativo y elegí con claridad qué agendas puede ver o gestionar.</p>
+        </div>
       </div>
-    </div>
-    <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy() || !canManage()">
-      <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
-    </button>
-  </header>
+      <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy() || !canManage()">
+        <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
+      </button>
+    </header>
+  }
   @if (error() && !accessDialog.open) { <p role="alert" class="notice error">{{error()}}</p> }
   @if (capabilities() && !canManage()) { <p class="notice">La administración requiere permisos comerciales vigentes. Podés revocar accesos existentes.</p> }
   <section class="team-list" aria-labelledby="staff-assigned">
     <header class="team-list-header">
       <h2 id="staff-assigned">Personas asignadas</h2>
-      <button type="button" class="dc-button dc-button--quiet team-menu-trigger" (click)="load()" [disabled]="busy()" aria-label="Actualizar asignaciones" title="Actualizar asignaciones">
-        <ng-icon name="lucideRefreshCw" aria-hidden="true" />
-      </button>
+      <div class="team-list-header-actions">
+        @if (embedded()) {
+          <button type="button" class="dc-button dc-button--primary primary" (click)="openInvite()" [disabled]="busy() || !canManage()">
+            <ng-icon name="lucideUserPlus" aria-hidden="true" /> Invitar a Secretaría
+          </button>
+        }
+        <button type="button" class="dc-button dc-button--quiet team-menu-trigger" (click)="load()" [disabled]="busy()" aria-label="Actualizar asignaciones" title="Actualizar asignaciones">
+          <ng-icon name="lucideRefreshCw" aria-hidden="true" />
+        </button>
+      </div>
     </header>
     @if (items().length) {
       <div class="team-columns" aria-hidden="true"><span>Persona</span><span>Agendas y permisos</span><span>Estado</span><span>Acciones</span></div>

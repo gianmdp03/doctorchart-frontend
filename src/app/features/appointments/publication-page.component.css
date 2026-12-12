@@ -411,4 +411,55 @@ p { margin: 6px 0 0; }
   font-weight: 550;
 }
 
+.embedded-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.single-spec-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--dc-radius-pill);
+  background: var(--dc-brand-soft);
+  color: var(--dc-brand-ink);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+
+.embedded-profile-fieldset {
+  display: grid;
+  gap: 12px;
+}
+
+.embedded-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px 16px;
+}
+
+.embedded-profile-grid .field {
+  margin: 0;
+}
+
+.ready-one-line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--dc-radius-control);
+  background: var(--dc-positive-soft);
+  color: var(--dc-positive);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.ready-one-line ng-icon {
+  flex: none;
+}
+
 .tabular-nums { font-variant-numeric: tabular-nums; }
