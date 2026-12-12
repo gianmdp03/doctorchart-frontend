@@ -17,7 +17,7 @@ import {
   lucideContact,
   lucideGlobe,
   lucideCalendarClock,
-  lucideCalendarRange,
+  lucideLayoutGrid,
   lucideListChecks,
   lucideMenu,
   lucideUser,
@@ -44,7 +44,7 @@ import { AuthService } from '../../core/services/auth.service';
       lucideContact,
       lucideGlobe,
       lucideCalendarClock,
-      lucideCalendarRange,
+      lucideLayoutGrid,
       lucideListChecks,
       lucideMenu,
       lucideUser,
@@ -92,9 +92,17 @@ export class SidebarComponent {
   narrowViewport = false;
   private desktopCollapsed = false;
 
-  isSchedulesRoute(): boolean {
+  isTurnosOverviewRoute(): boolean {
     const path = this.router.url.split(/[?#]/)[0];
-    return path === '/schedules' || path.startsWith('/schedules/');
+    return (
+      path === '/scheduling/overview' ||
+      path.startsWith('/scheduling/overview/') ||
+      path === '/clinics' ||
+      path === '/schedules' ||
+      path.startsWith('/schedules/') ||
+      path === '/booking-publication' ||
+      path === '/secretaries'
+    );
   }
 
   constructor() {

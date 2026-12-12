@@ -20,6 +20,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { PhoneInputComponent } from '../../shared/phone-input/phone-input.component';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
+import { SearchableSelectComponent } from '../../shared/searchable-select/searchable-select.component';
 import {
   WizardFieldDefinition,
   WizardFormDefinition,
@@ -55,7 +56,7 @@ export const inputValues = (
 
 @Component({
   selector: 'app-dynamic-form-renderer',
-  imports: [FormsModule,PhoneDisplayPipe,AsyncPipe, NgTemplateOutlet, DatePickerComponent, ClinicalHistoryFieldsComponent, PhoneInputComponent],
+  imports: [FormsModule,PhoneDisplayPipe,AsyncPipe, NgTemplateOutlet, DatePickerComponent, ClinicalHistoryFieldsComponent, PhoneInputComponent, SearchableSelectComponent],
   templateUrl: './dynamic-form-renderer.component.html',
   styleUrl: './dynamic-form-renderer.component.css',
 })
@@ -69,7 +70,7 @@ export class DynamicFormRendererComponent {
     const row = Array.from(
       this.host.nativeElement.querySelectorAll<HTMLElement>('[data-field-key]'),
     ).find((row) => row.dataset['fieldKey'] === field?.key);
-    afterNextRender(() => row?.querySelector<HTMLElement>('input, select, textarea')?.focus(), { injector: this.injector });
+    afterNextRender(() => row?.querySelector<HTMLElement>('input, select, textarea, button[role="combobox"]')?.focus(), { injector: this.injector });
   }
   readonly definition = input<WizardFormDefinition>({ categories: [] });
   readonly values = input<WizardFormValues>({});
@@ -97,7 +98,8 @@ export class DynamicFormRendererComponent {
     const next = event.relatedTarget;
     if (next instanceof Element &&
         ((event.currentTarget as HTMLElement).contains(next) ||
-         (field.type === 'DATE' && next.closest('mat-datepicker-content')))) return;
+         (field.type === 'DATE' && next.closest('mat-datepicker-content')) ||
+         (field.type === 'SELECT' && next.closest('.dc-ss-panel')))) return;
 
     if (!this.touchedFields().has(field.key)) {
       this.touchedFields.update(fields => new Set(fields).add(field.key));

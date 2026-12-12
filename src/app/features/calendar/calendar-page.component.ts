@@ -32,6 +32,10 @@ import {
 } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select/searchable-select.component';
 import { AuthService } from '../../core/services/auth.service';
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { ClinicsService } from '../clinics/clinics.service';
@@ -113,6 +117,7 @@ export interface ActiveFilterChip {
     BookingPortalFieldsComponent,
     RouterLink,
     DatePickerComponent,
+    SearchableSelectComponent,
     StaffAccountComponent,
     NgIconComponent,
     TurnosSubnavComponent,
@@ -159,6 +164,41 @@ export class CalendarPageComponent {
   private readonly detailHeading = viewChild<ElementRef<HTMLElement>>('detailHeading');
   private readonly cancellationReason = viewChild<ElementRef<HTMLTextAreaElement>>('cancellationReason');
   private readonly moveHeading = viewChild<ElementRef<HTMLElement>>('moveHeading');
+  readonly staffAssignmentOptions = computed<readonly SearchableSelectOption[]>(() =>
+    (this.staff?.doctorAssignments() ?? []).map(a => ({
+      value: this.staff!.key(a),
+      label: formatClinicWithModality(a.clinicName, a.modality),
+    })),
+  );
+  readonly calendarClinicOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.clinics().map(c => ({
+      value: c.id,
+      label: `${formatClinicWithModality(c.name, c.modality)}${c.status === 'ACTIVE' ? '' : ' · Desactivado'}`,
+    })),
+  );
+  readonly moveClinicOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.clinics()
+      .filter(c => c.status === 'ACTIVE' && this.canMoveTo(c))
+      .map(c => ({
+        value: c.id,
+        label: formatClinicWithModality(c.name, c.modality),
+      })),
+  );
+  readonly targetSlotOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.targetSlots().map(s => {
+      const offset = slotOffsetLabel(s.start, s.clinic.timezone);
+      return {
+        value: s.start,
+        label: localTime(s.start, s.clinic.timezone) + (offset ? ` · ${offset}` : ''),
+      };
+    }),
+  );
+  readonly draftSlotOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.draftSlots().map(replacement => ({
+      value: `${replacement.clinic.id}|${replacement.start}`,
+      label: `${displayDay(civilDate(replacement.start, replacement.clinic.timezone))} ${localTime(replacement.start, replacement.clinic.timezone)} · ${replacement.clinic.name}`,
+    })),
+  );
   private readonly pickers = viewChildren(DatePickerComponent);
   private generation = 0;
   private editorEpoch = 0;

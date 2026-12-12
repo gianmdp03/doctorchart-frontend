@@ -13,6 +13,30 @@
   }
 
   <nav class="turnos-tabs" aria-label="Secciones del módulo de turnos">
+    @if (calendarEnabled()) {
+      <a
+        routerLink="/calendar"
+        class="turnos-tab"
+        [class.is-active]="active() === 'calendar'"
+        [attr.aria-current]="active() === 'calendar' ? 'page' : null"
+        data-testid="turnos-subnav-calendar"
+      >
+        <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
+        <span>Agenda de turnos</span>
+      </a>
+    }
+
+    <a
+      routerLink="/scheduling/overview"
+      class="turnos-tab"
+      [class.is-active]="isOverviewActive()"
+      [attr.aria-current]="isOverviewActive() ? 'page' : null"
+      data-testid="turnos-subnav-overview"
+    >
+      <ng-icon name="lucideLayoutGrid" size="16" aria-hidden="true" />
+      <span>Panel de turnos</span>
+    </a>
+
     <a
       routerLink="/scheduling/setup"
       class="turnos-tab turnos-tab--setup"
@@ -27,64 +51,5 @@
         <span class="setup-pending-dot" aria-label="Configuración incompleta">Pendiente</span>
       }
     </a>
-
-    @if (calendarEnabled()) {
-      <a
-        routerLink="/calendar"
-        class="turnos-tab"
-        [class.is-active]="active() === 'calendar'"
-        [attr.aria-current]="active() === 'calendar' ? 'page' : null"
-      >
-        <ng-icon name="lucideCalendarClock" size="16" aria-hidden="true" />
-        <span>Agenda de turnos</span>
-      </a>
-    }
-
-    <a
-      routerLink="/clinics"
-      class="turnos-tab"
-      [class.is-active]="active() === 'clinics'"
-      [attr.aria-current]="active() === 'clinics' ? 'page' : null"
-    >
-      <ng-icon name="lucideBuilding2" size="16" aria-hidden="true" />
-      <span>Consultorios y horarios</span>
-    </a>
-
-    @if (schedulesEnabled) {
-      <a
-        routerLink="/schedules"
-        [queryParams]="{ overview: '1' }"
-        class="turnos-tab"
-        [class.is-active]="active() === 'schedules'"
-        [attr.aria-current]="active() === 'schedules' ? 'page' : null"
-      >
-        <ng-icon name="lucideCalendarRange" size="16" aria-hidden="true" />
-        <span>Mapa semanal</span>
-      </a>
-    }
-
-    @if (publicAppointmentsEnabled) {
-      <a
-        routerLink="/booking-publication"
-        class="turnos-tab"
-        [class.is-active]="active() === 'publication'"
-        [attr.aria-current]="active() === 'publication' ? 'page' : null"
-      >
-        <ng-icon name="lucideGlobe" size="16" aria-hidden="true" />
-        <span>Reservas online</span>
-      </a>
-    }
-
-    @if (staffEnabled) {
-      <a
-        routerLink="/secretaries"
-        class="turnos-tab"
-        [class.is-active]="active() === 'secretaries'"
-        [attr.aria-current]="active() === 'secretaries' ? 'page' : null"
-      >
-        <ng-icon name="lucideContact" size="16" aria-hidden="true" />
-        <span>Secretaría</span>
-      </a>
-    }
   </nav>
 </div>

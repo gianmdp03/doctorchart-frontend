@@ -77,35 +77,38 @@
     <div class="agenda-actions">
       @if (staff; as delegated) {
         @if (delegated.doctorId()) {
-          <label class="agenda-clinic">
-            <span class="sr-only">Consultorio asignado</span>
-            <select
-              id="staff-agenda-assignment"
+          <div class="agenda-clinic">
+            <span id="staff-agenda-assignment-label" class="sr-only">Consultorio asignado</span>
+            <app-searchable-select
+              inputId="staff-agenda-assignment"
+              ariaLabelledBy="staff-agenda-assignment-label"
+              [options]="staffAssignmentOptions()"
+              [searchThreshold]="6"
+              [emptyOptionLabel]="delegated.doctorAssignments().length === 1 ? null : 'Seleccioná un consultorio'"
+              placeholder="Seleccioná un consultorio"
+              searchPlaceholder="Buscar consultorio…"
               [ngModel]="delegated.selectedKey()"
-              (ngModelChange)="changeStaffAssignment($event)"
-              [disabled]="writing()"
-            >
-              <option value="" [disabled]="delegated.doctorAssignments().length === 1">Seleccioná un consultorio</option>
-              @for (assignment of delegated.doctorAssignments(); track assignment.clinicId) {
-                <option [value]="delegated.key(assignment)">
-                  {{ formatClinicWithModality(assignment.clinicName, assignment.modality) }}
-                </option>
-              }
-            </select>
-          </label>
+              (ngModelChange)="changeStaffAssignment($event ?? '')"
+              [selectDisabled]="writing()"
+            />
+          </div>
         }
       } @else {
-        <label class="agenda-clinic">
-          <span class="sr-only">Consultorio</span>
-          <select id="calendar-clinic" [ngModel]="clinicId" (ngModelChange)="changeClinic($event)" [disabled]="writing()">
-            <option value="">Todas mis agendas</option>
-            @for (c of clinics(); track c.id) {
-              <option [value]="c.id">
-                {{ formatClinicWithModality(c.name, c.modality) }}{{ c.status === 'ACTIVE' ? '' : ' · Desactivado' }}
-              </option>
-            }
-          </select>
-        </label>
+        <div class="agenda-clinic">
+          <span id="calendar-clinic-label" class="sr-only">Consultorio</span>
+          <app-searchable-select
+            inputId="calendar-clinic"
+            ariaLabelledBy="calendar-clinic-label"
+            [options]="calendarClinicOptions()"
+            [searchThreshold]="6"
+            emptyOptionLabel="Todas mis agendas"
+            placeholder="Todas mis agendas"
+            searchPlaceholder="Buscar consultorio…"
+            [ngModel]="clinicId"
+            (ngModelChange)="changeClinic($event ?? '')"
+            [selectDisabled]="writing()"
+          />
+        </div>
       }
 
       @if (!staff) {
@@ -126,9 +129,9 @@
 
         <a
           class="agenda-tool-btn"
-          routerLink="/schedules"
-          [queryParams]="{ overview: '1', returnTo: calendarReturnUrl() }"
-          title="Ver o editar horarios semanales"
+          routerLink="/scheduling/setup"
+          [queryParams]="{ step: 'schedules', returnTo: calendarReturnUrl() }"
+          title="Configurar horarios semanales"
         >
           <ng-icon name="lucideClock" size="16" aria-hidden="true" />
           <span>Horarios</span>
@@ -346,7 +349,7 @@
         <p>Necesitás al menos un consultorio presencial o teleconsulta con horarios cargados para empezar a agendar turnos y publicar tus reservas online.</p>
         <div class="empty-actions">
           <a class="dc-button dc-button--primary primary empty-cta" routerLink="/scheduling/setup">Configurar turnos</a>
-          <a class="dc-button dc-button--secondary empty-cta" routerLink="/clinics">Gestionar manualmente</a>
+          <a class="dc-button dc-button--secondary empty-cta" routerLink="/scheduling/overview">Ver Panel de turnos</a>
         </div>
       </div>
     }
@@ -576,31 +579,34 @@
               </p>
             </header>
             <div class="change-schedule">
-              <label>
-                <span>Consultorio</span>
-                <select id="move-clinic" [(ngModel)]="moveClinic" (ngModelChange)="loadTargets()" [disabled]="writing()">
-                  @for (c of clinics(); track c.id) {
-                    @if (c.status === 'ACTIVE' && canMoveTo(c)) {
-                      <option [value]="c.id">{{ formatClinicWithModality(c.name, c.modality) }}</option>
-                    }
-                  }
-                </select>
-              </label>
+              <div class="picker-field">
+                <label for="move-clinic">Consultorio</label>
+                <app-searchable-select
+                  inputId="move-clinic"
+                  [options]="moveClinicOptions()"
+                  [searchThreshold]="6"
+                  searchPlaceholder="Buscar consultorio…"
+                  [(ngModel)]="moveClinic"
+                  (ngModelChange)="loadTargets()"
+                  [selectDisabled]="writing()"
+                />
+              </div>
               <div class="picker-field">
                 <label for="move-date">Fecha</label>
                 <app-date-picker inputId="move-date" inputLabel="Fecha" [value]="moveDate" (valueChange)="moveDate = $event; loadTargets()" />
               </div>
-              <label>
-                <span>Horario</span>
-                <select id="move-slot" [(ngModel)]="moveStart" [disabled]="targetBusy() || writing()">
-                  <option value="">Seleccioná un horario</option>
-                  @for (s of targetSlots(); track s.start) {
-                    <option [value]="s.start">
-                      {{ localTime(s.start, s.clinic.timezone) }}@if (slotOffsetLabel(s.start, s.clinic.timezone); as offset) { · {{ offset }} }
-                    </option>
-                  }
-                </select>
-              </label>
+              <div class="picker-field">
+                <label for="move-slot">Horario</label>
+                <app-searchable-select
+                  inputId="move-slot"
+                  [options]="targetSlotOptions()"
+                  emptyOptionLabel="Seleccioná un horario"
+                  placeholder="Seleccioná un horario"
+                  searchPlaceholder="Buscar horario…"
+                  [(ngModel)]="moveStart"
+                  [selectDisabled]="targetBusy() || writing()"
+                />
+              </div>
             </div>
             @if (targetBusy()) {
               <p role="status">Buscando horarios…</p>
@@ -739,18 +745,20 @@
             }
             @if (conflict()) {
               <div class="slot-recovery">
-                <label>
-                  <span>Nuevo horario disponible</span>
-                  <select name="replacement" [ngModel]="''" (ngModelChange)="chooseDraftSlot($event)" [disabled]="loading()">
-                    <option value="">Seleccioná otra opción</option>
-                    @for (replacement of draftSlots(); track replacement.clinic.id + replacement.start) {
-                      <option [value]="replacement.clinic.id + '|' + replacement.start">
-                        {{ displayDay(civilDay(replacement.start, replacement.clinic.timezone)) }}
-                        {{ localTime(replacement.start, replacement.clinic.timezone) }} · {{ replacement.clinic.name }}
-                      </option>
-                    }
-                  </select>
-                </label>
+                <div class="picker-field">
+                  <label for="replacement-slot">Nuevo horario disponible</label>
+                  <app-searchable-select
+                    inputId="replacement-slot"
+                    name="replacement"
+                    [options]="draftSlotOptions()"
+                    emptyOptionLabel="Seleccioná otra opción"
+                    placeholder="Seleccioná otra opción"
+                    searchPlaceholder="Buscar día, horario o consultorio…"
+                    [ngModel]="''"
+                    (ngModelChange)="chooseDraftSlot($event ?? '')"
+                    [selectDisabled]="loading()"
+                  />
+                </div>
                 <button type="button" (click)="refreshCreateSlot()" [disabled]="loading()">Revalidar horario original</button>
               </div>
             }

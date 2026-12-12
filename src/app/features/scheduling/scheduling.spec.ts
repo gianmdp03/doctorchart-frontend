@@ -30,9 +30,10 @@ describe('TurnosNavService and return URL safety', () => {
   });
 
   it('derives accurate human labels and round-trips calendar state into a return URL', () => {
+    expect(labelForTurnosUrl('/scheduling/overview?tab=clinics')).toBe('Panel de turnos');
     expect(labelForTurnosUrl('/booking-publication')).toBe('Reservas online');
     expect(labelForTurnosUrl('/calendar?modality=IN_PERSON')).toBe('Agenda de turnos');
-    expect(labelForTurnosUrl('/schedules?overview=1')).toBe('Mapa de horarios');
+    expect(labelForTurnosUrl('/schedules?overview=1')).toBe('Mapa semanal');
 
     const nav = new TurnosNavService();
     nav.saveCalendarState({

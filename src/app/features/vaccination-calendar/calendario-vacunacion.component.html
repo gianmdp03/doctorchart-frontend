@@ -15,9 +15,13 @@
 
     <section class="mobile-vaccine-calendar" aria-label="Vacunas por edad">
       <label for="mobile-vaccine-age">Consultar por edad</label>
-      <select id="mobile-vaccine-age" [value]="mobileColumn()?.id ?? ''" (change)="mobileAge.set($any($event.target).value)">
-        @for (group of calendar.grupos_etarios_columnas; track group.grupo) { <optgroup [label]="group.grupo">@for (column of group.columnas; track column.id) { <option [value]="column.id">{{ column.nombre }}{{ column.subtitulo ? ' · ' + column.subtitulo : '' }}</option> }</optgroup> }
-      </select>
+      <app-searchable-select
+        inputId="mobile-vaccine-age"
+        [options]="mobileAgeOptions()"
+        [value]="mobileColumn()?.id ?? ''"
+        (valueChange)="mobileAge.set($event ?? '')"
+        searchPlaceholder="Buscar edad o etapa…"
+      />
       <p class="mobile-vaccine-count">{{ mobileVaccines().length }} vacunas · {{ mobileColumn()?.nombre }}</p>
       @for (row of mobileVaccines(); track row.vaccine.id) {
         <article class="mobile-vaccine-row"><div class="mobile-vaccine-heading"><strong>{{ row.vaccine.nombre }}</strong>@if (row.vaccine.categoria === 'exclusivo_zonas_de_riesgo') { <span class="mobile-risk">Zona de riesgo</span> }</div>

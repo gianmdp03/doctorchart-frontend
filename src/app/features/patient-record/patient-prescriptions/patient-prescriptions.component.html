@@ -137,35 +137,29 @@
 
               <div class="rx-field">
                 <label class="rx-label" for="rx-med-freq">Frecuencia</label>
-                <select
-                  id="rx-med-freq"
-                  [attr.aria-invalid]="editor.medicationAttempted() && !!editor.medicationErrors().frequency"
-                  [attr.aria-describedby]="editor.medicationAttempted() && !!editor.medicationErrors().frequency ? 'rx-med-freq-error' : null"
-                  class="rx-input"
+                <app-searchable-select
+                  inputId="rx-med-freq"
+                  [options]="frequencyOptions"
+                  searchPlaceholder="Buscar frecuencia…"
+                  [invalid]="editor.medicationAttempted() && !!editor.medicationErrors().frequency"
+                  [ariaDescribedBy]="editor.medicationAttempted() && !!editor.medicationErrors().frequency ? 'rx-med-freq-error' : null"
                   [ngModel]="editor.rxFrequency()"
-                  (ngModelChange)="editor.rxFrequency.set($event)"
-                >
-                  @for (freq of editor.commonFrequencies; track freq) {
-                    <option [value]="freq">{{ freq }}</option>
-                  }
-                </select>
+                  (ngModelChange)="editor.rxFrequency.set($event ?? '')"
+                />
                 @if (editor.medicationAttempted() && editor.medicationErrors().frequency; as error) { <span class="field-error" id="rx-med-freq-error" role="alert">{{ error }}</span> }
               </div>
 
               <div class="rx-field">
                 <label class="rx-label" for="rx-med-route">Vía de administración</label>
-                <select
-                  id="rx-med-route"
-                  [attr.aria-invalid]="editor.medicationAttempted() && !!editor.medicationErrors().route"
-                  [attr.aria-describedby]="editor.medicationAttempted() && !!editor.medicationErrors().route ? 'rx-med-route-error' : null"
-                  class="rx-input"
+                <app-searchable-select
+                  inputId="rx-med-route"
+                  [options]="routeOptions"
+                  searchPlaceholder="Buscar vía…"
+                  [invalid]="editor.medicationAttempted() && !!editor.medicationErrors().route"
+                  [ariaDescribedBy]="editor.medicationAttempted() && !!editor.medicationErrors().route ? 'rx-med-route-error' : null"
                   [ngModel]="editor.rxAdministrationRoute()"
-                  (ngModelChange)="editor.rxAdministrationRoute.set($event)"
-                >
-                  @for (route of editor.commonRoutes; track route) {
-                    <option [value]="route">{{ route }}</option>
-                  }
-                </select>
+                  (ngModelChange)="editor.rxAdministrationRoute.set($event ?? '')"
+                />
                 @if (editor.medicationAttempted() && editor.medicationErrors().route; as error) { <span class="field-error" id="rx-med-route-error" role="alert">{{ error }}</span> }
               </div>
 

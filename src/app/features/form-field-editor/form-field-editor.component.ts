@@ -20,6 +20,10 @@ import {
   WizardFormulaInput,
 } from '../../core/models/wizard-definition.model';
 import { parseNumberInput, textError } from '../../core/models/form-validation';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select/searchable-select.component';
 
 type FieldType = WizardFieldDefinition['type'];
 type FormulaKind = WizardFormulaDefinition['kind'];
@@ -203,7 +207,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 
 @Component({
   selector: 'app-form-field-editor',
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [FormsModule, NgTemplateOutlet, SearchableSelectComponent],
   templateUrl: './form-field-editor.component.html',
   styleUrl: './form-field-editor.component.css',
 })
@@ -268,6 +272,12 @@ export class FormFieldEditorComponent {
   );
   readonly visibilityControllers = computed(() =>
     this.allFields().filter((f) => f.type === 'BOOLEAN' && f.key !== this.editTarget()?.fieldKey),
+  );
+  readonly visibilityControllerOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.visibilityControllers().map((controller) => ({
+      value: controller.key,
+      label: controller.label,
+    })),
   );
   readonly draftValidationError = computed(() => {
     const draft = this.fieldDraft(),

@@ -395,14 +395,18 @@
           }
           @for (name of formulaInputs(); track name) {
             <div class="control-grid">
-              <label class="control"
-                >{{ inputLabel(name)
-                }}<select [ngModel]="operandValue(name)" (ngModelChange)="setOperand(name, $event)">
-                  <option value="">Elegir origen</option>
-                  @for (choice of operandChoices(name); track choice.value) {
-                    <option [value]="choice.value">{{ choice.label }}</option>
-                  }
-                </select></label
+              <div class="control"
+                ><span>{{ inputLabel(name) }}</span
+                ><app-searchable-select
+                  [options]="operandChoices(name)"
+                  [searchThreshold]="6"
+                  emptyOptionLabel="Elegir origen"
+                  placeholder="Elegir origen"
+                  searchPlaceholder="Buscar campo…"
+                  [ariaLabel]="inputLabel(name)"
+                  [ngModel]="operandValue(name)"
+                  (ngModelChange)="setOperand(name, $event ?? '')"
+                /></div
               >
               @if (operandValue(name) === 'constant') {
                 <label class="control"
@@ -425,17 +429,18 @@
           </p>
         }
         @if (standaloneHeading()) { <h2>Cuándo mostrar el campo</h2> } @else { <h5>Cuándo mostrar el campo</h5> }
-        <label class="control"
-          >Respuesta que controla la visibilidad
-          <select
+        <div class="control"
+          ><span>Respuesta que controla la visibilidad</span>
+          <app-searchable-select
+            [options]="visibilityControllerOptions()"
+            [searchThreshold]="6"
+            emptyOptionLabel="Mostrar siempre"
+            placeholder="Mostrar siempre"
+            searchPlaceholder="Buscar pregunta…"
+            ariaLabel="Respuesta que controla la visibilidad"
             [ngModel]="field.visibleWhen?.fieldKey ?? ''"
-            (ngModelChange)="setVisibility($event)"
-          >
-            <option value="">Mostrar siempre</option>
-            @for (controller of visibilityControllers(); track controller.key) {
-              <option [value]="controller.key">{{ controller.label }}</option>
-            }
-          </select></label
+            (ngModelChange)="setVisibility($event ?? '')"
+          /></div
         >
         @if (field.visibleWhen) {
           <label class="control"

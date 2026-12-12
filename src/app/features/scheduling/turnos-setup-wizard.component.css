@@ -625,6 +625,45 @@
   border-top: 1px solid var(--dc-line);
 }
 
+.clinic-item.is-archived {
+  opacity: .75;
+}
+
+.clinic-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.clinic-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid var(--dc-line);
+  border-radius: var(--dc-radius-pill);
+  background: var(--dc-paper);
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dc-motion) var(--dc-ease), border-color var(--dc-motion) var(--dc-ease), color var(--dc-motion) var(--dc-ease);
+}
+
+.clinic-filter-pill:hover {
+  border-color: var(--dc-brand);
+  color: var(--dc-text);
+}
+
+.clinic-filter-pill.is-active {
+  background: var(--dc-brand-soft);
+  border-color: var(--dc-brand);
+  color: var(--dc-brand-ink);
+}
+
 .clinic-item-main {
   display: grid;
   gap: 5px;

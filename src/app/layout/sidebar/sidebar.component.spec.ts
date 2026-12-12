@@ -82,16 +82,16 @@ describe('SidebarComponent', () => {
     });
   });
 
-  it('keeps Consultorios hidden while clinicsEnabled is false and renders it when enabled', () => {
-    expect(fixture.nativeElement.querySelector('[data-testid="sidebar-clinics-link"]')).toBeNull();
+  it('keeps Turnos navigation hidden while clinicsEnabled is false and renders the 3 entries when enabled', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="sidebar-turnos-overview-link"]')).toBeNull();
     clinicsEnabled.set(true);
     fixture.detectChanges();
-    const clinicsLink = fixture.nativeElement.querySelector(
-      '[data-testid="sidebar-clinics-link"]',
+    const overviewLink = fixture.nativeElement.querySelector(
+      '[data-testid="sidebar-turnos-overview-link"]',
     ) as HTMLAnchorElement | null;
-    expect(clinicsLink).not.toBeNull();
-    expect(clinicsLink?.getAttribute('href')).toBe('/clinics');
-    expect(clinicsLink?.textContent).toContain('Consultorios');
+    expect(overviewLink).not.toBeNull();
+    expect(overviewLink?.getAttribute('href')).toBe('/scheduling/overview');
+    expect(overviewLink?.textContent).toContain('Panel de turnos');
   });
 
   it('renders only server-selected entries in server order', () => {
@@ -105,14 +105,18 @@ describe('SidebarComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.sidebar-nav a')[3].getAttribute('href')).toBe('/vaccination-calendar');
   });
 
-  it('shows scheduling navigation in Basic, Pro and Unlimited', () => {
+  it('shows the 3 consolidated scheduling entries in Basic, Pro and Unlimited', () => {
     clinicsEnabled.set(true);
     for (const tier of ['BASIC', 'PRO', 'UNLIMITED']) {
       authServiceMock.doctorchartPlanTier.set(tier);
       fixture.detectChanges();
-      const links = fixture.nativeElement.querySelectorAll('a[href="/calendar"], a[href="/clinics"], a[href="/schedules?overview=1"], a[href="/booking-publication"], a[href="/secretaries"]');
-      expect(links).toHaveLength(5);
-      expect(links[2].textContent).toContain('Mapa semanal');
+      const links = fixture.nativeElement.querySelectorAll(
+        'a[href="/calendar"], a[href="/scheduling/overview"], a[href="/scheduling/setup"]',
+      );
+      expect(links).toHaveLength(3);
+      expect(links[0].textContent).toContain('Agenda de turnos');
+      expect(links[1].textContent).toContain('Panel de turnos');
+      expect(links[2].textContent).toContain('Configurar turnos');
     }
   });
 

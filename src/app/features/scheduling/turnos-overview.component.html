@@ -1,0 +1,634 @@
+<div class="overview-page">
+  <app-turnos-subnav active="overview" />
+  <app-turnos-readiness-banner [context]="bannerContext()" />
+
+  <header class="overview-header">
+    <div class="overview-heading">
+      <h1>Panel de turnos</h1>
+      <p class="overview-context">
+        Vista de consulta · Los cambios se realizan en <strong>Configurar turnos</strong>.
+      </p>
+    </div>
+
+    <div class="overview-header-actions">
+      <button
+        type="button"
+        class="dc-button dc-button--quiet overview-refresh-btn"
+        (click)="refresh()"
+        [disabled]="setup.loading()"
+        aria-label="Actualizar datos del panel"
+        title="Actualizar datos"
+      >
+        <ng-icon name="lucideRefreshCw" size="16" aria-hidden="true" />
+        <span class="desktop-label">Actualizar</span>
+      </button>
+
+      <a
+        class="dc-button dc-button--primary"
+        routerLink="/scheduling/setup"
+        [queryParams]="primarySetupQueryParams()"
+        data-testid="overview-primary-setup-cta"
+      >
+        <ng-icon name="lucideListChecks" size="16" aria-hidden="true" />
+        <span>{{ activeTabSetupMeta().shortCtaLabel }}</span>
+        <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+      </a>
+    </div>
+  </header>
+
+  @if (setup.loadError(); as err) {
+    <div class="overview-notice is-error" role="alert">
+      <ng-icon name="lucideAlertCircle" size="18" aria-hidden="true" />
+      <span>{{ err }}</span>
+      <button type="button" class="dc-button dc-button--quiet" (click)="refresh()">Reintentar</button>
+    </div>
+  }
+
+  <div
+    class="overview-tabs"
+    role="tablist"
+    aria-label="Secciones de consulta del panel de turnos"
+  >
+    @for (tab of availableTabs(); track tab.key; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'overview-tab-' + tab.key"
+        class="overview-tab"
+        [class.is-active]="activeTab() === tab.key"
+        [attr.aria-selected]="activeTab() === tab.key"
+        [attr.aria-controls]="'overview-panel-' + tab.key"
+        [attr.tabindex]="activeTab() === tab.key ? 0 : -1"
+        [attr.data-testid]="'overview-tab-' + tab.key"
+        (click)="selectTab(tab.key)"
+        (keydown)="onTabKeydown($event, i)"
+      >
+        <ng-icon [name]="tab.icon" size="16" aria-hidden="true" />
+        <span>{{ tab.label }}</span>
+        @if (tab.badge) {
+          <span class="tab-badge tabular-nums">{{ tab.badge }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <!-- TAB 1: RESERVAS ONLINE -->
+  @if (activeTab() === 'publication') {
+    <section
+      id="overview-panel-publication"
+      class="overview-panel"
+      role="tabpanel"
+      aria-labelledby="overview-tab-publication"
+    >
+      @if (isBasicPlan()) {
+        <div class="surface-block plan-block">
+          <div class="plan-block-copy">
+            <span class="block-icon" aria-hidden="true"><ng-icon name="lucideGlobe" size="20" /></span>
+            <div>
+              <h2>Reservas online no incluidas en tu plan actual</h2>
+              <p>
+                Tu cuenta está en el Plan Básico. Para publicar tu perfil de reservas y recibir turnos por
+                internet, actualizá a Plan Pro o Ilimitado.
+              </p>
+            </div>
+          </div>
+          <a class="dc-button dc-button--primary" routerLink="/pricing">
+            <span>Ver planes disponibles</span>
+            <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+          </a>
+        </div>
+      } @else {
+        @let pubStatus = publicationStatusInfo();
+        <div class="surface-block pub-hero">
+          <div class="pub-hero-top">
+            <div class="pub-hero-copy">
+              <div class="status-line">
+                <h2>Estado de reservas online</h2>
+                <span
+                  class="status-pill"
+                  [class.is-positive]="pubStatus.tone === 'positive'"
+                  [class.is-caution]="pubStatus.tone === 'caution'"
+                  data-testid="overview-publication-status"
+                >
+                  {{ pubStatus.label }}
+                </span>
+              </div>
+              <p>{{ pubStatus.description }}</p>
+            </div>
+          </div>
+
+          @if (publicLinkId(); as pubId) {
+            <div class="pub-share-box">
+              <div class="pub-url-group">
+                <span class="field-caption">Enlace público para pacientes</span>
+                <div class="pub-url-row">
+                  <code class="pub-url-value" data-testid="overview-public-url">{{ publicUrl() }}</code>
+                  <div class="pub-url-actions">
+                    <button
+                      type="button"
+                      class="dc-button dc-button--primary"
+                      (click)="copyPublicLink()"
+                      data-testid="overview-copy-public-link"
+                    >
+                      <ng-icon [name]="copiedTarget() === 'main' ? 'lucideCheck' : 'lucideCopy'" size="15" aria-hidden="true" />
+                      <span>{{ copiedTarget() === 'main' ? 'Copiado' : 'Copiar enlace' }}</span>
+                    </button>
+                    <a
+                      class="dc-button dc-button--secondary"
+                      [routerLink]="['/appointments', pubId]"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="overview-view-as-patient"
+                    >
+                      <span>Ver como paciente</span>
+                      <ng-icon name="lucideExternalLink" size="15" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              @if (copyFeedback(); as msg) {
+                <p class="copy-feedback" role="status" aria-live="polite">
+                  <ng-icon name="lucideCheckCircle2" size="15" aria-hidden="true" />
+                  <span>{{ msg }}</span>
+                </p>
+              }
+
+              @if (publishedSpecialties().length > 1) {
+                <details class="specialty-links-details">
+                  <summary>
+                    <span>Enlaces directos por especialidad ({{ publishedSpecialties().length }})</span>
+                    <ng-icon name="lucideChevronDown" size="16" aria-hidden="true" />
+                  </summary>
+                  <ul class="specialty-links-list" role="list">
+                    @for (spec of publishedSpecialties(); track spec.id) {
+                      <li>
+                        <span class="spec-link-name">{{ spec.name }}</span>
+                        <button
+                          type="button"
+                          class="dc-button dc-button--quiet"
+                          (click)="copyPublicLink(spec.id)"
+                        >
+                          <ng-icon [name]="copiedTarget() === spec.id ? 'lucideCheck' : 'lucideCopy'" size="14" aria-hidden="true" />
+                          <span>{{ copiedTarget() === spec.id ? 'Copiado' : 'Copiar enlace' }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            </div>
+          } @else {
+            <div class="pub-cta-strip">
+              <ng-icon name="lucideInfo" size="17" aria-hidden="true" />
+              <span>
+                Los cambios de publicación, pausado o reactivación se realizan de forma guiada en Configurar turnos.
+              </span>
+              <a
+                class="dc-button dc-button--primary"
+                routerLink="/scheduling/setup"
+                [queryParams]="{ step: 'publication', returnTo: currentOverviewReturnUrl() }"
+              >
+                <span>{{ readiness().onlineBookingReadiness === 'paused_by_user' ? 'Reactivar publicación' : 'Publicar reservas online' }}</span>
+                <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+              </a>
+            </div>
+          }
+        </div>
+
+        @if (publication(); as pub) {
+          @if (pub.version !== '0' || pub.name) {
+            <div class="detail-grid">
+              <article class="surface-block detail-card">
+                <header class="detail-card-header">
+                  <h3>Perfil y oferta visible</h3>
+                </header>
+                <dl class="meta-list">
+                  <div class="meta-row">
+                    <dt>Nombre público</dt>
+                    <dd>{{ pub.name || 'Sin completar' }}</dd>
+                  </div>
+                  <div class="meta-row">
+                    <dt>Descripción</dt>
+                    <dd>{{ pub.description || 'Sin descripción cargada.' }}</dd>
+                  </div>
+                  <div class="meta-row">
+                    <dt>Especialidades habilitadas</dt>
+                    <dd>
+                      @if (publishedSpecialties().length) {
+                        <div class="chip-row">
+                          @for (spec of publishedSpecialties(); track spec.id) {
+                            <span class="info-chip">{{ spec.name }}</span>
+                          }
+                        </div>
+                      } @else {
+                        <span class="muted">Ninguna seleccionada</span>
+                      }
+                    </dd>
+                  </div>
+                  <div class="meta-row">
+                    <dt>Agendas ofrecidas</dt>
+                    <dd>
+                      @if (publishedClinics().length) {
+                        <ul class="compact-list" role="list">
+                          @for (item of publishedClinics(); track item.clinicId) {
+                            <li>
+                              <ng-icon [name]="item.isVirtual ? 'lucideVideo' : 'lucideBuilding2'" size="14" aria-hidden="true" />
+                              <span>
+                                <strong>{{ item.name }}</strong>
+                                @if (!item.isVirtual && item.address) {
+                                  <span class="muted"> · {{ item.address }}</span>
+                                }
+                              </span>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <span class="muted">Sin agendas seleccionadas</span>
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+
+              <article class="surface-block detail-card">
+                <header class="detail-card-header">
+                  <h3>Datos que completa el paciente</h3>
+                </header>
+                <div class="questions-summary">
+                  <p class="field-caption">Datos obligatorios del sistema</p>
+                  <div class="chip-row">
+                    @for (field of fixedPatientFields; track field) {
+                      <span class="info-chip">{{ field }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="questions-summary">
+                  <p class="field-caption">Preguntas adicionales ({{ pub.questions.length }})</p>
+                  @if (pub.questions.length) {
+                    <ul class="compact-list" role="list">
+                      @for (q of pub.questions; track q.key) {
+                        <li>
+                          <span>{{ q.label }}</span>
+                          <span class="muted">{{ q.required ? '· Obligatoria' : '· Opcional' }}</span>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="muted">No configuraste preguntas adicionales.</p>
+                  }
+                </div>
+              </article>
+            </div>
+          }
+        }
+      }
+    </section>
+  }
+
+  <!-- TAB 2: MAPA SEMANAL -->
+  @if (activeTab() === 'weekly') {
+    <section
+      id="overview-panel-weekly"
+      class="overview-panel"
+      role="tabpanel"
+      aria-labelledby="overview-tab-weekly"
+    >
+      <app-weekly-schedule-overview
+        [clinics]="setup.clinics()"
+        [teleconsultations]="setup.teleconsultations()"
+        [schedulesByClinic]="setup.schedulesByClinic()"
+        [specialties]="setup.readySpecialties()"
+        [loading]="setup.loading()"
+        [embedded]="false"
+        [interceptEdit]="true"
+        editHintLabel="Editar en asistente"
+        [returnTo]="currentOverviewReturnUrl()"
+        (editAgenda)="goToScheduleInWizard($event)"
+      />
+
+      <p class="panel-footnote">
+        <ng-icon name="lucideInfo" size="15" aria-hidden="true" />
+        <span>
+          Este mapa muestra tus franjas habituales. Hacé clic en cualquier bloque para editarlo en
+          <strong>Configurar turnos</strong>; los turnos ya tomados y bloqueos por fecha se consultan en
+          <a routerLink="/calendar">Agenda de turnos</a>.
+        </span>
+      </p>
+    </section>
+  }
+
+  <!-- TAB 3: CONSULTORIOS Y TELECONSULTA -->
+  @if (activeTab() === 'clinics') {
+    <section
+      id="overview-panel-clinics"
+      class="overview-panel"
+      role="tabpanel"
+      aria-labelledby="overview-tab-clinics"
+    >
+      <!-- Teleconsultas & Google Meet -->
+      @if (schedulesEnabled) {
+        @let meet = googleMeetSummary();
+        <article class="surface-block tele-block" aria-labelledby="overview-tele-heading">
+          <div class="section-top-row">
+            <div class="section-heading-group">
+              <div class="status-line">
+                <h2 id="overview-tele-heading">
+                  <ng-icon name="lucideVideo" size="18" aria-hidden="true" />
+                  <span>Teleconsultas y Google Meet</span>
+                </h2>
+                <span
+                  class="status-pill"
+                  [class.is-positive]="meet.tone === 'positive'"
+                  [class.is-caution]="meet.tone === 'caution'"
+                >
+                  {{ meet.label }}
+                </span>
+              </div>
+              <p class="muted">{{ meet.detail }}</p>
+            </div>
+
+            <a
+              class="dc-button dc-button--secondary"
+              routerLink="/scheduling/setup"
+              [queryParams]="{ step: 'teleconsultation', returnTo: currentOverviewReturnUrl() }"
+              data-testid="overview-edit-tele-link"
+            >
+              <span>Configurar teleconsultas</span>
+              <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+            </a>
+          </div>
+
+          @if (!isBasicPlan() && setup.teleconsultations().length) {
+            <ul class="tele-specialty-list" role="list">
+              @for (tc of setup.teleconsultations(); track tc.specialtyContextId) {
+                <li class="tele-specialty-row">
+                  <div class="tele-spec-main">
+                    <strong>{{ tc.specialty }}</strong>
+                    @if (tc.enabled && tc.clinicId) {
+                      <span class="muted">{{ clinicScheduleSummary(tc.clinicId, tc.specialtyContextId) }}</span>
+                    } @else {
+                      <span class="muted">Sin teleconsulta habilitada</span>
+                    }
+                  </div>
+                  <span class="status-pill" [class.is-positive]="tc.enabled">
+                    {{ tc.enabled ? 'Habilitada' : 'Inactiva' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
+
+      <!-- Consultorios presenciales -->
+      <article class="surface-block clinics-block" aria-labelledby="overview-clinics-heading">
+        <div class="section-top-row">
+          <div class="section-heading-group">
+            <div class="status-line">
+              <h2 id="overview-clinics-heading">
+                <ng-icon name="lucideBuilding2" size="18" aria-hidden="true" />
+                <span>Consultorios presenciales</span>
+              </h2>
+              @if (clinicQuotaLabel(); as quota) {
+                <span class="quota-pill tabular-nums" [class.is-warning]="quotaExceeded()">{{ quota }}</span>
+              }
+            </div>
+            <p class="muted">Listado de consultorios registrados y su resumen semanal de horarios.</p>
+          </div>
+        </div>
+
+        @if (quotaExceeded()) {
+          <div class="overview-notice is-caution" role="status">
+            <ng-icon name="lucideAlertCircle" size="17" aria-hidden="true" />
+            <span>
+              Superaste el cupo de consultorios de tu plan. Regularizá el estado de tus sedes en Configurar turnos.
+            </span>
+          </div>
+        }
+
+        @if (inPersonClinics().length) {
+          <div class="filter-bar" role="group" aria-label="Filtrar consultorios por estado">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="clinicStatusFilter() === 'ALL'"
+              [attr.aria-pressed]="clinicStatusFilter() === 'ALL'"
+              (click)="clinicStatusFilter.set('ALL')"
+            >
+              Todos ({{ clinicStatusCounts().ALL }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="clinicStatusFilter() === 'ACTIVE'"
+              [attr.aria-pressed]="clinicStatusFilter() === 'ACTIVE'"
+              (click)="clinicStatusFilter.set('ACTIVE')"
+            >
+              Activos ({{ clinicStatusCounts().ACTIVE }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="clinicStatusFilter() === 'INACTIVE'"
+              [attr.aria-pressed]="clinicStatusFilter() === 'INACTIVE'"
+              (click)="clinicStatusFilter.set('INACTIVE')"
+            >
+              Desactivados ({{ clinicStatusCounts().INACTIVE }})
+            </button>
+            @if (clinicStatusCounts().ARCHIVED > 0) {
+              <button
+                type="button"
+                class="filter-pill"
+                [class.is-active]="clinicStatusFilter() === 'ARCHIVED'"
+                [attr.aria-pressed]="clinicStatusFilter() === 'ARCHIVED'"
+                (click)="clinicStatusFilter.set('ARCHIVED')"
+              >
+                Fuera del cupo ({{ clinicStatusCounts().ARCHIVED }})
+              </button>
+            }
+          </div>
+
+          <ul class="clinic-readonly-list" role="list">
+            @for (clinic of filteredInPersonClinics(); track clinic.id) {
+              <li class="clinic-readonly-row">
+                <div class="clinic-row-main">
+                  <div class="clinic-row-title">
+                    <h3>{{ clinic.name }}</h3>
+                    <span
+                      class="status-pill"
+                      [class.is-positive]="clinic.status === 'ACTIVE'"
+                      [class.is-caution]="clinic.status === 'INACTIVE'"
+                    >
+                      {{ clinicStatusLabel(clinic.status) }}
+                    </span>
+                  </div>
+                  @if (clinicAddressLabel(clinic); as addr) {
+                    <p class="clinic-meta-line">
+                      <ng-icon name="lucideMapPin" size="14" aria-hidden="true" />
+                      <span>{{ addr }}</span>
+                    </p>
+                  }
+                  <p class="clinic-meta-line">
+                    <ng-icon name="lucideClock" size="14" aria-hidden="true" />
+                    <span>{{ clinicScheduleSummary(clinic.id) }}</span>
+                  </p>
+                  <p class="clinic-meta-line muted">
+                    Especialidades: {{ clinicSpecialtiesLabel(clinic) }}
+                  </p>
+                </div>
+
+                <div class="clinic-row-links">
+                  @if (clinic.status === 'ACTIVE') {
+                    <a
+                      class="dc-button dc-button--quiet"
+                      routerLink="/scheduling/setup"
+                      [queryParams]="{ step: 'schedules', clinicId: clinic.id, returnTo: currentOverviewReturnUrl() }"
+                    >
+                      <ng-icon name="lucideClock" size="14" aria-hidden="true" />
+                      <span>Horarios</span>
+                    </a>
+                  }
+                  <a
+                    class="dc-button dc-button--secondary"
+                    routerLink="/scheduling/setup"
+                    [queryParams]="{ step: 'modalities', editClinic: clinic.id, returnTo: currentOverviewReturnUrl() }"
+                  >
+                    <span>Editar en asistente</span>
+                  </a>
+                </div>
+              </li>
+            } @empty {
+              <li class="empty-filter-row">No hay consultorios con el estado seleccionado.</li>
+            }
+          </ul>
+        } @else if (!setup.loading()) {
+          <div class="empty-block">
+            <span class="block-icon" aria-hidden="true"><ng-icon name="lucideBuilding2" size="22" /></span>
+            <h3>Todavía no cargaste consultorios presenciales</h3>
+            <p>
+              Si atendés en forma presencial, creá tu primer consultorio desde el asistente para definir horarios y
+              habilitar turnos.
+            </p>
+            <a
+              class="dc-button dc-button--primary"
+              routerLink="/scheduling/setup"
+              [queryParams]="{ step: 'modalities', newClinic: '1', returnTo: currentOverviewReturnUrl() }"
+            >
+              <span>Crear consultorio en Configurar turnos</span>
+              <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+            </a>
+          </div>
+        }
+      </article>
+    </section>
+  }
+
+  <!-- TAB 4: SECRETARÍA (100% SOLO LECTURA) -->
+  @if (activeTab() === 'secretaries') {
+    <section
+      id="overview-panel-secretaries"
+      class="overview-panel"
+      role="tabpanel"
+      aria-labelledby="overview-tab-secretaries"
+    >
+      @if (isBasicPlan()) {
+        <div class="surface-block plan-block">
+          <div class="plan-block-copy">
+            <span class="block-icon" aria-hidden="true"><ng-icon name="lucideUsers" size="20" /></span>
+            <div>
+              <h2>Acceso de secretaría no incluido en tu plan actual</h2>
+              <p>
+                Delegar la agenda a tu equipo administrativo está disponible en los planes Pro e Ilimitado.
+              </p>
+            </div>
+          </div>
+          <a class="dc-button dc-button--primary" routerLink="/pricing">
+            <span>Ver planes disponibles</span>
+            <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+          </a>
+        </div>
+      } @else {
+        <article class="surface-block staff-block" aria-labelledby="overview-staff-heading">
+          <div class="section-top-row">
+            <div class="section-heading-group">
+              <div class="status-line">
+                <h2 id="overview-staff-heading">
+                  <ng-icon name="lucideUsers" size="18" aria-hidden="true" />
+                  <span>Personas con acceso de secretaría</span>
+                </h2>
+                @if (activeStaffCount() > 0 || pendingStaffCount() > 0) {
+                  <span class="quota-pill tabular-nums">
+                    {{ activeStaffCount() }} {{ activeStaffCount() === 1 ? 'activa' : 'activas' }}
+                    @if (pendingStaffCount() > 0) {
+                      · {{ pendingStaffCount() }} {{ pendingStaffCount() === 1 ? 'pendiente' : 'pendientes' }}
+                    }
+                  </span>
+                }
+              </div>
+              <p class="muted">
+                Vista de consulta. Para invitar, editar permisos, renovar enlaces o revocar accesos, usá Configurar turnos.
+              </p>
+            </div>
+          </div>
+
+          @if (setup.secretaries().length) {
+            <ul class="staff-readonly-list" role="list">
+              @for (person of setup.secretaries(); track person.id) {
+                <li class="staff-readonly-row">
+                  <div class="staff-person">
+                    <span class="staff-avatar" aria-hidden="true">{{ staffInitials(person.name) }}</span>
+                    <div class="staff-person-copy">
+                      <h3>{{ person.name }}</h3>
+                      <p class="muted">
+                        {{ person.email }}
+                        @if (person.phone) {
+                          · {{ (person.phone | phoneDisplay | async) || person.phone }}
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="staff-scope">
+                    <p class="staff-clinics">{{ staffClinicNames(person) }}</p>
+                    <p class="muted staff-perms">
+                      <ng-icon name="lucideShieldCheck" size="13" aria-hidden="true" />
+                      <span>{{ staffPermissionSummary(person.permissions) }}</span>
+                    </p>
+                  </div>
+
+                  <div class="staff-status">
+                    <span
+                      class="status-pill"
+                      [class.is-positive]="person.active && person.activated"
+                      [class.is-caution]="person.active && !person.activated"
+                    >
+                      {{ !person.active ? 'Acceso revocado' : person.activated ? 'Cuenta activada' : 'Invitación pendiente' }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else if (!setup.loading()) {
+            <div class="empty-block">
+              <span class="block-icon" aria-hidden="true"><ng-icon name="lucideUsers" size="22" /></span>
+              <h3>Todavía no asignaste personas de secretaría</h3>
+              <p>
+                Podés delegar la agenda de tus consultorios sin compartir tu contraseña ni el acceso a tus historias
+                clínicas.
+              </p>
+              <a
+                class="dc-button dc-button--primary"
+                routerLink="/scheduling/setup"
+                [queryParams]="{ step: 'secretaries', returnTo: currentOverviewReturnUrl() }"
+              >
+                <span>Invitar en Configurar turnos</span>
+                <ng-icon name="lucideArrowRight" size="15" aria-hidden="true" />
+              </a>
+            </div>
+          }
+        </article>
+      }
+    </section>
+  }
+</div>

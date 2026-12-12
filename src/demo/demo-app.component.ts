@@ -27,12 +27,17 @@ import { ThemeToggleComponent } from '../app/shared/components/theme-toggle/them
 import { DemoSession } from './demo-data';
 import { DemoSessionService } from './demo-session.service';
 import { DEMO_SPECIALTIES_CATALOG } from './demo-specialties';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../app/shared/searchable-select/searchable-select.component';
 
 @Component({
   selector: 'app-demo-root',
   imports: [
     DatePipe,
     FormsModule,
+    SearchableSelectComponent,
     NgIcon,
     ThemeToggleComponent,
     InteractionStatusComponent,
@@ -65,6 +70,9 @@ export class DemoAppComponent {
   readonly demoSession = inject(DemoSessionService);
 
   readonly specialties = DEMO_SPECIALTIES_CATALOG;
+  readonly specialtyOptions: readonly SearchableSelectOption[] = DEMO_SPECIALTIES_CATALOG.map(
+    (s) => ({ value: String(s.id), label: s.name }),
+  );
   readonly selectedSpecialtyId = signal<number>(1); // Pediatría por defecto
   readonly pendingImport = signal<DemoSession | null>(null);
   readonly confirmRegenerate = signal(false);

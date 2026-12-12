@@ -58,7 +58,9 @@
 }
 
 .turnos-tabs {
-  display: flex;
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
   flex-wrap: nowrap;
   align-items: center;
   gap: 6px;

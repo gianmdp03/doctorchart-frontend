@@ -1,4 +1,5 @@
-import { CanActivateFn, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, RedirectFunction, Router, Routes } from '@angular/router';
 import { clinicalContextGuard, clinicalLeaveGuard } from '../app/core/guards/clinical-context.guard';
 import { doctorOnboardingGuard, doctorWizardGuard } from '../app/core/guards/doctor-onboarding.guard';
 import { lazyGuard, orderedGuards } from '../app/core/routing/route-guards';
@@ -11,8 +12,26 @@ const clinicalNavigationGuard = (
   );
 
 const loadHelp = () => import('../app/features/help/help-page.component').then((m) => m.HelpPageComponent);
+const loadTurnosOverview = () =>
+  import('../app/features/scheduling/turnos-overview.component').then((m) => m.TurnosOverviewComponent);
 const loadGenerator = () =>
   import('./demo-patient-generator-page.component').then((m) => m.DemoPatientGeneratorPageComponent);
+
+const redirectDemoClinicScheduleToSetup: RedirectFunction = (route) => {
+  const router = inject(Router);
+  const clinicId = route.paramMap.get('id');
+  const teleContextId =
+    route.queryParamMap.get('teleconsultationContextId') ?? route.queryParamMap.get('specialtyContextId');
+  const returnTo = route.queryParamMap.get('returnTo');
+  return router.createUrlTree(['/scheduling/setup'], {
+    queryParams: {
+      step: 'schedules',
+      ...(clinicId ? { clinicId } : {}),
+      ...(teleContextId ? { teleconsultationContextId: teleContextId } : {}),
+      ...(returnTo ? { returnTo } : {}),
+    },
+  });
+};
 
 const baseDemoRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -144,6 +163,13 @@ const baseDemoRoutes: Routes = [
       ),
   },
   {
+    path: 'scheduling/overview',
+    title: 'Panel de turnos (Vista visual) | DemoChart',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorOnboardingGuard],
+    loadComponent: loadTurnosOverview,
+  },
+  {
     path: 'scheduling/setup',
     title: 'Configurar turnos (Vista visual) | DemoChart',
     runGuardsAndResolvers: 'always',
@@ -166,37 +192,48 @@ const baseDemoRoutes: Routes = [
     title: 'Consultorios y teleconsulta (Vista visual) | DemoChart',
     runGuardsAndResolvers: 'always',
     canActivate: [doctorOnboardingGuard],
-    loadComponent: () =>
-      import('../app/features/clinics/clinics-page.component').then((m) => m.ClinicsPageComponent),
+    data: { defaultTab: 'clinics' },
+    loadComponent: loadTurnosOverview,
+  },
+  {
+    path: 'clinics/new',
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).createUrlTree(['/scheduling/setup'], { queryParams: { step: 'modalities', newClinic: '1' } }),
+  },
+  {
+    path: 'clinics/:id/edit',
+    pathMatch: 'full',
+    redirectTo: (route) =>
+      inject(Router).createUrlTree(['/scheduling/setup'], {
+        queryParams: { step: 'modalities', editClinic: route.paramMap.get('id') ?? undefined },
+      }),
   },
   {
     path: 'clinics/:id/schedule',
-    title: 'Horarios del consultorio | DemoChart',
-    runGuardsAndResolvers: 'always',
-    canActivate: [doctorOnboardingGuard],
-    loadComponent: () =>
-      import('../app/features/schedules/schedule-page.component').then((m) => m.SchedulePageComponent),
+    pathMatch: 'full',
+    redirectTo: redirectDemoClinicScheduleToSetup,
   },
   {
     path: 'schedules',
-    title: 'Mis horarios | DemoChart',
+    title: 'Mapa semanal | DemoChart',
     runGuardsAndResolvers: 'always',
     canActivate: [doctorOnboardingGuard],
-    loadComponent: () =>
-      import('../app/features/schedules/schedule-page.component').then((m) => m.SchedulePageComponent),
+    data: { defaultTab: 'weekly' },
+    loadComponent: loadTurnosOverview,
   },
   {
     path: 'booking-publication',
     title: 'Reservas online (Vista visual) | DemoChart',
     canActivate: [doctorOnboardingGuard],
-    loadComponent: () =>
-      import('../app/features/appointments/publication-page.component').then((m) => m.PublicationPageComponent),
+    data: { defaultTab: 'publication' },
+    loadComponent: loadTurnosOverview,
   },
   {
     path: 'secretaries',
     title: 'Secretaría (Vista visual) | DemoChart',
     canActivate: [doctorOnboardingGuard],
-    loadComponent: () => import('../app/features/staff/secretaries.component').then((m) => m.SecretariesComponent),
+    data: { defaultTab: 'secretaries' },
+    loadComponent: loadTurnosOverview,
   },
   {
     path: 'profile',

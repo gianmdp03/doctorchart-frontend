@@ -168,7 +168,8 @@
   width: clamp(12.5rem, 22vw, 19rem);
 }
 
-.agenda-clinic select {
+.agenda-clinic select,
+.agenda-clinic app-searchable-select {
   font-size: .875rem;
   font-weight: 600;
   text-overflow: ellipsis;

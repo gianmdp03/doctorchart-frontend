@@ -97,6 +97,16 @@ p {
 
 .quick-select-agenda {
   flex: 0 1 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.quick-select-agenda app-searchable-select {
+  font-size: .95rem;
+  font-weight: 400;
 }
 
 .agenda-quick-cards {
@@ -261,6 +271,16 @@ p {
 
 .switch-clinic-field {
   flex: 0 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.switch-clinic-field app-searchable-select {
+  font-size: .95rem;
+  font-weight: 400;
 }
 
 /* Section quick nav */

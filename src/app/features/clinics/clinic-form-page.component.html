@@ -260,11 +260,16 @@
             País <span class="required-mark" aria-hidden="true">*</span>
           </label>
           @if (locationCountries.length > 1 && locationCountry() && !isReadOnly()) {
-            <select id="clinic-country" formControlName="country" aria-required="true" (change)="changeLocationCountry()" [attr.aria-invalid]="isFieldInvalid('country')" [attr.aria-describedby]="isFieldInvalid('country') ? 'clinic-country-error' : null">
-              @for (country of locationCountries; track country.code) {
-                <option [value]="country.name">{{ country.name }}</option>
-              }
-            </select>
+            <app-searchable-select
+              inputId="clinic-country"
+              formControlName="country"
+              [options]="countryOptions"
+              [ariaRequired]="true"
+              [invalid]="isFieldInvalid('country')"
+              [ariaDescribedBy]="isFieldInvalid('country') ? 'clinic-country-error' : null"
+              searchPlaceholder="Buscar país…"
+              (valueChange)="changeLocationCountry()"
+            />
           } @else {
           <input
             id="clinic-country"
@@ -287,20 +292,20 @@
           <label for="clinic-province">
             Provincia <span class="required-mark" aria-hidden="true">*</span>
           </label>
-          @if (locationCountry(); as country) {
-            <select id="clinic-province" formControlName="province" aria-required="true" (change)="clearLocality()"
-              [attr.disabled]="isReadOnly() ? '' : null"
-              [class.field-invalid]="isFieldInvalid('province')"
-              [attr.aria-invalid]="isFieldInvalid('province') ? 'true' : null"
-              [attr.aria-describedby]="isFieldInvalid('province') ? 'clinic-province-error' : null">
-              <option value="">Seleccioná una provincia</option>
-              @for (province of country.provinces; track province.id) {
-                <option [value]="province.name">{{ province.name }}</option>
-              }
-              @if (form.controls.province.value && !localities().length) {
-                <option [value]="form.controls.province.value">{{ form.controls.province.value }} (guardado)</option>
-              }
-            </select>
+          @if (locationCountry()) {
+            <app-searchable-select
+              inputId="clinic-province"
+              formControlName="province"
+              [options]="provinceOptions()"
+              emptyOptionLabel="Seleccioná una provincia"
+              placeholder="Seleccioná una provincia"
+              searchPlaceholder="Buscar provincia…"
+              [selectDisabled]="isReadOnly()"
+              [ariaRequired]="true"
+              [invalid]="isFieldInvalid('province')"
+              [ariaDescribedBy]="isFieldInvalid('province') ? 'clinic-province-error' : null"
+              (valueChange)="clearLocality()"
+            />
           } @else {
           <input
             id="clinic-province"
@@ -324,18 +329,18 @@
             Localidad <span class="required-mark" aria-hidden="true">*</span>
           </label>
           @if (locationCountry()) {
-            @let options = localities();
-            <select id="clinic-city" formControlName="city" aria-required="true"
-              [attr.disabled]="isReadOnly() || !form.controls.province.value ? '' : null"
-              [class.field-invalid]="isFieldInvalid('city')"
-              [attr.aria-invalid]="isFieldInvalid('city') ? 'true' : null"
-              [attr.aria-describedby]="isFieldInvalid('city') ? 'clinic-city-error' : null">
-              <option value="">{{ form.controls.province.value ? 'Seleccioná una localidad' : 'Elegí primero una provincia' }}</option>
-              @for (locality of options; track locality) {<option [value]="locality">{{ locality }}</option>}
-              @if (form.controls.city.value && !options.includes(form.controls.city.value)) {
-                <option [value]="form.controls.city.value">{{ form.controls.city.value }} (guardado)</option>
-              }
-            </select>
+            <app-searchable-select
+              inputId="clinic-city"
+              formControlName="city"
+              [options]="cityOptions()"
+              [emptyOptionLabel]="form.controls.province.value ? 'Seleccioná una localidad' : 'Elegí primero una provincia'"
+              [placeholder]="form.controls.province.value ? 'Seleccioná una localidad' : 'Elegí primero una provincia'"
+              searchPlaceholder="Buscar localidad…"
+              [selectDisabled]="isReadOnly() || !form.controls.province.value"
+              [ariaRequired]="true"
+              [invalid]="isFieldInvalid('city')"
+              [ariaDescribedBy]="isFieldInvalid('city') ? 'clinic-city-error' : null"
+            />
           } @else {
           <input
             id="clinic-city"
@@ -358,18 +363,15 @@
         @if (isVirtual() || !locationCountry()) {
           <div class="form-field">
             <label for="clinic-timezone">Horario local</label>
-            <select id="clinic-timezone" formControlName="timezone"
-              [attr.disabled]="isReadOnly() ? '' : null"
-              [class.field-invalid]="isFieldInvalid('timezone')"
-              [attr.aria-invalid]="isFieldInvalid('timezone') ? 'true' : null"
-              [attr.aria-describedby]="isFieldInvalid('timezone') ? 'clinic-timezone-error' : null">
-              @for (zone of commonTimezones; track zone.value) {
-                <option [value]="zone.value">{{ zone.label }}</option>
-              }
-              @if (!hasListedTimezone()) {
-                <option [value]="form.controls.timezone.value">Horario guardado</option>
-              }
-            </select>
+            <app-searchable-select
+              inputId="clinic-timezone"
+              formControlName="timezone"
+              [options]="timezoneOptions()"
+              searchPlaceholder="Buscar zona horaria…"
+              [selectDisabled]="isReadOnly()"
+              [invalid]="isFieldInvalid('timezone')"
+              [ariaDescribedBy]="isFieldInvalid('timezone') ? 'clinic-timezone-error' : null"
+            />
           </div>
         }
         @if (getFieldError('timezone'); as err) {

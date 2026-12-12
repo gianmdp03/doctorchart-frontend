@@ -122,6 +122,7 @@ export class WeeklyScheduleOverviewComponent {
   readonly compact = input(false);
   readonly embedded = input(false);
   readonly interceptEdit = input(false);
+  readonly editHintLabel = input('Editar');
   readonly editAgenda = output<{ clinicId: string; teleconsultationContextId?: string }>();
 
   onAgendaEditClick(event: MouseEvent, clinicId: string, teleconsultationContextId?: string): void {

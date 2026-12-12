@@ -44,17 +44,18 @@
             <p class="muted">Seleccioná un consultorio o tu agenda de teleconsulta para cargar o modificar horarios.</p>
           </div>
           @if (choices().length > 6) {
-            <label class="quick-select-agenda">
-              <span>Ir directo a una agenda</span>
-              <select (change)="selectClinic($any($event.target).value)">
-                <option value="">Elegí dónde atendés</option>
-                @for (item of choices(); track item.id) {
-                  <option [value]="item.id">
-                    {{ formatClinicWithModality(item.name, item.modality) }}
-                  </option>
-                }
-              </select>
-            </label>
+            <div class="quick-select-agenda">
+              <span id="quick-select-agenda-label">Ir directo a una agenda</span>
+              <app-searchable-select
+                ariaLabelledBy="quick-select-agenda-label"
+                [options]="choiceOptions()"
+                emptyOptionLabel="Elegí dónde atendés"
+                placeholder="Elegí dónde atendés"
+                searchPlaceholder="Buscar consultorio…"
+                [value]="''"
+                (valueChange)="selectClinic($event ?? '')"
+              />
+            </div>
           }
         </div>
 
@@ -123,17 +124,18 @@
           </div>
         </div>
         @if (!embedded() && choiceTotal() > 1) {
-          <label class="switch-clinic-field">
-            <span>Cambiar de agenda</span>
-            <select [ngModel]="selected.id" (ngModelChange)="selectClinic($event)" [disabled]="saving()">
-              <option [value]="selected.id">{{ selected.name }}</option>
-              @for (item of choices(); track item.id) {
-                @if (item.id !== selected.id) {
-                  <option [value]="item.id">{{ formatClinicWithModality(item.name, item.modality) }}</option>
-                }
-              }
-            </select>
-          </label>
+          <div class="switch-clinic-field">
+            <span id="switch-clinic-label">Cambiar de agenda</span>
+            <app-searchable-select
+              ariaLabelledBy="switch-clinic-label"
+              [options]="switchClinicOptions()"
+              [searchThreshold]="6"
+              searchPlaceholder="Buscar consultorio…"
+              [ngModel]="selected.id"
+              (ngModelChange)="selectClinic($event ?? '')"
+              [selectDisabled]="saving()"
+            />
+          </div>
         }
         @if (choiceTotal() > 100) {
           <div class="actions">
@@ -299,21 +301,18 @@
         <section class="panel add-block-panel" aria-labelledby="add-block-heading">
           <h2 id="add-block-heading"><ng-icon name="lucidePlus" aria-hidden="true" /> Agregar un horario</h2>
           @if (!isTeleconsultation()) {
-            <label>
-              <span>Especialidad del nuevo bloque</span>
-              <select
-                aria-label="Especialidad del bloque"
+            <div class="picker-field">
+              <span id="add-block-specialty-label">Especialidad del nuevo bloque</span>
+              <app-searchable-select
+                ariaLabelledBy="add-block-specialty-label"
+                [options]="readySpecialtyOptions()"
+                [searchThreshold]="6"
+                placeholder="Elegí una especialidad"
+                searchPlaceholder="Buscar especialidad…"
                 [ngModel]="specialty()?.id ?? ''"
-                (ngModelChange)="chooseSpecialty($event)"
-              >
-                <option value="" disabled>Elegí una especialidad</option>
-                @for (context of readySpecialties(); track context.id) {
-                  <option [value]="context.id">
-                    {{ context.name }} · {{ configuredSpecialties().has(context.id) ? 'Con horarios' : 'Sin horarios' }}
-                  </option>
-                }
-              </select>
-            </label>
+                (ngModelChange)="chooseSpecialty($event ?? '')"
+              />
+            </div>
             @if (!readySpecialties().length) {
               <p class="notice">Asigná una especialidad configurada desde Editar consultorio.</p>
             } @else if (specialty(); as context) {

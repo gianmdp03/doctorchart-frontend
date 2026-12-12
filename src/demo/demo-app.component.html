@@ -157,15 +157,13 @@
 
             <div class="demo-specialty-picker">
               <label for="demo-specialty-select">Especialidad médica (por defecto Pediatría)</label>
-              <select
-                id="demo-specialty-select"
-                [ngModel]="selectedSpecialtyId()"
-                (ngModelChange)="selectedSpecialtyId.set(+$event)"
-              >
-                @for (spec of specialties; track spec.id) {
-                  <option [value]="spec.id">{{ spec.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                inputId="demo-specialty-select"
+                [options]="specialtyOptions"
+                searchPlaceholder="Buscar especialidad…"
+                [value]="'' + selectedSpecialtyId()"
+                (valueChange)="selectedSpecialtyId.set(+($event ?? 1))"
+              />
               <p class="demo-specialty-desc">{{ selectedSpecialty().description }}</p>
               <div class="demo-feature-chips" aria-label="Módulos incluidos en esta especialidad">
                 <span class="demo-chip">Historia clínica completa</span>

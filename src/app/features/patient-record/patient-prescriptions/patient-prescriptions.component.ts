@@ -15,9 +15,13 @@ import {
 } from '@ng-icons/lucide';
 import { ClinicalEncounterList } from '../../../core/models/clinical-encounter.model';
 import { PatientPrescriptionEditorStore } from './patient-prescription-editor.store';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../../shared/searchable-select/searchable-select.component';
 @Component({
   selector: 'app-patient-prescriptions',
-  imports: [FormsModule, RouterLink, NgIcon, AnnulmentPromptComponent],
+  imports: [FormsModule, RouterLink, NgIcon, AnnulmentPromptComponent, SearchableSelectComponent],
   providers: [
     provideIcons({
       lucidePill,
@@ -37,6 +41,12 @@ export class PatientPrescriptionsComponent implements OnInit {
   readonly pendingAnnulment = signal<number | null>(null);
   readonly editor = inject(PatientPrescriptionEditorStore);
   readonly latestEncounter = input<ClinicalEncounterList>();
+  readonly frequencyOptions: readonly SearchableSelectOption[] = this.editor.commonFrequencies.map(
+    (freq) => ({ value: freq, label: freq }),
+  );
+  readonly routeOptions: readonly SearchableSelectOption[] = this.editor.commonRoutes.map(
+    (route) => ({ value: route, label: route }),
+  );
 
   readonly signatureSelectValue = computed(() => {
     const choice = this.editor.signaturesService.selectedChoice();

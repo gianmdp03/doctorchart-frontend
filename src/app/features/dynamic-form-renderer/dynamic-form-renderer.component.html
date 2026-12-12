@@ -154,20 +154,36 @@
                       />
                     }
                     @case ('SELECT') {
-                      <select
-                        [id]="'field-' + field.key"
-                        [attr.name]="field.key"
-                        [attr.aria-required]="field.required || null"
-                        [attr.aria-invalid]="!!visibleFieldError(field)"
-                        [attr.aria-describedby]="visibleFieldError(field) ? 'error-' + field.key : null"
-                        [ngModel]="currentValues()[field.key] ?? null"
-                        (ngModelChange)="setValue(field, $event)"
-                      >
-                        <option [ngValue]="null">Seleccionar</option>
-                        @for (option of field.options ?? []; track option.value) {
-                          <option [value]="option.value">{{ option.label }}</option>
-                        }
-                      </select>
+                      @if ((field.options?.length ?? 0) >= 6) {
+                        <app-searchable-select
+                          [inputId]="'field-' + field.key"
+                          [options]="field.options ?? []"
+                          [emptyValue]="null"
+                          emptyOptionLabel="Seleccionar"
+                          placeholder="Seleccionar"
+                          searchPlaceholder="Buscar opción…"
+                          [ariaRequired]="field.required"
+                          [invalid]="!!visibleFieldError(field)"
+                          [ariaDescribedBy]="visibleFieldError(field) ? 'error-' + field.key : null"
+                          [ngModel]="$any(currentValues()[field.key] ?? null)"
+                          (ngModelChange)="setValue(field, $event)"
+                        />
+                      } @else {
+                        <select
+                          [id]="'field-' + field.key"
+                          [attr.name]="field.key"
+                          [attr.aria-required]="field.required || null"
+                          [attr.aria-invalid]="!!visibleFieldError(field)"
+                          [attr.aria-describedby]="visibleFieldError(field) ? 'error-' + field.key : null"
+                          [ngModel]="currentValues()[field.key] ?? null"
+                          (ngModelChange)="setValue(field, $event)"
+                        >
+                          <option [ngValue]="null">Seleccionar</option>
+                          @for (option of field.options ?? []; track option.value) {
+                            <option [value]="option.value">{{ option.label }}</option>
+                          }
+                        </select>
+                      }
                     }
                     @case ('BOOLEAN') {
                       <select

@@ -3,19 +3,23 @@ import { Router, RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
-  lucideBuilding2,
   lucideCalendarClock,
-  lucideCalendarRange,
   lucideChevronRight,
-  lucideContact,
-  lucideGlobe,
+  lucideLayoutGrid,
   lucideListChecks,
 } from '@ng-icons/lucide';
 import { FEATURE_FLAGS } from '../../core/config/feature-flags';
 import { WorkspaceStore } from '../../core/services/workspace.store';
 import { TurnosSetupService } from './turnos-setup.service';
 
-export type TurnosSection = 'setup' | 'calendar' | 'clinics' | 'schedules' | 'publication' | 'secretaries';
+export type TurnosSection =
+  | 'calendar'
+  | 'overview'
+  | 'setup'
+  | 'clinics'
+  | 'schedules'
+  | 'publication'
+  | 'secretaries';
 
 @Component({
   selector: 'app-turnos-subnav',
@@ -23,12 +27,9 @@ export type TurnosSection = 'setup' | 'calendar' | 'clinics' | 'schedules' | 'pu
   providers: [
     provideIcons({
       lucideArrowLeft,
-      lucideBuilding2,
       lucideCalendarClock,
-      lucideCalendarRange,
       lucideChevronRight,
-      lucideContact,
-      lucideGlobe,
+      lucideLayoutGrid,
       lucideListChecks,
     }),
   ],
@@ -50,6 +51,11 @@ export class TurnosSubnavComponent {
   readonly backUrl = input<string | null>(null);
   readonly backLabel = input<string | null>(null);
   readonly currentTrail = input<string | null>(null);
+
+  readonly isOverviewActive = computed(() => {
+    const a = this.active();
+    return a === 'overview' || a === 'clinics' || a === 'schedules' || a === 'publication' || a === 'secretaries';
+  });
 
   constructor() {
     afterRenderEffect(() => {

@@ -1,5 +1,6 @@
+import { inject } from '@angular/core';
 import { basicBookingPlanMatch } from './core/guards/basic-booking-plan.guard';
-import { CanActivateFn, Routes } from '@angular/router';
+import { CanActivateFn, RedirectFunction, Router, Routes } from '@angular/router';
 import { publicEntryGuard } from './core/guards/public-entry.guard';
 import { FEATURE_FLAGS } from './core/config/feature-flags';
 import { clinicalContextGuard, clinicalLeaveGuard } from './core/guards/clinical-context.guard';
@@ -22,6 +23,45 @@ const staffFeatureGuard = lazyGuard(() => import('./core/guards/staff.guard').th
 const loadStaffAuth = () => import('./features/staff/staff-auth.component').then(m => m.StaffAuthComponent);
 
 const loadHelp = () => import('./features/help/help-page.component').then(m => m.HelpPageComponent);
+const loadTurnosOverview = () =>
+  import('./features/scheduling/turnos-overview.component').then(m => m.TurnosOverviewComponent);
+
+const redirectNewClinicToSetup: RedirectFunction = (route) => {
+  const router = inject(Router);
+  const returnTo = route.queryParamMap.get('returnTo');
+  return router.createUrlTree(['/scheduling/setup'], {
+    queryParams: { step: 'modalities', newClinic: '1', ...(returnTo ? { returnTo } : {}) },
+  });
+};
+
+const redirectEditClinicToSetup: RedirectFunction = (route) => {
+  const router = inject(Router);
+  const clinicId = route.paramMap.get('id');
+  const returnTo = route.queryParamMap.get('returnTo');
+  return router.createUrlTree(['/scheduling/setup'], {
+    queryParams: {
+      step: 'modalities',
+      ...(clinicId ? { editClinic: clinicId } : {}),
+      ...(returnTo ? { returnTo } : {}),
+    },
+  });
+};
+
+const redirectClinicScheduleToSetup: RedirectFunction = (route) => {
+  const router = inject(Router);
+  const clinicId = route.paramMap.get('id');
+  const teleContextId =
+    route.queryParamMap.get('teleconsultationContextId') ?? route.queryParamMap.get('specialtyContextId');
+  const returnTo = route.queryParamMap.get('returnTo');
+  return router.createUrlTree(['/scheduling/setup'], {
+    queryParams: {
+      step: 'schedules',
+      ...(clinicId ? { clinicId } : {}),
+      ...(teleContextId ? { teleconsultationContextId: teleContextId } : {}),
+      ...(returnTo ? { returnTo } : {}),
+    },
+  });
+};
 
 const baseRoutes: Routes = [
   { path: 'forgot-password', title: 'Recuperar contraseña', providers: [customerAccountProvider], data: { customerMode: 'request' }, loadComponent: customerRecovery },
@@ -44,7 +84,7 @@ const baseRoutes: Routes = [
  { path: 'staff/activate', data: { mode: 'activate' }, canActivate: [staffFeatureGuard], loadComponent: loadStaffAuth },
  { path: 'staff/recover', data: { mode: 'recover' }, canActivate: [staffFeatureGuard], loadComponent: loadStaffAuth },
  {path:'staff/calendar',data:{staffAgenda:true},canActivate:[lazyGuard(()=>import('./core/guards/staff.guard').then(m=>m.staffSessionGuard))],loadComponent:()=>import('./features/calendar/calendar-page.component').then(m=>m.CalendarPageComponent)},
- {path:'secretaries',canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/staff.guard').then(m=>m.staffFeatureGuard))],loadComponent:()=>import('./features/staff/secretaries.component').then(m=>m.SecretariesComponent)},
+ {path:'secretaries',canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/staff.guard').then(m=>m.staffFeatureGuard))],data:{defaultTab:'secretaries'},loadComponent:loadTurnosOverview},
   { path: 'sin-plan', redirectTo: 'plan-required', pathMatch: 'full' },
   { path: 'admin/especialidades', redirectTo: 'admin/specialties', pathMatch: 'full' },
   { path: 'calendario-vacunacion', redirectTo: 'vaccination-calendar', pathMatch: 'full' },
@@ -230,7 +270,7 @@ const baseRoutes: Routes = [
     data: { featureTitle: 'Reservas online' },
     loadComponent: loadBasicBookingNotice,
   },
-  {path:'booking-publication',canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,clinicsGuard,lazyGuard(()=>import('./core/guards/public-appointments.guard').then(m=>m.publicAppointmentsGuard))],loadComponent:()=>import('./features/appointments/publication-page.component').then(m=>m.PublicationPageComponent),
+  {path:'booking-publication',canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,clinicsGuard,lazyGuard(()=>import('./core/guards/public-appointments.guard').then(m=>m.publicAppointmentsGuard))],data:{defaultTab:'publication'},loadComponent:loadTurnosOverview,
  },
   {
     path: 'calendar',
@@ -244,6 +284,12 @@ const baseRoutes: Routes = [
     runGuardsAndResolvers:'always',
     canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/calendar.guard').then(m=>m.calendarGuard))],
     loadComponent:()=>import('./features/calendar/calendar-page.component').then(m=>m.CalendarPageComponent),
+  },
+  {
+    path: 'scheduling/overview',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
+    loadComponent: loadTurnosOverview,
   },
   {
     path: 'scheduling/setup',
@@ -264,10 +310,8 @@ const baseRoutes: Routes = [
     path: 'clinics',
     runGuardsAndResolvers: 'always',
     canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
-    loadComponent: () =>
-      import('./features/clinics/clinics-page.component').then(
-        (m) => m.ClinicsPageComponent
-      ),
+    data: { defaultTab: 'clinics' },
+    loadComponent: loadTurnosOverview,
   },
   {
     path: 'clinics/google-callback',
@@ -280,34 +324,26 @@ const baseRoutes: Routes = [
       ),
   },
   {
-    path:'schedules',
-    runGuardsAndResolvers:'always',
-    canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/schedules.guard').then(m=>m.schedulesGuard))],
-    loadComponent:()=>import('./features/schedules/schedule-page.component').then(m=>m.SchedulePageComponent),
+    path: 'schedules',
+    runGuardsAndResolvers: 'always',
+    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, lazyGuard(() => import('./core/guards/schedules.guard').then(m => m.schedulesGuard))],
+    data: { defaultTab: 'weekly' },
+    loadComponent: loadTurnosOverview,
   },
   {
-    path:'clinics/:id/schedule',
-    runGuardsAndResolvers:'always',
-    canActivate:[doctorchartPlanGuard,doctorOnboardingGuard,lazyGuard(()=>import('./core/guards/schedules.guard').then(m=>m.schedulesGuard))],
-    loadComponent:()=>import('./features/schedules/schedule-page.component').then(m=>m.SchedulePageComponent),
+    path: 'clinics/:id/schedule',
+    pathMatch: 'full',
+    redirectTo: redirectClinicScheduleToSetup,
   },
   {
     path: 'clinics/new',
-    runGuardsAndResolvers: 'always',
-    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
-    loadComponent: () =>
-      import('./features/clinics/clinic-form-page.component').then(
-        (m) => m.ClinicFormPageComponent
-      ),
+    pathMatch: 'full',
+    redirectTo: redirectNewClinicToSetup,
   },
   {
     path: 'clinics/:id/edit',
-    runGuardsAndResolvers: 'always',
-    canActivate: [doctorchartPlanGuard, doctorOnboardingGuard, clinicsGuard],
-    loadComponent: () =>
-      import('./features/clinics/clinic-form-page.component').then(
-        (m) => m.ClinicFormPageComponent
-      ),
+    pathMatch: 'full',
+    redirectTo: redirectEditClinicToSetup,
   },
   {
     path: 'onboarding/select-specialty',
@@ -363,6 +399,7 @@ const pageTitles: Record<string, string> = {
   'onboarding/setup': 'Configuración de fichas y consultas',
   'plan-required': 'Plan requerido',
   'booking-publication': 'Reservas online',
+  'scheduling/overview': 'Panel de turnos',
   'scheduling/setup': 'Configurar turnos',
   calendar: 'Agenda de turnos',
   clinics: 'Consultorios y teleconsulta',

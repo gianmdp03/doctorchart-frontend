@@ -20,6 +20,10 @@ import {
 import { VaccinationCalendarService } from './calendario.service';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ThemeService } from '../../core/services/theme.service';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select/searchable-select.component';
 
 /**
  * Renders the national vaccination schedule from its JSON representation.
@@ -29,7 +33,7 @@ import { ThemeService } from '../../core/services/theme.service';
  */
 @Component({
   selector: 'app-vaccination-calendar',
-  imports: [MatTooltip],
+  imports: [MatTooltip, SearchableSelectComponent],
   templateUrl: './calendario-vacunacion.component.html',
   styleUrl: './calendario-vacunacion.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +53,15 @@ export class VaccinationCalendarComponent implements OnInit {
   readonly data = input<CalendarioVacunacionJSON | null>(null);
   readonly isDarkMode = computed(() => this.themeService.theme() === 'dark');
   readonly mobileAge = signal('');
+  readonly mobileAgeOptions = computed<readonly SearchableSelectOption[]>(() =>
+    (this.calendar()?.grupos_etarios_columnas ?? []).flatMap((group) =>
+      group.columnas.map((column) => ({
+        value: column.id,
+        label: column.nombre + (column.subtitulo ? ' · ' + column.subtitulo : ''),
+        group: group.grupo,
+      })),
+    ),
+  );
   readonly mobileColumn = computed(() => this.flatColumns().find(column => column.id === this.mobileAge()) ?? this.flatColumns()[0]);
   readonly mobileVaccines = computed(() => {
     const column = this.mobileColumn();

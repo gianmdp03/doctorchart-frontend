@@ -19,6 +19,7 @@ import { ClinicsService } from '../clinics/clinics.service';
 import { ClinicSchedule } from '../schedules/schedules.models';
 import { SchedulesService } from '../schedules/schedules.service';
 import { StaffAccess } from '../staff/staff.service';
+import { TurnosOverviewComponent } from './turnos-overview.component';
 import { TurnosReadinessBannerComponent } from './turnos-readiness-banner.component';
 import {
   TurnosOperationalInput,
@@ -344,7 +345,10 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
     clinics?: Clinic[];
     publication?: Publication;
     schedule?: ClinicSchedule;
+    secretaries?: StaffAccess[];
+    planTier?: 'BASIC' | 'PRO' | 'UNLIMITED';
     queryParams?: Record<string, string>;
+    routeData?: Record<string, unknown>;
   }) {
     const clinics = options.clinics ?? [];
     const publication = options.publication ?? {
@@ -358,18 +362,24 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
     };
     const createClinic = vi.fn();
     const updateClinic = vi.fn();
+    const updateClinicStatus = vi.fn((id: string, req: { status: Clinic['status'] }) => {
+      const target = clinics.find(c => c.id === id) ?? IN_PERSON_CLINIC;
+      return of({ ...target, status: req.status, version: String(Number(target.version) + 1) });
+    });
     const savePublication = vi.fn();
     const setTeleconsultation = vi.fn();
     const storageMap = new Map<string, string>();
+    const queryParamMap = convertToParamMap(options.queryParams ?? {});
 
     TestBed.configureTestingModule({
-      imports: [TurnosSetupWizardComponent, TurnosReadinessBannerComponent],
+      imports: [TurnosSetupWizardComponent, TurnosReadinessBannerComponent, TurnosOverviewComponent],
       providers: [
         provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { queryParamMap: convertToParamMap(options.queryParams ?? {}) },
+            snapshot: { queryParamMap, data: options.routeData ?? {} },
+            queryParamMap: of(queryParamMap),
             paramMap: of(convertToParamMap({})),
           },
         },
@@ -377,7 +387,7 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
           provide: AuthService,
           useValue: {
             currentUser: signal({ id: 'doc-1', user_metadata: { full_name: 'Dra. Gómez' } }),
-            doctorchartPlanTier: signal('PRO'),
+            doctorchartPlanTier: signal(options.planTier ?? 'PRO'),
           },
         },
         {
@@ -393,9 +403,11 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
           useValue: {
             getCapabilities: () => of(VERIFIED_CAPS),
             listClinics: () => of({ items: clinics, page: 0, size: 100, totalElements: clinics.length }),
+            getClinic: (id: string) => of(clinics.find(c => c.id === id) ?? IN_PERSON_CLINIC),
             listTeleconsultations: () => of([]),
             createClinic,
             updateClinic,
+            updateClinicStatus,
             setTeleconsultation,
           },
         },
@@ -443,7 +455,7 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
       ],
     });
 
-    return { createClinic, updateClinic, savePublication, setTeleconsultation };
+    return { createClinic, updateClinic, updateClinicStatus, savePublication, setTeleconsultation };
   }
 
   it('navigates across steps in reconfiguration mode without triggering any backend mutation', async () => {
@@ -545,5 +557,127 @@ describe('TurnosSetupWizardComponent & TurnosReadinessBannerComponent', () => {
     TestBed.inject(TurnosSetupService).applyPublicationUpdate(PUBLISHED_ONLINE);
     bannerFixture.detectChanges();
     expect(bannerFixture.nativeElement.querySelector('[data-testid="readiness-setup-cta"]')).toBeNull();
+  });
+
+  it('supports ARCHIVED clinics and deep-link returnTo in Configurar turnos', async () => {
+    const archivedClinic: Clinic = { ...IN_PERSON_CLINIC, id: '12', name: 'Sede Norte', status: 'ARCHIVED' };
+    const spies = setupModule({
+      clinics: [IN_PERSON_CLINIC, archivedClinic],
+      schedule: VALID_SCHEDULE('10'),
+      publication: PUBLISHED_ONLINE,
+      queryParams: {
+        step: 'modalities',
+        editClinic: '10',
+        returnTo: '/scheduling/overview?tab=clinics',
+      },
+    });
+    await TestBed.compileComponents();
+
+    const fixture = TestBed.createComponent(TurnosSetupWizardComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.initialStepResolved()).toBe(true));
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    expect(comp.currentStep()).toBe('modalities');
+    expect(comp.editingClinicId()).toBe('10');
+    expect(comp.returnDestination()).toEqual({
+      url: '/scheduling/overview?tab=clinics',
+      label: 'Panel de turnos',
+    });
+    expect(fixture.nativeElement.querySelector('[data-testid="wizard-exit-btn"]')?.textContent).toContain(
+      'Volver a Panel de turnos',
+    );
+
+    // Close inline editor and verify ARCHIVED clinic filter + restore action
+    comp.closeClinicEditor();
+    comp.clinicStatusFilter.set('ARCHIVED');
+    fixture.detectChanges();
+    expect(comp.filteredInPersonClinics().map(c => c.id)).toEqual(['12']);
+    await comp.changeClinicStatus(archivedClinic, 'INACTIVE');
+    expect(spies.updateClinicStatus).toHaveBeenCalledWith('12', {
+      expectedVersion: archivedClinic.version,
+      status: 'INACTIVE',
+    });
+  });
+
+  it('renders Panel de turnos as a read-only hub with direct public link actions and wizard CTAs', async () => {
+    const secretary: StaffAccess = {
+      id: 'sec-1',
+      name: 'Camila Benítez',
+      email: 'camila@ejemplo.com',
+      phone: '+5491145678901',
+      version: '1',
+      active: true,
+      activated: true,
+      permissions: ['view', 'create'],
+      clinicIds: ['10'],
+    };
+    setupModule({
+      clinics: [IN_PERSON_CLINIC],
+      schedule: VALID_SCHEDULE('10'),
+      publication: PUBLISHED_ONLINE,
+      queryParams: { tab: 'publication' },
+    });
+    await TestBed.compileComponents();
+
+    const setup = TestBed.inject(TurnosSetupService);
+    const fixture = TestBed.createComponent(TurnosOverviewComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(setup.loaded()).toBe(true));
+    setup.applySecretariesUpdate([secretary]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain('Panel de turnos');
+    expect(el.querySelector('[data-testid="overview-publication-status"]')?.textContent).toContain(
+      'Reservas activas',
+    );
+    expect(el.querySelector('[data-testid="overview-copy-public-link"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="overview-view-as-patient"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="overview-primary-setup-cta"]')?.getAttribute('href')).toContain(
+      '/scheduling/setup?step=publication',
+    );
+
+    // Switch to Clinics tab -> strictly read-only, links to wizard
+    fixture.componentInstance.selectTab('clinics');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Consultorio Belgrano');
+    expect(el.querySelector('[data-testid="overview-primary-setup-cta"]')?.getAttribute('href')).toContain(
+      '/scheduling/setup?step=modalities',
+    );
+    expect(el.querySelector('form')).toBeNull();
+
+    // Switch to Secretaries tab -> 100% read-only (no invite/edit/revoke buttons)
+    fixture.componentInstance.selectTab('secretaries');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Camila Benítez');
+    expect(el.textContent).toContain('Cuenta activada');
+    expect(el.textContent).not.toContain('Invitar a Secretaría');
+    expect(el.textContent).not.toContain('Revocar acceso');
+    expect(el.querySelector('[data-testid="overview-primary-setup-cta"]')?.getAttribute('href')).toContain(
+      '/scheduling/setup?step=secretaries',
+    );
+  });
+
+  it('shows plan upgrade notices in Panel de turnos for BASIC plan users', async () => {
+    setupModule({
+      clinics: [IN_PERSON_CLINIC],
+      planTier: 'BASIC',
+      queryParams: { tab: 'publication' },
+    });
+    await TestBed.compileComponents();
+
+    const setup = TestBed.inject(TurnosSetupService);
+    const fixture = TestBed.createComponent(TurnosOverviewComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(setup.loaded()).toBe(true));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Reservas online no incluidas en tu plan actual');
+    fixture.componentInstance.selectTab('secretaries');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Acceso de secretaría no incluido en tu plan actual');
   });
 });

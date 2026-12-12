@@ -132,24 +132,13 @@
      <label>Modalidad<select name="modality" aria-label="Modalidad" [ngModel]="filters.modality" (ngModelChange)="changeModality($event)">
       <option value="">Todos</option><option value="IN_PERSON">Presencial</option><option value="TELECONSULTATION">Teleconsulta</option>
      </select></label>
-     <label><span id="search-specialty-label">Especialidad</span><select name="specialty" aria-labelledby="search-specialty-label" [ngModel]="filters.specialty" (focus)="loadSpecialties()" (ngModelChange)="filters.specialty=$event; clearSearch()">
-      <option value="">Todas las especialidades</option>
-      @for (specialty of specialties(); track specialty.code) {<option [value]="specialty.code">{{ specialty.name }}</option>}
-     </select></label>
+     <div class="search-field"><span id="search-specialty-label">Especialidad</span><app-searchable-select name="specialty" ariaLabelledBy="search-specialty-label" [options]="specialtyOptions()" [ngModel]="filters.specialty" (opened)="loadSpecialties()" (ngModelChange)="filters.specialty=$event ?? ''; clearSearch()" emptyOptionLabel="Todas las especialidades" placeholder="Todas las especialidades" searchPlaceholder="Buscar especialidad…" /></div>
      @if (filters.modality !== 'TELECONSULTATION') {
      @if (countries.length > 1) {
-      <label>País<select name="country" [ngModel]="country" (ngModelChange)="changeCountry($event)">
-       @for (option of countries; track option.code) {<option [ngValue]="option">{{ option.name }}</option>}
-      </select></label>
+      <div class="search-field"><span id="search-country-label">País</span><app-searchable-select name="country" ariaLabelledBy="search-country-label" [options]="countryOptions" [ngModel]="country.code" (ngModelChange)="changeCountryByCode($event ?? '')" searchPlaceholder="Buscar país…" /></div>
      }
-     <label><span id="search-province-label">Provincia</span><select name="province" aria-labelledby="search-province-label" [ngModel]="filters['province']" (ngModelChange)="changeProvince($event)">
-      <option value="">Todas las provincias</option>
-      @for (province of country.provinces; track province.id) {<option [value]="province.name">{{ province.name }}</option>}
-     </select></label>
-     <label><span id="search-city-label">Localidad</span><select name="city" aria-labelledby="search-city-label" [ngModel]="filters['city']" (ngModelChange)="filters.city=$event; clearSearch()" [disabled]="!filters['province']">
-      <option value="">{{ filters['province'] ? 'Todas las localidades' : 'Elegí primero una provincia' }}</option>
-      @for (locality of localities(); track locality) {<option [value]="locality">{{ locality }}</option>}
-     </select></label>
+     <div class="search-field"><span id="search-province-label">Provincia</span><app-searchable-select name="province" ariaLabelledBy="search-province-label" [options]="provinceOptions()" [ngModel]="filters['province']" (ngModelChange)="changeProvince($event ?? '')" emptyOptionLabel="Todas las provincias" placeholder="Todas las provincias" searchPlaceholder="Buscar provincia…" /></div>
+     <div class="search-field"><span id="search-city-label">Localidad</span><app-searchable-select name="city" ariaLabelledBy="search-city-label" [options]="cityOptions()" [ngModel]="filters['city']" (ngModelChange)="filters.city=$event ?? ''; clearSearch()" [selectDisabled]="!filters['province']" [emptyOptionLabel]="filters['province'] ? 'Todas las localidades' : 'Elegí primero una provincia'" [placeholder]="filters['province'] ? 'Todas las localidades' : 'Elegí primero una provincia'" searchPlaceholder="Buscar localidad…" /></div>
      }
      <button class="dc-button dc-button--primary primary" type="submit" [disabled]="busy()">
       {{busy() ? 'Buscando…' : 'Buscar turnos'}}

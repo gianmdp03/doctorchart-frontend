@@ -9,10 +9,11 @@ import {FEATURE_FLAGS} from '../../core/config/feature-flags';
 import { environment } from '../../../environments/environment';
 import {ARGENTINA,BOOKING_COUNTRIES,BookingCountry,bookingCountry,localitiesFor} from '../../core/location/booking-locations';
 import {DatePickerComponent} from '../../shared/date-picker/date-picker.component';
+import {SearchableSelectComponent, SearchableSelectOption} from '../../shared/searchable-select/searchable-select.component';
 import {AppointmentsService,PublicSpecialty} from './appointments.service';import {PublicDoctor,PublicClinic,PublicBookingDraft,PublicConfirmation} from './appointments.models';import {civilDate,localTime,displayDay,slotOffsetLabel,addDays} from '../calendar/bookings.models';import {solveProof} from './proof-of-work';
 function isFutureSlot(start:string,now:number){return Date.parse(start)>now;}
 
-@Component({selector:'app-appointments-page',imports:[FormsModule,PhoneInputComponent,RouterLink,DatePickerComponent,PublicBookingShellComponent],templateUrl:'./appointments-page.component.html',styleUrls:['./appointments-page.component.css', './patient-entry.css']})
+@Component({selector:'app-appointments-page',imports:[FormsModule,PhoneInputComponent,RouterLink,DatePickerComponent,PublicBookingShellComponent,SearchableSelectComponent],templateUrl:'./appointments-page.component.html',styleUrls:['./appointments-page.component.css', './patient-entry.css']})
 export class AppointmentsPageComponent{
  private readonly api=inject(AppointmentsService);private readonly route=inject(ActivatedRoute);private readonly destroy=inject(DestroyRef);private readonly pickers=viewChildren(DatePickerComponent);
  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
@@ -55,6 +56,14 @@ export class AppointmentsPageComponent{
  }
  readonly status=signal('');readonly conflict=signal(false);readonly id=signal('');readonly clinicId=signal('');readonly selectedStart=signal('');readonly formOpen=signal(false);readonly displayDay=displayDay;readonly localTime=localTime;readonly slotOffsetLabel=slotOffsetLabel;readonly civilDate=civilDate;
  readonly countries=BOOKING_COUNTRIES;
+ readonly countryOptions: readonly SearchableSelectOption[] = BOOKING_COUNTRIES.map(c => ({ value: c.code, label: c.name }));
+ readonly specialtyOptions = computed<readonly SearchableSelectOption[]>(() =>
+  this.specialties().map(s => ({ value: s.code, label: s.name })),
+ );
+ private provinceCacheCountry = '';
+ private provinceCacheList: readonly SearchableSelectOption[] = [];
+ private cityCacheKey = '';
+ private cityCacheList: readonly SearchableSelectOption[] = [];
  readonly modalityLabel=modalityLabel;
  readonly patientZone=this.browser?userTimeZone():'UTC';
  country=ARGENTINA;
@@ -107,6 +116,25 @@ export class AppointmentsPageComponent{
   this.country=country;
   this.changeProvince('');
   this.date=civilDate(new Date().toISOString(),country.timezone);
+ }
+ changeCountryByCode(code: string) {
+  const found = this.countries.find(c => c.code === code);
+  if (found) this.changeCountry(found);
+ }
+ provinceOptions(): readonly SearchableSelectOption[] {
+  if (this.provinceCacheCountry !== this.country.code) {
+   this.provinceCacheCountry = this.country.code;
+   this.provinceCacheList = this.country.provinces.map(p => ({ value: p.name, label: p.name }));
+  }
+  return this.provinceCacheList;
+ }
+ cityOptions(): readonly SearchableSelectOption[] {
+  const key = `${this.country.code}|${this.filters['province']}`;
+  if (this.cityCacheKey !== key) {
+   this.cityCacheKey = key;
+   this.cityCacheList = this.localities().map(loc => ({ value: loc, label: loc }));
+  }
+  return this.cityCacheList;
  }
  changeProvince(province:string){this.filters['province']=province;this.filters['city']='';this.clearSearch();}
  changeModality(modality:AppointmentModality|''){

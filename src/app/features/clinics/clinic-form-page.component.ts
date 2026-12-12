@@ -84,6 +84,10 @@ import {
 import { ClinicsService } from './clinics.service';
 import { TurnosNavService } from '../scheduling/turnos-nav.service';
 import { TurnosSubnavComponent } from '../scheduling/turnos-subnav.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select/searchable-select.component';
 
 function clinicTextValidator(field: Exclude<ClinicEditableField, 'timezone'>): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -101,7 +105,7 @@ function clinicTimezoneValidator(): ValidatorFn {
 
 @Component({
   selector: 'app-clinic-form-page',
-  imports: [ReactiveFormsModule, RouterLink, NgIconComponent, TurnosSubnavComponent],
+  imports: [ReactiveFormsModule, RouterLink, NgIconComponent, TurnosSubnavComponent, SearchableSelectComponent],
   providers: [
     provideIcons({
       lucideBuilding2,
@@ -183,6 +187,20 @@ export class ClinicFormPageComponent implements OnInit {
   readonly limits = CLINIC_FIELD_LIMITS;
   readonly commonTimezones = COMMON_IANA_TIMEZONES;
   readonly locationCountries = BOOKING_COUNTRIES;
+  readonly countryOptions: readonly SearchableSelectOption[] = BOOKING_COUNTRIES.map(c => ({
+    value: c.name,
+    label: c.name,
+  }));
+  private provinceCacheKey = '';
+  private provinceCacheOptions: readonly SearchableSelectOption[] = [];
+  private cityCacheKey = '';
+  private cityCacheOptions: readonly SearchableSelectOption[] = [];
+  private timezoneCacheKey = '';
+  private timezoneCacheOptions: readonly SearchableSelectOption[] = COMMON_IANA_TIMEZONES.map(z => ({
+    value: z.value,
+    label: z.label,
+    keywords: z.value,
+  }));
 
   readonly isEditMode = signal(false);
   readonly clinicId = signal<string | null>(null);
@@ -224,6 +242,64 @@ export class ClinicFormPageComponent implements OnInit {
   localities() {
     const country = this.locationCountry();
     return country ? localitiesFor(country, this.form.controls.province.value) : [];
+  }
+
+  provinceOptions(): readonly SearchableSelectOption[] {
+    const country = this.locationCountry();
+    if (!country) return [];
+    const current = this.form.controls.province.value;
+    const hasLocalities = this.localities().length > 0;
+    const key = `${country.code}|${hasLocalities ? '' : current}`;
+    if (key !== this.provinceCacheKey) {
+      const list: SearchableSelectOption[] = country.provinces.map(p => ({
+        value: p.name,
+        label: p.name,
+      }));
+      if (current && !hasLocalities && !list.some(p => p.value === current)) {
+        list.push({ value: current, label: `${current} (guardado)` });
+      }
+      this.provinceCacheKey = key;
+      this.provinceCacheOptions = list;
+    }
+    return this.provinceCacheOptions;
+  }
+
+  cityOptions(): readonly SearchableSelectOption[] {
+    const country = this.locationCountry();
+    if (!country) return [];
+    const province = this.form.controls.province.value;
+    const current = this.form.controls.city.value;
+    const locs = localitiesFor(country, province);
+    const extra = current && !locs.includes(current) ? current : '';
+    const key = `${country.code}|${province}|${extra}`;
+    if (key !== this.cityCacheKey) {
+      const list: SearchableSelectOption[] = locs.map(loc => ({ value: loc, label: loc }));
+      if (extra) {
+        list.push({ value: extra, label: `${extra} (guardado)` });
+      }
+      this.cityCacheKey = key;
+      this.cityCacheOptions = list;
+    }
+    return this.cityCacheOptions;
+  }
+
+  timezoneOptions(): readonly SearchableSelectOption[] {
+    const current = this.form.controls.timezone.value;
+    const listed = this.hasListedTimezone();
+    const key = listed ? '__listed__' : current;
+    if (key !== this.timezoneCacheKey) {
+      const list: SearchableSelectOption[] = this.commonTimezones.map(zone => ({
+        value: zone.value,
+        label: zone.label,
+        keywords: zone.value,
+      }));
+      if (!listed && current) {
+        list.push({ value: current, label: 'Horario guardado', keywords: current });
+      }
+      this.timezoneCacheKey = key;
+      this.timezoneCacheOptions = list;
+    }
+    return this.timezoneCacheOptions;
   }
 
   changeLocationCountry(): void {

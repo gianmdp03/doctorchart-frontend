@@ -9,6 +9,10 @@ import { firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
 import { TimePickerComponent } from '../../shared/time-picker/time-picker.component';
+import {
+  SearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../shared/searchable-select/searchable-select.component';
 import { AuthService } from '../../core/services/auth.service';
 import { BrowserUiStorageService } from '../../core/services/browser-ui-storage.service';
 import { isArgentineTimezone } from '../../core/date/user-time-zone';
@@ -110,6 +114,7 @@ function emptyDraft(): Draft {
     FormsModule,
     RouterLink,
     DatePickerComponent,
+    SearchableSelectComponent,
     TimePickerComponent,
     NgIconComponent,
     TurnosSubnavComponent,
@@ -264,6 +269,34 @@ export class SchedulePageComponent {
   };
   readonly clinic = signal<Clinic | null>(null);
   readonly choices = signal<Clinic[]>([]);
+  readonly choiceOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.choices().map(item => ({
+      value: item.id,
+      label: formatClinicWithModality(item.name, item.modality),
+    })),
+  );
+  readonly switchClinicOptions = computed<readonly SearchableSelectOption[]>(() => {
+    const selected = this.clinic();
+    const list: SearchableSelectOption[] = [];
+    if (selected) {
+      list.push({ value: selected.id, label: selected.name });
+    }
+    for (const item of this.choices()) {
+      if (!selected || item.id !== selected.id) {
+        list.push({
+          value: item.id,
+          label: formatClinicWithModality(item.name, item.modality),
+        });
+      }
+    }
+    return list;
+  });
+  readonly readySpecialtyOptions = computed<readonly SearchableSelectOption[]>(() =>
+    this.readySpecialties().map(context => ({
+      value: context.id,
+      label: `${context.name} · ${this.configuredSpecialties().has(context.id) ? 'Con horarios' : 'Sin horarios'}`,
+    })),
+  );
   readonly choicePage = signal(0);
   readonly choiceTotal = signal(0);
   readonly choicesBusy = signal(false);

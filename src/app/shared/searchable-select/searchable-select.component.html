@@ -1,0 +1,156 @@
+<button
+  #triggerButton
+  type="button"
+  class="dc-ss-trigger"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  role="combobox"
+  aria-haspopup="listbox"
+  [id]="fieldId()"
+  [disabled]="isDisabled()"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-controls]="isOpen() ? listboxId() : null"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-labelledby]="ariaLabelledBy()"
+  [attr.aria-describedby]="ariaDescribedBy()"
+  [attr.aria-required]="ariaRequired() ? 'true' : null"
+  [attr.aria-invalid]="invalid() ? 'true' : null"
+  [class.is-placeholder]="isPlaceholderShown()"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+>
+  <span class="dc-ss-value">{{ selectedLabel() }}</span>
+  <svg
+    class="dc-ss-chevron"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen()"
+  [cdkConnectedOverlayPositions]="panelPositions"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  [cdkConnectedOverlayDisableClose]="true"
+  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="12"
+  (backdropClick)="close(false)"
+  (overlayKeydown)="onOverlayKeydown($event)"
+>
+  <div
+    class="dc-ss-panel"
+    [style.minWidth.px]="panelMinWidth()"
+    (keydown)="onPanelKeydown($event)"
+  >
+    @if (showSearch()) {
+      <div class="dc-ss-search-wrap">
+        <svg
+          class="dc-ss-search-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          #searchInput
+          type="search"
+          class="dc-ss-search-input"
+          autocomplete="off"
+          spellcheck="false"
+          [placeholder]="searchPlaceholder()"
+          [value]="query()"
+          [attr.aria-label]="searchPlaceholder()"
+          [attr.aria-controls]="listboxId()"
+          [attr.aria-activedescendant]="activeOptionId()"
+          (input)="onSearchInput($any($event.target).value)"
+        />
+        @if (query()) {
+          <button
+            type="button"
+            class="dc-ss-clear"
+            aria-label="Limpiar búsqueda"
+            (click)="clearSearch()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        }
+      </div>
+    }
+
+    <div
+      #listContainer
+      class="dc-ss-list"
+      role="listbox"
+      [id]="listboxId()"
+      [attr.tabindex]="showSearch() ? -1 : 0"
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-labelledby]="ariaLabelledBy()"
+      [attr.aria-activedescendant]="activeOptionId()"
+    >
+      @if (visibleItems().length === 0) {
+        <p class="dc-ss-empty" role="status">{{ emptyResultsText() }}</p>
+      } @else {
+        @for (item of visibleItems(); track (item.isEmptyOption ? '__empty__' : item.value); let i = $index) {
+          @if (shouldShowGroupHeader(i)) {
+            <div class="dc-ss-group" role="presentation">{{ item.group }}</div>
+          }
+          <button
+            type="button"
+            class="dc-ss-option"
+            role="option"
+            tabindex="-1"
+            [id]="listboxId() + '-opt-' + i"
+            [disabled]="item.disabled"
+            [attr.aria-selected]="isSelected(item)"
+            [class.is-selected]="isSelected(item)"
+            [class.is-active]="activeIndex() === i"
+            [class.is-empty-option]="item.isEmptyOption"
+            (mouseenter)="!item.disabled && activeIndex.set(i)"
+            (click)="selectItem(item)"
+          >
+            <span class="dc-ss-option-label">{{ item.label }}</span>
+            @if (isSelected(item)) {
+              <svg
+                class="dc-ss-check"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            }
+          </button>
+        }
+      }
+    </div>
+
+    @if (hasMoreHidden()) {
+      <div class="dc-ss-footer">
+        <span>Mostrando {{ visibleItems().length }} de {{ filteredItems().length }} · Escribí para filtrar</span>
+        <button type="button" class="dc-ss-show-all" (click)="revealAll()">Ver todas</button>
+      </div>
+    }
+  </div>
+</ng-template>

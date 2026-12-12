@@ -18,6 +18,8 @@ import { ActivatedRoute, CanDeactivateFn, Router, RouterLink } from '@angular/ro
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
   lucideAlertCircle,
+  lucideArchive,
+  lucideArchiveRestore,
   lucideArrowLeft,
   lucideArrowRight,
   lucideBuilding2,
@@ -56,6 +58,7 @@ import { ClinicFormPageComponent } from '../clinics/clinic-form-page.component';
 import {
   Clinic,
   ClinicStatus,
+  ClinicStatusFilter,
   TeleconsultationSetting,
   canCreateClinic,
   canEditClinic,
@@ -80,6 +83,7 @@ import {
   isTurnosSetupStepKey,
 } from './turnos-setup.models';
 import { TurnosSetupService } from './turnos-setup.service';
+import { TurnosNavService } from './turnos-nav.service';
 import {
   WeeklyScheduleOverviewComponent,
   summarizeWeeklySchedule,
@@ -109,6 +113,8 @@ export const turnosSetupCanDeactivateGuard: CanDeactivateFn<TurnosSetupWizardCom
   providers: [
     provideIcons({
       lucideAlertCircle,
+      lucideArchive,
+      lucideArchiveRestore,
       lucideArrowLeft,
       lucideArrowRight,
       lucideBuilding2,
@@ -155,14 +161,23 @@ export class TurnosSetupWizardComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly turnosNav = inject(TurnosNavService);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
 
   readonly currentStep = signal<TurnosSetupStepKey>('welcome');
   readonly initialStepResolved = signal(false);
+  readonly returnDestination = signal<{ url: string; label: string } | null>(null);
 
-  // Step 2: Inline clinic editor state
+  // Step 2: Inline clinic editor & status filter state
+  readonly clinicStatusFilters: readonly { value: ClinicStatusFilter; label: string }[] = [
+    { value: 'ALL', label: 'Todos' },
+    { value: 'ACTIVE', label: 'Activos' },
+    { value: 'INACTIVE', label: 'Desactivados' },
+    { value: 'ARCHIVED', label: 'Fuera del cupo' },
+  ];
+  readonly clinicStatusFilter = signal<ClinicStatusFilter>('ALL');
   readonly clinicEditorOpen = signal(false);
   readonly editingClinicId = signal<string | null>(null);
   readonly clinicFormDirty = signal(false);
@@ -218,9 +233,29 @@ export class TurnosSetupWizardComponent implements OnInit {
     return this.readiness().enabledTeleconsultations.length > 0;
   });
 
-  readonly inPersonClinics = computed(() =>
-    this.setup.clinics().filter(clinic => clinic.modality !== 'TELECONSULTATION' && clinic.status !== 'ARCHIVED'),
+  readonly allInPersonClinics = computed(() =>
+    this.setup.clinics().filter(clinic => clinic.modality !== 'TELECONSULTATION'),
   );
+
+  readonly inPersonClinics = computed(() =>
+    this.allInPersonClinics().filter(clinic => clinic.status !== 'ARCHIVED'),
+  );
+
+  readonly clinicStatusCounts = computed(() => {
+    const all = this.allInPersonClinics();
+    return {
+      ALL: all.length,
+      ACTIVE: all.filter(c => c.status === 'ACTIVE').length,
+      INACTIVE: all.filter(c => c.status === 'INACTIVE').length,
+      ARCHIVED: all.filter(c => c.status === 'ARCHIVED').length,
+    } as Record<ClinicStatusFilter, number>;
+  });
+
+  readonly filteredInPersonClinics = computed(() => {
+    const filter = this.clinicStatusFilter();
+    const all = this.allInPersonClinics();
+    return filter === 'ALL' ? all : all.filter(clinic => clinic.status === filter);
+  });
 
   readonly capabilityBanner = computed(() => describeCapabilityBanner(this.setup.capabilities(), Date.now()));
   readonly quotaSummary = computed(() => formatQuotaSummary(this.setup.capabilities(), Date.now()));
@@ -291,6 +326,15 @@ export class TurnosSetupWizardComponent implements OnInit {
     const params = this.route.snapshot.queryParamMap;
     const requestedStep = params.get('step');
     const googleOutcome = params.get('google');
+    const editClinicParam = params.get('editClinic');
+    const newClinicParam = params.get('newClinic');
+    const clinicIdParam = params.get('clinicId');
+    const teleCtxParam = params.get('teleconsultationContextId');
+    const rawReturnTo = params.get('returnTo');
+    if (rawReturnTo) {
+      const resolved = this.turnosNav.resolveReturn(this.route, '/scheduling/overview', 'Panel de turnos');
+      this.returnDestination.set(resolved);
+    }
 
     if (googleOutcome === 'connected') {
       this.googleOAuthNotice.set({
@@ -327,13 +371,27 @@ export class TurnosSetupWizardComponent implements OnInit {
       }
     }
 
+    if (clinicIdParam) {
+      this.selectedScheduleClinicId.set(clinicIdParam);
+      if (teleCtxParam) this.selectedTeleContextId.set(teleCtxParam);
+    }
+
     this.applyStep(initialStep, true);
+    if (initialStep === 'modalities') {
+      if (editClinicParam) {
+        this.editingClinicId.set(editClinicParam);
+        this.clinicEditorOpen.set(true);
+      } else if (newClinicParam === '1' && this.canCreateInPerson()) {
+        this.editingClinicId.set(null);
+        this.clinicEditorOpen.set(true);
+      }
+    }
     this.initialStepResolved.set(true);
 
-    if (googleOutcome) {
+    if (googleOutcome || editClinicParam || newClinicParam) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { step: initialStep, google: null },
+        queryParams: { step: initialStep, google: null, editClinic: null, newClinic: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -662,12 +720,17 @@ export class TurnosSetupWizardComponent implements OnInit {
   }
 
   exitToDestination(): void {
+    const explicitReturn = this.returnDestination();
+    if (explicitReturn) {
+      void this.router.navigateByUrl(explicitReturn.url);
+      return;
+    }
     const summary = this.readiness();
     if (summary.canManageManualAgenda) {
       void this.router.navigate(['/calendar']);
       return;
     }
-    void this.router.navigate(['/clinics']);
+    void this.router.navigate(['/scheduling/overview']);
   }
 
   stepIconName(step: TurnosSetupStepKey): string {

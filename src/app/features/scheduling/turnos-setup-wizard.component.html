@@ -42,9 +42,15 @@
         <ng-icon name="lucideRefreshCw" size="15" aria-hidden="true" />
         <span class="refresh-state-label">Actualizar</span>
       </button>
-      <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()">
+      <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()" data-testid="wizard-exit-btn">
         <ng-icon name="lucideArrowLeft" size="15" aria-hidden="true" />
-        <span>{{ readiness().initialSetupCompleted ? 'Volver a Turnos' : 'Salir' }}</span>
+        <span>
+          @if (returnDestination(); as dest) {
+            Volver a {{ dest.label }}
+          } @else {
+            {{ readiness().initialSetupCompleted ? 'Volver a Turnos' : 'Salir' }}
+          }
+        </span>
       </button>
     </div>
   </header>
@@ -358,12 +364,29 @@
                     </button>
                   </div>
 
-                  @if (inPersonClinics().length) {
+                  @if (allInPersonClinics().length) {
+                    @if (clinicStatusCounts().ARCHIVED > 0 || clinicStatusCounts().INACTIVE > 0) {
+                      <div class="clinic-status-filters" role="group" aria-label="Filtrar consultorios por estado">
+                        @for (opt of clinicStatusFilters; track opt.value) {
+                          <button
+                            type="button"
+                            class="clinic-filter-pill"
+                            [class.is-active]="clinicStatusFilter() === opt.value"
+                            [attr.aria-pressed]="clinicStatusFilter() === opt.value"
+                            (click)="clinicStatusFilter.set(opt.value)"
+                          >
+                            <span>{{ opt.label }}</span>
+                            <span class="tabular-nums">{{ clinicStatusCounts()[opt.value] }}</span>
+                          </button>
+                        }
+                      </div>
+                    }
+
                     <ul class="clinic-list" role="list">
-                      @for (clinic of inPersonClinics(); track clinic.id) {
+                      @for (clinic of filteredInPersonClinics(); track clinic.id) {
                         @let hours = clinicScheduleSummary(clinic.id);
                         @let specs = clinicSpecialtyLabels(clinic);
-                        <li class="clinic-item" [attr.data-testid]="'wizard-clinic-' + clinic.id">
+                        <li class="clinic-item" [class.is-archived]="clinic.status === 'ARCHIVED'" [attr.data-testid]="'wizard-clinic-' + clinic.id">
                           <div class="clinic-item-main">
                             <div class="clinic-item-title-row">
                               <strong>{{ clinic.name }}</strong>
@@ -372,7 +395,7 @@
                                 [class.status-pill--done]="clinic.status === 'ACTIVE'"
                                 [class.status-pill--muted]="clinic.status !== 'ACTIVE'"
                               >
-                                {{ clinicStatusLabel(clinic.status) }}
+                                {{ clinic.status === 'ARCHIVED' ? 'Fuera del cupo' : clinicStatusLabel(clinic.status) }}
                               </span>
                             </div>
                             <p class="clinic-item-address">
@@ -380,7 +403,7 @@
                               <span>{{ clinic.address }} · {{ clinic.city }}, {{ clinic.province }}</span>
                             </p>
                             <div class="clinic-item-meta">
-                              @if (hours.summary) {
+                              @if (clinic.status !== 'ARCHIVED' && hours.summary) {
                                 <span class="meta-chip" [class.meta-chip--warn]="hours.blockCount === 0">
                                   <ng-icon [name]="hours.blockCount > 0 ? 'lucideClock' : 'lucideAlertCircle'" size="13" aria-hidden="true" />
                                   <span>{{ hours.summary }}</span>
@@ -421,8 +444,32 @@
                                 <ng-icon name="lucidePlayCircle" size="14" aria-hidden="true" />
                                 <span>Activar</span>
                               </button>
+                              <button
+                                type="button"
+                                class="dc-button dc-button--quiet btn-compact btn-danger-text"
+                                [disabled]="!canTransitionClinicItem(clinic, 'ARCHIVED')"
+                                (click)="changeClinicStatus(clinic, 'ARCHIVED')"
+                              >
+                                <ng-icon name="lucideArchive" size="14" aria-hidden="true" />
+                                <span>Retirar del cupo</span>
+                              </button>
+                            } @else if (clinic.status === 'ARCHIVED') {
+                              <button
+                                type="button"
+                                class="dc-button dc-button--secondary btn-compact"
+                                [disabled]="!canTransitionClinicItem(clinic, 'INACTIVE')"
+                                (click)="changeClinicStatus(clinic, 'INACTIVE')"
+                              >
+                                <ng-icon name="lucideArchiveRestore" size="14" aria-hidden="true" />
+                                <span>Incorporar al cupo</span>
+                              </button>
                             }
                           </div>
+                        </li>
+                      } @empty {
+                        <li class="clinic-item">
+                          <span class="muted">No hay consultorios con el filtro seleccionado.</span>
+                          <button type="button" class="dc-button dc-button--quiet btn-compact" (click)="clinicStatusFilter.set('ALL')">Ver todos</button>
                         </li>
                       }
                     </ul>
@@ -1175,7 +1222,7 @@
                 <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
               </button>
             } @else {
-              <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()">
+              <button type="button" class="dc-button dc-button--secondary" (click)="exitToDestination()" data-testid="wizard-exit-btn">
                 <span>Cerrar asistente</span>
               </button>
             }
