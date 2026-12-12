@@ -1219,50 +1219,67 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="unsaved-modal-title"
+        aria-describedby="unsaved-modal-desc"
         tabindex="-1"
         data-testid="unsaved-step-modal"
         (click)="$event.stopPropagation()"
       >
-        <div class="unsaved-modal-head">
+        <div class="unsaved-modal-body">
           <span class="unsaved-modal-icon" aria-hidden="true">
-            <ng-icon name="lucideAlertCircle" size="20" />
+            <ng-icon name="lucideAlertCircle" size="21" />
           </span>
-          <div>
+          <div class="unsaved-modal-copy">
             <h2 id="unsaved-modal-title">Tenés cambios sin guardar</h2>
-            <p>¿Querés guardar los cambios antes de pasar a otra sección?</p>
+            <p id="unsaved-modal-desc">
+              Si cambiás de sección ahora sin guardar, se perderán las modificaciones pendientes de este paso.
+            </p>
           </div>
-        </div>
-        <div class="unsaved-modal-actions">
-          @if (canSavePendingStep()) {
-            <button
-              type="button"
-              class="dc-button dc-button--primary"
-              [disabled]="unsavedModalBusy()"
-              (click)="saveAndContinuePendingStepTransition()"
-              data-testid="unsaved-modal-save"
-            >
-              {{ unsavedModalBusy() ? 'Guardando…' : 'Guardar y continuar' }}
-            </button>
-          }
           <button
             type="button"
-            class="dc-button dc-button--secondary"
+            class="unsaved-modal-close"
+            [disabled]="unsavedModalBusy()"
+            (click)="cancelPendingStepTransition()"
+            aria-label="Seguir editando"
+            title="Cerrar"
+          >
+            <ng-icon name="lucideX" size="18" aria-hidden="true" />
+          </button>
+        </div>
+
+        <footer class="unsaved-modal-footer">
+          <button
+            type="button"
+            class="unsaved-btn-discard"
             [disabled]="unsavedModalBusy()"
             (click)="confirmPendingStepTransition()"
             data-testid="unsaved-modal-discard"
           >
             Descartar cambios
           </button>
-          <button
-            type="button"
-            class="dc-button dc-button--quiet"
-            [disabled]="unsavedModalBusy()"
-            (click)="cancelPendingStepTransition()"
-            data-testid="unsaved-modal-stay"
-          >
-            Seguir editando
-          </button>
-        </div>
+
+          <div class="unsaved-modal-primary-group">
+            <button
+              type="button"
+              class="dc-button dc-button--secondary unsaved-btn-compact"
+              [disabled]="unsavedModalBusy()"
+              (click)="cancelPendingStepTransition()"
+              data-testid="unsaved-modal-stay"
+            >
+              Seguir editando
+            </button>
+            @if (canSavePendingStep()) {
+              <button
+                type="button"
+                class="dc-button dc-button--primary unsaved-btn-compact"
+                [disabled]="unsavedModalBusy()"
+                (click)="saveAndContinuePendingStepTransition()"
+                data-testid="unsaved-modal-save"
+              >
+                {{ unsavedModalBusy() ? 'Guardando…' : 'Guardar y continuar' }}
+              </button>
+            }
+          </div>
+        </footer>
       </section>
     </div>
   }
